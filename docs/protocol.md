@@ -282,7 +282,7 @@ Full documentation: **github.com/at1c-protocol/at1c-protocol-official**
 | v1.2 | ✅ Done | Live registry API at registry.at1c.com |
 | v1.3 | ✅ Done | Open web registration — personal and entity agents |
 | v1.4 | ✅ Done | Browser-side keypair generation — no terminal required |
-| v1.5 | Planned | End-user passkey (WebAuthn/FIDO2) onboarding |
+| v1.5 | Planned | End-user onboarding: the browser makes the user's ML-DSA-65 key on their own device, and a passkey (WebAuthn/FIDO2 with the PRF extension) unlocks it. The passkey never signs receipts. Where PRF isn't available, a fallback lock is used and recorded. |
 | v1.6 | Planned | Hosted receipt storage — 10-year retention paid tier |
 | v2.0 | Planned | Tiered autonomy with alarm thresholds |
 | v2.1 | Planned | Optional anchor adapters (OpenTimestamps first; chains such as CKB or Algorand as candidates) |
