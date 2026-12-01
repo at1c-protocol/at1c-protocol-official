@@ -47,4 +47,6 @@ export type { RepoPayload, RepoFileEntry, RepoChange, RepoErrorCode } from './sr
 export { mergeWithReceipt, repoApprovalRequest, receiptPathFor, REPO_MERGE_TYPE } from './src/repoGate';
 export { renderRepoFiles, showPath, isRepoPayload, MAX_REPO_FILES, MAX_REPO_LIST_CHARS } from './src/repoDisplay';
 export type { RepoGateOptions, MergeRequest, RepoGateResult, RepoGateCode } from './src/repoGate';
+export { auditRepoReceipts } from './src/repoAudit';
+export type { AuditOptions, AuditReport, AuditEntry, AuditCode } from './src/repoAudit';
 //# sourceMappingURL=index.d.ts.map

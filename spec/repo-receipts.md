@@ -1,6 +1,6 @@
 # AT1C Repository Receipts — no human-signed receipt, no merge (DRAFT)
 
-**Status:** Draft. Built in `@at1c/sdk` 3.1 (`repo.ts`, `repoGate.ts`, `repoDisplay.ts`). The audit command (section 7) is not built yet.
+**Status:** Draft. Built in `@at1c/sdk` 3.1 (`repo.ts`, `repoGate.ts`, `repoDisplay.ts`). The audit command (section 7) is built in `repoAudit.ts`, with `tools/audit-receipts.mjs` to run it; not yet in a published npm release.
 
 Builds on `receipt.md` (format 2) and `gate.md`. Uses format 2 unchanged: no new receipt fields. Where this file and `receipt.md` disagree on the receipt itself, `receipt.md` wins.
 
@@ -77,9 +77,23 @@ On any refusal the branch is not moved. A receipt that passed step 6 is spent ev
 
 The gate checks only the new receipt, never the old ones in the folder. That is the audit command's job.
 
-## 7. Audit command (not built yet)
+## 7. Audit command
 
 Anyone can run it at any time over `.at1c/receipts/`. For each receipt it SHOULD check the signature, that the key was pinned and valid at `issued_at`, and that the fingerprint matches the merge that receipt landed. It skips expiry and replay, because old receipts are expired and spent by design. If a key has since been revoked, it MUST say so, never silently pass.
+
+How the SDK does it (`auditRepoReceipts`, `tools/audit-receipts.mjs`). It only reads: nothing in the repository changes. Each receipt is reported **ok**, **flagged** (valid when made, revoked since) or **failed**, with a code.
+
+1. **The file.** A normal file named `<receipt_id>.json` for the receipt inside it, valid JSON, at most 4 MiB (`BAD_RECEIPT_FILE`), with an attachment (`NO_ATTACHMENT`).
+2. **The signature, as of `issued_at`.** The standard check (`receipt.md` section 5) is run with the clock set to `issued_at`: signature, key pinned and valid at that moment, the gate's name, `repo.merge`, repository and branch, fingerprint. A key past its `valid_until` today still passes for receipts signed before it. [AT1C choice]
+3. **Added once, never edited.** The file was added in exactly one commit and not changed since (`NOT_ADDED_ONCE`, `RECEIPT_CHANGED`). This catches an edit even when the signature still checks out.
+4. **The files that landed are the files approved.** The approved `base` must come before the receipt commit (`NOT_FAST_FORWARD`). Where the merge landed is the nearest point the branch is known to have been at: the `base` of a later receipt whose signature checks out, or the commit being audited (`NOT_LANDED` if none). The payload is rebuilt from git between `base` and that point and must match the signed one (`PAYLOAD_MISMATCH`), with this receipt as the only receipt file changed (`MORE_THAN_ONE_RECEIPT`). [AT1C choice] A change pushed around the gate therefore shows up as a mismatch on the receipt before it.
+5. **Revoked since.** A key now marked revoked gives `KEY_REVOKED_SINCE`; a receipt on the gate's revocation list gives `RECEIPT_REVOKED`. Both are **flagged**, and the audit as a whole does not pass.
+
+Limits of the audit:
+
+- `issued_at` is the signer's own clock. Nothing independent proves when a receipt was signed until trusted time is shipped, so a leaked key could sign a backdated receipt. That is why a revoked key is always flagged.
+- The agent named in a receipt is taken from the receipt: the merge request that named the agent is not kept.
+- Commits that landed before the first receipt are not judged. A push around the gate after a receipt shows up on that receipt (step 4).
 
 ## 8. Honest limits
 
