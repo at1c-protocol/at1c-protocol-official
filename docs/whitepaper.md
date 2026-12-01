@@ -1,6 +1,6 @@
 # AT1C Protocol — The Human Authorisation Layer
 
-**Whitepaper v1.7**
+**Whitepaper · document revision 1.7**
 
 **Cryptographic Human Consent for AI Agent Actions**
 
@@ -128,7 +128,7 @@ Organisations deploying multiple AI agents face the challenge of maintaining ove
 
 This aligns with the risk-based approach of the EU AI Act.
 
-*Note: Autonomy levels are a planned feature for AT1C v2.0.*
+*Note: Autonomy levels are planned (see Roadmap).*
 
 ---
 
@@ -151,7 +151,7 @@ AT1C is one layer in a defence-in-depth stack. The receipt proves a specific key
 - Autonomy levels are planned — current protocol supports scoped permissions per agent
 - A valid receipt proves a specific action scope was approved at a specific time — it does not prove the agent acted within that scope, what the agent observed before acting, or what it actually executed post-approval. Post-execution outcome verification is a planned future layer
 - AT1C assumes the key holder is the consenting principal. This assumption does not hold under coercion, cognitive incapacity, or caregiving delegation — circumstances adjudicated by courts, not protocols. This limitation is shared by all cryptographic consent systems
-- Per-action approval does not bound aggregate behaviour. Ten individually approved actions can combine to exceed what a reasonable principal would have consented to in aggregate. Limits on cumulative behaviour (budget receipts) are not implemented yet and are a candidate for spec v0.2
+- Per-action approval does not bound aggregate behaviour. Ten individually approved actions can combine to exceed what a reasonable principal would have consented to in aggregate. Limits on cumulative behaviour (budget receipts) are not implemented yet and are on the Roadmap
 - A receipt proves authorisation over a bounded action. It does not prove the human understood the model's reasoning, and it does not claim to. Approval is contextual and scope-bound, which is AT1C's answer to the "oversight paradox" critique (World Economic Forum, July 2026) that human oversight weakens as AI capability grows
 - Replay protection uses a durable nonce store on a single host. Several gateways need a shared store, which is not yet specified
 - The agent does not yet prove its own identity at the Gate, so a stolen valid receipt can be presented by any caller whose payload matches. Agent certificates exist, and binding them into the Gate is still to come
@@ -185,10 +185,10 @@ AT1C operates in an emerging landscape of agent governance, receipt, and identit
 Sello (arXiv 2606.04193) produces encrypted, receiver-attested receipts proving what a service observed during and after an interaction. The Sello author has confirmed on record: "Sello v0.1 deliberately treats authorization-token and human-consent semantics as out of scope — a Sello receipt does not presently prove human approval." AT1C and Sello are complementary at the artifact-reference layer: a Sello action record can reference an AT1C approval receipt, combining service-side observation evidence with human-side consent proof.
 
 ### Stategram — Pre-Execution Enforcement with Running Totals
-Stategram is a maker-checker enforcement layer for AI agents with per-action approval gates and cumulative daily caps. It is the closest system to AT1C in the approval-receipt space. Key differences: Stategram is a custodial SaaS product — they sign receipts and hold the ledger. AT1C is a non-custodial open protocol — the principal holds the signing key. Stategram targets B2B enterprise fleet management; AT1C targets individual human principals and open ecosystem adoption. Stategram's cumulative cap mechanism (catching the drip attack) is noted as a gap in AT1C v1.x; budget receipts, a candidate for spec v0.2, are the planned answer.
+Stategram is a maker-checker enforcement layer for AI agents with per-action approval gates and cumulative daily caps. It is the closest system to AT1C in the approval-receipt space. Key differences: Stategram is a custodial SaaS product — they sign receipts and hold the ledger. AT1C is a non-custodial open protocol — the principal holds the signing key. Stategram targets B2B enterprise fleet management; AT1C targets individual human principals and open ecosystem adoption. Stategram's cumulative cap mechanism (catching the drip attack) is noted as a gap in AT1C today; budget receipts, on the Roadmap, are the planned answer.
 
 ### Microsoft Agent Control Specification (ACS) — Runtime Policy Enforcement
-ACS is an MIT-licensed open specification defining eight lifecycle interception points for AI agent governance, including `pre_tool_call`. ACS enforces organisational policy — what an enterprise permits its agents to do. AT1C provides personal consent infrastructure — what a human principal has authorised. These are different layers of the same stack. AT1C's verify endpoint is designed to function as an ACS evidence provider, contributing receipt verification to ACS's `pre_tool_call` policy evaluation. Integration path: planned for v2.x.
+ACS is an MIT-licensed open specification defining eight lifecycle interception points for AI agent governance, including `pre_tool_call`. ACS enforces organisational policy — what an enterprise permits its agents to do. AT1C provides personal consent infrastructure — what a human principal has authorised. These are different layers of the same stack. AT1C's verify endpoint is designed to function as an ACS evidence provider, contributing receipt verification to ACS's `pre_tool_call` policy evaluation. Integration path: planned, not yet scheduled.
 
 ### Affinidi / OpenVTC — Decentralised Identity Infrastructure
 Affinidi's Open Verifiable Trust Infrastructure provides DID-based identity attestation — proving who an entity is. AT1C addresses a different question: proving that a human principal approved a specific action. Identity and consent are complementary layers. Affinidi handles "who is this agent"; AT1C handles "did a human authorise this action."
@@ -283,7 +283,7 @@ AT1C is a living specification. Current work, in draft unless stated:
 - **Denial receipts:** a refused request produces a signed record, treated the same as an approval.
 - **Revocation receipts:** a draft for withdrawing a scope, agent, key or receipt, with rules for ordering and finality.
 - **Action fingerprints:** a draft for binding a receipt to the exact action by hash, so the record holds a fingerprint and not the payload.
-- **Budget receipts:** a candidate for v0.2 to bound cumulative behaviour, answering the aggregate-limits gap above.
+- **Budget receipts:** planned, to bound cumulative behaviour, answering the aggregate-limits gap above.
 - **Anchoring:** planned optional timestamp anchoring through chain-agnostic adapters (not yet shipped).
 - **Independent verification:** the goal that a receipt bundle can be verified without any AT1C-operated service.
 
@@ -291,16 +291,26 @@ AT1C is a living specification. Current work, in draft unless stated:
 
 ## Roadmap
 
-| Version | Status | Description |
-|---------|--------|-------------|
-| v1.1 | ✅ Done | Non-custodial agent key registration |
-| v1.2 | ✅ Done | Live registry API at registry.at1c.com |
-| v1.3 | ✅ Done | Open web registration — personal and entity agents |
-| v1.4 | ✅ Done | Browser-side keypair generation — no terminal required |
-| v1.5 | Planned | End-user passkey (WebAuthn/FIDO2) onboarding |
-| v1.6 | Planned | Hosted receipt storage — 10-year retention paid tier |
-| v2.0 | Planned | Autonomy levels with alarm thresholds for fleet management |
-| Future | Roadmap | Agent Manifest per EU AI Act Art 13/14 |
+| Stage | What | Shipped in |
+|-------|------|------------|
+| ✅ Done | Agent registration: non-custodial keys, live registry at registry.at1c.com, open web form for personal and entity agents | registry.at1c.com |
+| ✅ Done | Browser-side key generation for agent registration, no terminal required | registration form |
+| ✅ Done | Post-quantum receipts: ML-DSA-65 signing, receipt format 2 (signing labels, salted fingerprints, audience) | SDK 3.0.0 |
+| ✅ Done | Repository receipts: no human-signed receipt, no merge | SDK 3.1.0 |
+| ✅ Done | Audit command: re-checks every old receipt kept in a repository | GitHub; on npm with the next SDK release |
+| ✅ Done | Public key published for outside checkers (`did.json`) | at1c.com |
+| Next | End-user onboarding: the browser makes the user's ML-DSA-65 key on their own device, and a passkey (WebAuthn/FIDO2 with the PRF extension) unlocks it. The passkey never signs receipts. Where PRF isn't available, a fallback lock is used and recorded. | — |
+| Next | An enforcing repository gate on a real host, where the agent cannot get round it | — |
+| Later | Physical approval act for the highest-risk actions, so a pressed button proves a person (threat T21) | — |
+| Later | Autonomy levels with alarm thresholds for agent fleets | — |
+| Later | Budget receipts: limits on what many approvals add up to | — |
+| Later | Optional time anchors (OpenTimestamps first; chains such as CKB or Algorand as candidates) | — |
+| Later | Principal lifecycle: inheritance, next of kin, dead man's switch, dissolution triggers, zombie corp protection | — |
+| Later | Frozen archive verifier for each old receipt format, so old receipts stay checkable for ever, free | — |
+| Later | Optional receipt keeping service: safe long-term storage (10 years), paid. Never the only copy: receipts stay yours, and checking is always free | — |
+| Later | Agent Manifest (EU AI Act Art. 13/14); IANA well-known URI registration | — |
+
+Stages, not version numbers: the only protocol version is the receipt format (`spec/receipt.md` section 1). "Shipped in" names the SDK release or service where a finished item can be checked.
 
 ---
 
@@ -348,9 +358,10 @@ AT1C was shaped by the Human Root of Trust paper (v1.0, February 2026) by Eduard
 
 ## Change log
 
-- **20 Oct 2026 (v1.7):** added Evidence and Related Work; Art. 50 transition wording and "as of" dates; anchoring marked planned, not shipped; oversight, replay and agent-identity limitations stated; budget receipts timeline aligned to spec v0.2; Acknowledgements credit the Human Root of Trust paper.
+- **1 Dec 2026:** Roadmap rewritten as stages (Done, Next, Later) with the SDK release each finished item shipped in; the same table as `docs/protocol.md`. Old version labels (v1.5, v2.0, spec v0.2) removed; post-quantum receipts, repository receipts and the audit command listed as done.
+- **20 Oct 2026 (revision 1.7):** added Evidence and Related Work; Art. 50 transition wording and "as of" dates; anchoring marked planned, not shipped; oversight, replay and agent-identity limitations stated; budget receipts timeline aligned to the then spec draft; Acknowledgements credit the Human Root of Trust paper.
 - Earlier versions: see the repository history.
 
 ---
 
-*© 2026 AT1C Protocol Contributors · MIT Licence · Version 1.7*
+*© 2026 AT1C Protocol Contributors · MIT Licence · Document revision 1.7*

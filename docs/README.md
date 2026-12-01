@@ -4,7 +4,7 @@ Start here. Most important documents listed first.
 
 ---
 
-## 📄 Whitepaper (v1.7 — current)
+## 📄 Whitepaper (document revision 1.7 — current)
 **[▶ Read online: whitepaper.md](whitepaper.md)** — Renders directly in your browser. Start here.
 
 ---

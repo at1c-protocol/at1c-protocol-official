@@ -1,4 +1,6 @@
-# AT1C Protocol Specification v1.4
+# AT1C Protocol Specification
+
+*Overview document, revision 1.4. The normative specification is the `spec/` folder (receipt format 2): where this overview differs from it, `spec/` wins. Some chapters below still describe receipt format 1 and are being brought up to date.*
 
 **Cryptographic Human Consent for AI Agent Actions**
 
@@ -151,9 +153,9 @@ Receipts are serialised deterministically before signing to ensure consistent ha
 ---
 
 
-## Chapter 5a — Principal Lifecycle Fields (Reserved — v2.x)
+## Chapter 5a — Principal Lifecycle Fields (Reserved — planned)
 
-The following fields are reserved in the Receipt schema for v2.x principal lifecycle management. They are optional and undefined in v1.x. Verifiers must ignore unknown fields to maintain forward compatibility.
+The following fields are reserved for planned principal lifecycle management (see Chapter 12). They are not defined in receipt format 2 (`spec/receipt.md` section 2). Verifiers must ignore unknown fields to maintain forward compatibility.
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -226,7 +228,7 @@ AT1C never holds private keys. The registry is non-custodial by design.
 
 ---
 
-## Chapter 9 — Tiered Autonomy (Planned — v2.0)
+## Chapter 9 — Tiered Autonomy (Planned)
 
 Not every agent action carries the same risk. AT1C's planned permission model reflects this:
 
@@ -236,7 +238,7 @@ Not every agent action carries the same risk. AT1C's planned permission model re
 
 This maps directly onto the EU AI Act's risk classification framework.
 
-*Tiered autonomy is a planned feature for AT1C v2.0. Current protocol supports scoped permissions per agent.*
+*Tiered autonomy is planned (Chapter 12, "Autonomy levels"). Current protocol supports scoped permissions per agent.*
 
 ---
 
@@ -276,18 +278,26 @@ Full documentation: **github.com/at1c-protocol/at1c-protocol-official**
 
 ## Chapter 12 — Roadmap
 
-| Version | Status | Description |
-|---------|--------|-------------|
-| v1.1 | ✅ Done | Non-custodial agent key registration |
-| v1.2 | ✅ Done | Live registry API at registry.at1c.com |
-| v1.3 | ✅ Done | Open web registration — personal and entity agents |
-| v1.4 | ✅ Done | Browser-side keypair generation — no terminal required |
-| v1.5 | Planned | End-user onboarding: the browser makes the user's ML-DSA-65 key on their own device, and a passkey (WebAuthn/FIDO2 with the PRF extension) unlocks it. The passkey never signs receipts. Where PRF isn't available, a fallback lock is used and recorded. |
-| v1.6 | Planned | Hosted receipt storage — 10-year retention paid tier |
-| v2.0 | Planned | Tiered autonomy with alarm thresholds |
-| v2.1 | Planned | Optional anchor adapters (OpenTimestamps first; chains such as CKB or Algorand as candidates) |
-| v2.2 | Planned | Principal lifecycle — agent inheritance, dissolution triggers, zombie corp protection |
-| Future | Roadmap | Agent Manifest per EU AI Act Art 13/14, post-quantum signature migration, IANA well-known URI registration |
+| Stage | What | Shipped in |
+|-------|------|------------|
+| ✅ Done | Agent registration: non-custodial keys, live registry at registry.at1c.com, open web form for personal and entity agents | registry.at1c.com |
+| ✅ Done | Browser-side key generation for agent registration, no terminal required | registration form |
+| ✅ Done | Post-quantum receipts: ML-DSA-65 signing, receipt format 2 (signing labels, salted fingerprints, audience) | SDK 3.0.0 |
+| ✅ Done | Repository receipts: no human-signed receipt, no merge | SDK 3.1.0 |
+| ✅ Done | Audit command: re-checks every old receipt kept in a repository | GitHub; on npm with the next SDK release |
+| ✅ Done | Public key published for outside checkers (`did.json`) | at1c.com |
+| Next | End-user onboarding: the browser makes the user's ML-DSA-65 key on their own device, and a passkey (WebAuthn/FIDO2 with the PRF extension) unlocks it. The passkey never signs receipts. Where PRF isn't available, a fallback lock is used and recorded. | — |
+| Next | An enforcing repository gate on a real host, where the agent cannot get round it | — |
+| Later | Physical approval act for the highest-risk actions, so a pressed button proves a person (threat T21) | — |
+| Later | Autonomy levels with alarm thresholds for agent fleets | — |
+| Later | Budget receipts: limits on what many approvals add up to | — |
+| Later | Optional time anchors (OpenTimestamps first; chains such as CKB or Algorand as candidates) | — |
+| Later | Principal lifecycle: inheritance, next of kin, dead man's switch, dissolution triggers, zombie corp protection | — |
+| Later | Frozen archive verifier for each old receipt format, so old receipts stay checkable for ever, free | — |
+| Later | Optional receipt keeping service: safe long-term storage (10 years), paid. Never the only copy: receipts stay yours, and checking is always free | — |
+| Later | Agent Manifest (EU AI Act Art. 13/14); IANA well-known URI registration | — |
+
+Stages, not version numbers: the only protocol version is the receipt format (`spec/receipt.md` section 1). "Shipped in" names the SDK release or service where a finished item can be checked.
 
 ---
 
@@ -303,4 +313,4 @@ Unattributed or unverifiable agent actions are non-compliant with the protocol.
 
 ---
 
-*AT1C Protocol Specification v1.4 · © 2026 AT1C Protocol Contributors · MIT Licence*
+*AT1C Protocol Specification · overview revision 1.4 · © 2026 AT1C Protocol Contributors · MIT Licence*

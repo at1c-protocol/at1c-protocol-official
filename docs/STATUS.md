@@ -1,16 +1,17 @@
 # AT1C: what works today, and what's coming
 
-Last updated: 24 November 2026.
+Last updated: 1 December 2026.
 
 AT1C is a human-signed, single-use, scope-bound approval receipt that a gate checks before an AI agent's action runs. No receipt, no action. Any blockchain is optional.
 
 ## What works today
 
 - **Receipt format 2** (`spec/receipt.md`): post-quantum signatures (ML-DSA-65, FIPS 204) with their own signing label, a salted payload fingerprint, a named audience, single use, and expiry within 24 hours. Denials are signed receipts too.
-- **The SDK, `@at1c/sdk` 3.0** (`packages/sdk`): an Approver that signs, a Gate that verifies before anything runs, a durable single-use store that fails closed, and agent certificates. 176 tests, plus conformance vectors (`spec/test-vectors/`) checked against an independent Python reference (`tools/at1c_ref.py`).
+- **The SDK, `@at1c/sdk` 3.1** (`packages/sdk`): an Approver that signs, a Gate that verifies before anything runs, a durable single-use store that fails closed, and agent certificates. 214 tests, plus conformance vectors (`spec/test-vectors/`) checked against an independent Python reference (`tools/at1c_ref.py`).
 - **No device permission needed.** Acceptance depends only on the receipt and the keys the verifier chose to trust. No gate may require device attestation from Apple, Google or anyone else (`spec/gate.md` section 8). Any phone, laptop or operating system can take part.
 - **A public second opinion**: anyone can ask `registry.at1c.com` whether a receipt is valid. It checks; it never stores, and nothing depends on it.
-- **New: repository receipts, step 1.** The SDK can build the exact "finished files" fingerprint a human approves before a code merge (`packages/sdk/src/repo.ts`).
+- **Repository receipts** (`spec/repo-receipts.md`, SDK 3.1): "no human-signed receipt, no merge", for any git host. The human approves a readable list of the exact finished files; the merge gate lands them only if they match, fast-forward only.
+- **New: the audit command** re-checks every old receipt kept in a repository, and flags any key or receipt revoked since (`tools/audit-receipts.mjs`; on GitHub now, on npm with the next SDK release).
 
 ## Protection that grows with you
 
@@ -22,7 +23,8 @@ AT1C is built as a ladder. The Gate stays the same at every level.
 
 ## Coming next
 
-- Repository receipts: the merge gate and an audit command for past receipts ("no human-signed receipt, no merge", for any git host).
+The full list is the Roadmap in `docs/protocol.md` (Chapter 12).
+
 - An enforcing reference gate: a separate process that holds the credential, so the agent has no way around it.
 - Proof of time for higher-risk actions (Rule 4, planned).
 - Limits on repeated actions, an identity log, more than one key per person, and key recovery.
