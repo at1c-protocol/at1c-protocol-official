@@ -153,7 +153,7 @@ async function merge(argv) {
     const rel = sdk.receiptPathFor(id)
     fs.mkdirSync(path.join(tmp, path.dirname(rel)), { recursive: true })
     fs.writeFileSync(path.join(tmp, rel), JSON.stringify(bundle, null, 2) + '\n')
-    git(['-C', tmp, 'add', '--', rel])
+    git(['-C', tmp, 'add', '-f', '--', rel]) // -f: many repos ignore .at1c/ (the SDK's private nonce files); the receipt itself must be committed
     git(['-C', tmp, 'commit', '-q', '-m', `at1c: receipt ${id}`])
     source = git(['-C', tmp, 'rev-parse', 'HEAD'])
   } finally {
