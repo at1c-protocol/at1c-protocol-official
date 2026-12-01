@@ -31,6 +31,7 @@ The full list is the Roadmap in `docs/protocol.md` (Chapter 12).
 
 ## Good to know
 
+- **First enforcing set-up (1 Dec 2026):** on the maintainer's laptop, the AI agent runs as its own OS user with no keys and no GitHub token, and can only hand work to an inbox. Changes reach `main` only through the merge gate, with a receipt signed by the human (`tools/gate-merge.mjs`). It rests on the operating system keeping users apart; a separate machine (a Raspberry Pi) is next.
 - Today every gate in this repo is advisory: it protects actions routed through it. Protection against a hijacked agent needs an enforcing gate together with level 2 or 3 (`spec/gate.md` sections 3 and 6). Until then, level 1 protects against mistakes, not a hijacked agent.
 - `spec/` is the source of truth. If another document disagrees with it, `spec/` wins. Some older documents in `docs/` still describe earlier formats and are being brought up to date.
 
