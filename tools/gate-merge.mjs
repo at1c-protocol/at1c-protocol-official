@@ -122,6 +122,16 @@ async function merge(argv) {
     die(`the agent's branch does not start from the latest ${cfg.branch}; the agent must update it first (fast-forward only)`)
   }
 
+  // 2b. Secret scan of the agent's commits, with the same tool as the owner's pre-commit hook, before anyone is
+  //     asked to approve. Fails closed: no scan, no approval request.
+  try {
+    execFileSync('gitleaks', ['git', '--no-banner', '--redact', '-v', `--log-opts=${base}..${work}`, REPO], { stdio: 'inherit' })
+  } catch (e) {
+    if (e.code === 'ENOENT') die('gitleaks is not installed; the gate will not ask for approval without a secret scan')
+    if (e.status === 1) die("gitleaks found possible secrets in the agent's commits (above). Nothing signed, nothing merged.")
+    die(`gitleaks could not run (exit ${e.status}). Nothing signed, nothing merged.`)
+  }
+
   // 3. The exact finished files, shown to the owner by the Approver from the copy that gets signed.
   const payload = sdk.repoPayloadFor(REPO, main, agentRef)
   console.log(`To read the full change first:  git -C ${REPO} diff ${cfg.branch} ${agentRef}\n`)
