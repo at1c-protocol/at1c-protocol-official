@@ -73,7 +73,49 @@ Verifier-side list of revoked `agent_id` values (and, for a compromised registry
 
 ## 6. Known gaps
 
-- **No proof of possession at registration.** Nothing in format 1 proves the registrant controls the private half of `agent_public_key`. Someone could register another party's public key. Recommended fix: the registrar sends a random challenge and the agent signs it before issuing. Not in format 1.
+- **No proof of possession at registration** in the certificate itself. Section 7 (web registration requests) adds it at the request step: the agent signs its own request, including a registrar challenge. The command-line `register` path still has no such proof.
 - **Registry is a single signer.** Compromise of the registry key is handled only by `revoked: true` at each verifier.
 - **Ceiling checks are optional** (section 1) and enforced only by gates that choose to.
 - **Shared revocation feed** and **owner change / transfer** are unspecified.
+
+## 7. Web registration requests (format 1)
+
+Web sign-up is split in two so that **no registry key sits on the web host** [AT1C choice]:
+
+1. **Ask (web).** The agent key is made in the visitor's browser. The browser builds a request, signs it with the **new agent key**, and sends it. The web host checks the format and saves it as pending, outside the web root. The host holds no secrets and issues nothing.
+2. **Certify (home).** The registry owner checks the request on a machine that holds the registry key (laptop now, later the home Raspberry Pi), sees the details, and issues a certificate (section 2) only after a person says yes. `node register-agent.js check-request <file>` performs the check below.
+
+### Request structure
+
+```json
+{
+  "version": "1",
+  "type": "agent_registration_request",
+  "agent_id": "agent:<32 hex>",
+  "agent_alg": "ML-DSA-65",
+  "agent_public_key": "<b64url>",
+  "name": "Payments bot",
+  "owner": "user:<web account name>",
+  "permissions": ["read_balance", "send_payment"],
+  "tier": "free",
+  "requested_at": "2026-12-03T12:00:00Z",
+  "challenge": "<32 hex from the registrar, single use>",
+  "signature": "<b64url>"
+}
+```
+
+- Exactly these twelve fields. `agent_id`, `agent_public_key`, `permissions` (unique, sorted ascending) and `tier` follow section 2.
+- `signature`: ML-DSA-65 by the **agent key** over `JCS(request without signature)`, with ML-DSA context string **`AT1C/registration-request/v1`** (FIPS 204 context [standard]). A signature made for a receipt or certificate can never pass as a request, and the reverse.
+- `challenge`: random, issued by the registrar with the form, bound to the login session, used once. It stops a captured request being replayed into another session. [AT1C choice]
+- `owner`: for web sign-ups this is the web account name, `user:<name>`, until owners have their own authority keys (passkey onboarding, on the Roadmap). It is copied into the certificate's `owner`. [AT1C choice]
+
+### Checks
+
+The web host checks: fields and types, key length (1952 bytes), `agent_id` matches the key, signature length (3309 bytes), `owner` matches the logged-in account, permissions on its list, `requested_at` within 10 minutes of its clock, `challenge` matches. It **cannot** check the ML-DSA signature (no library on the host), so it stores unverified requests; it caps pending requests per account and in total.
+
+The home side checks everything above that does not depend on the web session, plus **the signature** (proof of possession). Any failure: refuse, issue nothing.
+
+### Known gaps
+
+- The web host's own records (who is logged in, the challenge) are trusted by the home side; a compromised host could forge `owner` or skip the challenge. It still cannot forge the agent's signature. The human review at home is the backstop.
+- Issuing from a request (`issue-request`) is not built yet.

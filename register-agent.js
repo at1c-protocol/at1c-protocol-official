@@ -5,6 +5,7 @@
 //   node register-agent.js list
 //   node register-agent.js verify <agent_id>
 //   node register-agent.js revoke <agent_id>
+//   node register-agent.js check-request <request.json>   (web request: check the agent's proof; issues nothing)
 // The registry secret lives OUTSIDE the repo (default ~/at1c-secrets). Create it with:
 //   node tools/new-authority-key.mjs "did:web:at1c.com#registry-1"
 'use strict'
@@ -161,12 +162,56 @@ function revoke(args) {
   console.log(`Revoked ${id}. Publish revoked-agents.json to every verifier that relies on it.`)
 }
 
+// Web registration requests (spec/agent-certificate.md section 7). Read-only check: schema,
+// key-derived agent_id, and the agent's ML-DSA-65 signature under the request label.
+const REQUEST_CONTEXT = new TextEncoder().encode('AT1C/registration-request/v1')
+const REQUEST_FIELDS = ['agent_alg', 'agent_id', 'agent_public_key', 'challenge', 'name', 'owner', 'permissions',
+  'requested_at', 'signature', 'tier', 'type', 'version']
+
+function checkRequestObject(r) {
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return 'not a JSON object'
+  const keys = Object.keys(r).sort()
+  if (keys.join(',') !== REQUEST_FIELDS.join(',')) return 'missing or extra fields'
+  if (r.version !== '1' || r.type !== 'agent_registration_request' || r.agent_alg !== 'ML-DSA-65') return 'unsupported format'
+  for (const k of REQUEST_FIELDS) if (k !== 'permissions' && typeof r[k] !== 'string') return `field ${k} is not text`
+  if (!/^[A-Za-z0-9_-]+$/.test(r.agent_public_key) || !/^[A-Za-z0-9_-]+$/.test(r.signature)) return 'bad encoding'
+  const pub = Buffer.from(r.agent_public_key, 'base64url')
+  if (pub.length !== 1952) return 'public key is not ML-DSA-65 (1952 bytes)'
+  if (r.agent_id !== agentIdFor(r.agent_public_key)) return 'agent_id does not match the key'
+  const p = r.permissions
+  if (!Array.isArray(p) || p.length === 0 || !p.every((x, i) => typeof x === 'string' && x && (i === 0 || p[i - 1] < x))) {
+    return 'permissions must be a non-empty, sorted, unique list'
+  }
+  if (!TIERS.includes(r.tier)) return 'bad tier'
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(r.requested_at)) return 'bad requested_at'
+  if (!r.name || !r.owner || !r.challenge) return 'empty name, owner or challenge'
+  const unsigned = { ...r }
+  delete unsigned.signature
+  let ok = false
+  try {
+    ok = ml_dsa65.verify(Buffer.from(r.signature, 'base64url'), Buffer.from(jcs(unsigned), 'utf8'), pub, { context: REQUEST_CONTEXT })
+  } catch { ok = false }
+  return ok ? null : 'BAD SIGNATURE: the sender did not prove they hold this key'
+}
+
+function checkRequest(args) {
+  const file = args[0]
+  if (!file) die('check-request needs a request file')
+  const r = readJson(file, null)
+  const problem = checkRequestObject(r)
+  if (problem) { console.log(`REFUSE  ${file}: ${problem}`); process.exit(2) }
+  console.log('PROOF OK  (the sender holds the private key for this agent)\n  agent_id : ' + r.agent_id + '\n  name     : ' +
+    r.name + '\n  owner    : ' + r.owner + '\n  perms    : ' + r.permissions.join(', ') + '\n  tier     : ' + r.tier +
+    '\n  sent     : ' + r.requested_at + '\nNothing was issued.')
+}
+
 const [cmd, ...rest] = process.argv.slice(2)
 if (cmd === 'register') register(rest)
 else if (cmd === 'list') list()
 else if (cmd === 'verify') verify(rest)
 else if (cmd === 'revoke') revoke(rest)
+else if (cmd === 'check-request') checkRequest(rest)
 else {
-  console.log('Usage: node register-agent.js <register|list|verify|revoke> ...\n  (see the comment at the top of this file)')
+  console.log('Usage: node register-agent.js <register|list|verify|revoke|check-request> ...\n  (see the comment at the top of this file)')
   process.exit(cmd ? 1 : 0)
 }
