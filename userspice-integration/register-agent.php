@@ -191,7 +191,10 @@ if (!empty($_POST)) {
 </div>
 
 <script type="module">
-import { ml_dsa65 } from 'https://esm.sh/@noble/post-quantum@0.2.1/ml-dsa.js';
+// ML-DSA-65 from @noble/post-quantum 0.7.1 (same version as the SDK), built into one
+// self-contained file and served from this site, next to this page. No outside site.
+// File fingerprint (sha256) is recorded in the AT1C status ledger.
+import { ml_dsa65 } from './at1c-mldsa65-0.7.1.js';
 
 function bufToHex(buf) {
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
