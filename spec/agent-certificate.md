@@ -118,4 +118,8 @@ The home side checks everything above that does not depend on the web session, p
 ### Known gaps
 
 - The web host's own records (who is logged in, the challenge) are trusted by the home side; a compromised host could forge `owner` or skip the challenge. It still cannot forge the agent's signature. The human review at home is the backstop.
-- Issuing from a request (`issue-request`) is not built yet.
+- Delivering the issued certificate back to the requester, and clearing handled requests from the web host, are not built yet (manual for now).
+
+### Issuing (home)
+
+`node register-agent.js issue-request <file>` runs every home check above, shows the request, and asks the person at the terminal to type `yes`. Anything else refuses and keeps a refusal record. On `yes` it issues the certificate (section 2) with the registry key, checks it with its own verifier before saving, and records it. Registry records are kept outside the repository, in `~/at1c-registry/` (`agents.json`, `certs/`, `refused/`, `revoked-agents.json`). It refuses to run without a terminal, so no script can approve on the owner's behalf. [AT1C choice]

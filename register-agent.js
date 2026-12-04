@@ -6,6 +6,9 @@
 //   node register-agent.js verify <agent_id>
 //   node register-agent.js revoke <agent_id>
 //   node register-agent.js check-request <request.json>   (web request: check the agent's proof; issues nothing)
+//   node register-agent.js issue-request <request.json>   (web request: check, show, ask yes/no, then issue)
+// Registry records (agents.json, revoked-agents.json, certs/, refused/) live OUTSIDE the repo in
+// ~/at1c-registry (override with AT1C_REGISTRY_DIR). The repo's own agents.json is not used.
 // The registry secret lives OUTSIDE the repo (default ~/at1c-secrets). Create it with:
 //   node tools/new-authority-key.mjs "did:web:at1c.com#registry-1"
 'use strict'
@@ -16,8 +19,9 @@ const { ml_dsa65 } = require('@noble/post-quantum/ml-dsa.js')
 const { jcs } = require('./packages/sdk/dist/src/verify')
 const { agentIdFor, verifyAgentCertificateV1 } = require('./packages/sdk/dist/src/agentCert')
 
-const AGENTS_FILE = process.env.AT1C_AGENTS_FILE || path.join(__dirname, 'agents.json')
-const REVOKED_FILE = process.env.AT1C_REVOKED_FILE || path.join(__dirname, 'revoked-agents.json')
+const REGISTRY_DIR = process.env.AT1C_REGISTRY_DIR || path.join(os.homedir(), 'at1c-registry')
+const AGENTS_FILE = process.env.AT1C_AGENTS_FILE || path.join(REGISTRY_DIR, 'agents.json')
+const REVOKED_FILE = process.env.AT1C_REVOKED_FILE || path.join(REGISTRY_DIR, 'revoked-agents.json')
 const TRUST_FILE = process.env.AT1C_TRUSTED_REGISTRY_KEYS || path.join(__dirname, 'trusted-registry-keys.json')
 const KEY_FILE = process.env.AT1C_REGISTRY_KEY_FILE ||
   path.join(os.homedir(), 'at1c-secrets', 'did_web_at1c.com_registry-1.mldsa65.json')
@@ -38,6 +42,7 @@ function readJson(file, fallback) {
 }
 
 function writeJsonAtomic(file, data) {
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 })
   const tmp = `${file}.tmp-${process.pid}`
   fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n')
   fs.renameSync(tmp, file)
@@ -98,6 +103,14 @@ function register(args) {
   if (permissions.length === 0) die('--permissions must list at least one action type.')
 
   const agentKey = parseAgentPubkey(pubkey)
+  const cert = issueCertificate({ agentKey, name, owner, permissions, tier, via: 'command-line' })
+  console.log('Registered.\n  agent_id : ' + cert.agent_id + '\n  name     : ' + name + '\n  owner    : ' + owner +
+    '\n  tier     : ' + tier + '\n  perms    : ' + permissions.join(', ') + '\n  expires  : ' + cert.expires_at)
+  console.log('\nNote: the command-line path does not prove you control the agent\'s private key (spec/agent-certificate.md section 6).')
+}
+
+// Sign, self-check and record one certificate. Used by `register` and `issue-request`.
+function issueCertificate({ agentKey, name, owner, permissions, tier, via, extra = {} }) {
   const reg = loadRegistryKey()
   const trust = loadTrust()
   const pinned = trust.keys[reg.authority]
@@ -122,11 +135,9 @@ function register(args) {
   const check = verifyAgentCertificateV1(cert, { now: new Date(), pinned: trust.keys, allowedAlgs: trust.allowed_algs, revoked: new Set() })
   if (!check.ok) die(`Self-check failed (${check.code}); nothing was saved.`)
 
-  agents.push({ certificate: cert, registered_at: iso(now) })
+  agents.push({ certificate: cert, registered_at: iso(now), via, ...extra })
   writeJsonAtomic(AGENTS_FILE, agents)
-  console.log('Registered.\n  agent_id : ' + agentId + '\n  name     : ' + name + '\n  owner    : ' + owner +
-    '\n  tier     : ' + tier + '\n  perms    : ' + permissions.join(', ') + '\n  expires  : ' + cert.expires_at)
-  console.log('\nNote: format 1 does not prove you control the agent\'s private key (spec/agent-certificate.md section 6).')
+  return cert
 }
 
 function list() {
@@ -205,13 +216,54 @@ function checkRequest(args) {
     '\n  sent     : ' + r.requested_at + '\nNothing was issued.')
 }
 
+function ask(question) {
+  if (!process.stdin.isTTY) die('issue-request must be run by a person at a terminal (it asks for yes/no).')
+  const rl = require('readline').createInterface({ input: process.stdin, output: process.stdout })
+  return new Promise((resolve) => rl.question(question, (a) => { rl.close(); resolve(a.trim()) }))
+}
+
+async function issueRequest(args) {
+  const file = args[0]
+  if (!file) die('issue-request needs a request file')
+  const raw = fs.readFileSync(file)
+  const requestHash = require('crypto').createHash('sha256').update(raw).digest('hex')
+  const r = readJson(file, null)
+  const problem = checkRequestObject(r)
+  if (problem) { console.log(`REFUSE  ${file}: ${problem}\nNothing was issued.`); process.exit(2) }
+  if (loadAgents().some((a) => a.certificate && a.certificate.agent_id === r.agent_id)) {
+    console.log(`Agent ${r.agent_id} already has a certificate. Nothing was issued.`); process.exit(2)
+  }
+
+  console.log('\nAT1C agent registration request (proof OK: the sender holds this agent key)')
+  console.log('  agent_id : ' + r.agent_id + '\n  name     : ' + JSON.stringify(r.name) + '\n  owner    : ' + r.owner +
+    '\n  perms    : ' + r.permissions.join(', ') + '\n  tier     : ' + r.tier + '\n  sent     : ' + r.requested_at)
+  console.log(`\nIf issued, the certificate is valid for ${CERT_DAYS} days. Permissions are a ceiling: every action still needs a human-signed receipt.`)
+  const answer = await ask('Issue a certificate for this agent? Type yes to issue, anything else to refuse: ')
+
+  const stamp = { request_file_sha256: requestHash, request_sent: r.requested_at }
+  if (answer !== 'yes') {
+    const out = path.join(REGISTRY_DIR, 'refused', r.agent_id.replace(':', '_') + '.json')
+    writeJsonAtomic(out, { agent_id: r.agent_id, refused_at: iso(new Date()), answer, ...stamp })
+    console.log(`Refused. Nothing was issued. Record kept: ${out}`)
+    return
+  }
+  const cert = issueCertificate({
+    agentKey: r.agent_public_key, name: r.name, owner: r.owner, permissions: r.permissions, tier: r.tier,
+    via: 'web-request', extra: stamp,
+  })
+  const certFile = path.join(REGISTRY_DIR, 'certs', cert.agent_id.replace(':', '_') + '.cert.json')
+  writeJsonAtomic(certFile, cert)
+  console.log(`ISSUED  ${cert.agent_id}  expires ${cert.expires_at}\n  certificate: ${certFile}\n  record     : ${AGENTS_FILE}`)
+}
+
 const [cmd, ...rest] = process.argv.slice(2)
 if (cmd === 'register') register(rest)
 else if (cmd === 'list') list()
 else if (cmd === 'verify') verify(rest)
 else if (cmd === 'revoke') revoke(rest)
 else if (cmd === 'check-request') checkRequest(rest)
+else if (cmd === 'issue-request') issueRequest(rest).catch((e) => die(e.message))
 else {
-  console.log('Usage: node register-agent.js <register|list|verify|revoke|check-request> ...\n  (see the comment at the top of this file)')
+  console.log('Usage: node register-agent.js <register|list|verify|revoke|check-request|issue-request> ...\n  (see the comment at the top of this file)')
   process.exit(cmd ? 1 : 0)
 }
