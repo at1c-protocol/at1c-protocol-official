@@ -35,7 +35,7 @@ Start here. Most important documents listed first.
 
 ## Quick Links
 
-- **Live registry:** [registry.at1c.com](https://registry.at1c.com/health)
+- **Receipt checker (free):** [registry.at1c.com](https://registry.at1c.com/health)
 - **Register an agent:** [at1c.com/users/register-agent.php](https://at1c.com/users/register-agent.php)
 - **npm SDK:** [@at1c/sdk](https://www.npmjs.com/package/@at1c/sdk)
 - **SME compliance guide:** [at1c.com/compliance.html](https://at1c.com/compliance.html)

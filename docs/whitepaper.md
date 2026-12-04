@@ -20,7 +20,7 @@ AT1C Protocol, The Human Authorisation Layer, is an open protocol that addresses
 - Deployable in a day a lightweight SDK wrapping any existing system
 - Non-custodial AT1C never holds signing keys; they stay on the agent's or user's device
 - Designed for both personal and entity use individual AI assistants and enterprise agent fleets
-- Live today registry.at1c.com is operational and accepting agent registrations
+- Live today — sign up an agent at at1c.com, and check receipts for free at registry.at1c.com
 
 > Large enterprises spend €400,000–€2,000,000 per year on EU AI Act compliance infrastructure. AT1C gives SMEs and individuals in fintech, healthcare, and legal the same verifiable accountability at a fraction of the cost.
 
@@ -261,7 +261,7 @@ npm install @at1c/sdk
 ```
 
 **Step 3 — Register your agent (5 minutes)**
-Visit **at1c.com/users/register-agent.php**. Your browser generates the ML-DSA-65 keypair — the private key downloads to your device and never leaves it. Select permissions via checkboxes. The registry signs a certificate over your public key.
+Visit **at1c.com/users/register-agent.php**. Your browser generates the ML-DSA-65 keypair — the private key downloads to your device and never leaves it. Select permissions via checkboxes, and your new key signs the request. A human checks it, the registry signs a certificate over your public key, and you download it from your dashboard.
 
 **Step 4 — Integrate receipts into your action flow**
 - Agent generates a request for the specific action
@@ -293,8 +293,8 @@ AT1C is a living specification. Current work, in draft unless stated:
 
 | Stage | What | Shipped in |
 |-------|------|------------|
-| ✅ Done | Agent registration: non-custodial keys, live registry at registry.at1c.com, open web form for personal and entity agents | registry.at1c.com |
-| ✅ Done | Browser-side key generation for agent registration, no terminal required | registration form |
+| ✅ Done | Agent sign-up on the web: your browser makes the agent's ML-DSA-65 key (the private key never leaves your device) and signs the request, proving it holds the key. No terminal needed | at1c.com/users/register-agent.php |
+| ✅ Done | Human-approved certificates: a human checks each request and issues the agent certificate with the registry key, which stays on the registry owner's own device and never on the web server. Owners see and download their certificates on their dashboard | at1c.com/users/at1c-dashboard.php |
 | ✅ Done | Post-quantum receipts: ML-DSA-65 signing, receipt format 2 (signing labels, salted fingerprints, audience) | SDK 3.0.0 |
 | ✅ Done | Repository receipts: no human-signed receipt, no merge | SDK 3.1.0 |
 | ✅ Done | Audit command: re-checks every old receipt kept in a repository | GitHub; on npm with the next SDK release |
@@ -348,7 +348,7 @@ AT1C was shaped by the Human Root of Trust paper (v1.0, February 2026) by Eduard
 ## Contact & Further Information
 
 - **Website:** at1c.com
-- **Live registry:** registry.at1c.com
+- **Receipt checker (free):** registry.at1c.com
 - **GitHub:** github.com/at1c-protocol/at1c-protocol-official
 - **npm:** npmjs.com/package/@at1c/sdk
 - **SME compliance guide:** at1c.com/compliance.html

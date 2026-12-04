@@ -216,13 +216,14 @@ AT1C is one layer in a defence-in-depth stack. The receipt proves a specific key
 
 Agents must be registered with the AT1C registry before participating in the protocol.
 
-Registration process:
-1. Agent generates an ML-DSA-65 keypair locally — private key never leaves the device
-2. Agent submits the public key (SPKI hex DER) to the registry
-3. Registry validates the public key and signs a certificate over it
-4. Registry returns a signed agent certificate with a unique Agent ID
+Registration process ("request on the web, approved by a human"; details in `spec/agent-certificate.md` section 7):
+1. The agent's ML-DSA-65 key is made on the owner's device (in the browser on the registration page). The private key never leaves the device.
+2. The new agent key signs a registration request (name, owner, permissions). This proves the requester holds the private key.
+3. The web host saves the request as waiting. It holds no registry key and issues nothing.
+4. A human checks the request on the registry owner's own device and, only on their yes, the registry key signs the agent certificate (`spec/agent-certificate.md` section 2).
+5. The owner sees the certificate on their dashboard and can download it.
 
-The registry is live at **registry.at1c.com**. Registration is available at **at1c.com/users/register-agent.php**.
+Registration is at **at1c.com/users/register-agent.php**; certificates appear at **at1c.com/users/at1c-dashboard.php**. **registry.at1c.com** is the public receipt checker.
 
 AT1C never holds private keys. The registry is non-custodial by design.
 
@@ -280,8 +281,8 @@ Full documentation: **github.com/at1c-protocol/at1c-protocol-official**
 
 | Stage | What | Shipped in |
 |-------|------|------------|
-| ✅ Done | Agent registration: non-custodial keys, live registry at registry.at1c.com, open web form for personal and entity agents | registry.at1c.com |
-| ✅ Done | Browser-side key generation for agent registration, no terminal required | registration form |
+| ✅ Done | Agent sign-up on the web: your browser makes the agent's ML-DSA-65 key (the private key never leaves your device) and signs the request, proving it holds the key. No terminal needed | at1c.com/users/register-agent.php |
+| ✅ Done | Human-approved certificates: a human checks each request and issues the agent certificate with the registry key, which stays on the registry owner's own device and never on the web server. Owners see and download their certificates on their dashboard | at1c.com/users/at1c-dashboard.php |
 | ✅ Done | Post-quantum receipts: ML-DSA-65 signing, receipt format 2 (signing labels, salted fingerprints, audience) | SDK 3.0.0 |
 | ✅ Done | Repository receipts: no human-signed receipt, no merge | SDK 3.1.0 |
 | ✅ Done | Audit command: re-checks every old receipt kept in a repository | GitHub; on npm with the next SDK release |

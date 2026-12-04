@@ -83,7 +83,7 @@ Verifier-side list of revoked `agent_id` values (and, for a compromised registry
 Web sign-up is split in two so that **no registry key sits on the web host** [AT1C choice]:
 
 1. **Ask (web).** The agent key is made in the visitor's browser. The browser builds a request, signs it with the **new agent key**, and sends it. The web host checks the format and saves it as pending, outside the web root. The host holds no secrets and issues nothing.
-2. **Certify (home).** The registry owner checks the request on a machine that holds the registry key (laptop now, later the home Raspberry Pi), sees the details, and issues a certificate (section 2) only after a person says yes. `node register-agent.js check-request <file>` performs the check below.
+2. **Certify (registry owner's device).** The registry owner checks the request on their own device that holds the registry key (for AT1C's own registry: a laptop now, later a Raspberry Pi), sees the details, and issues a certificate (section 2) only after a human says yes. `node register-agent.js check-request <file>` performs the check below.
 
 ### Request structure
 
@@ -113,13 +113,13 @@ Web sign-up is split in two so that **no registry key sits on the web host** [AT
 
 The web host checks: fields and types, key length (1952 bytes), `agent_id` matches the key, signature length (3309 bytes), `owner` matches the logged-in account, permissions on its list, `requested_at` within 10 minutes of its clock, `challenge` matches. It **cannot** check the ML-DSA signature (no library on the host), so it stores unverified requests; it caps pending requests per account and in total.
 
-The home side checks everything above that does not depend on the web session, plus **the signature** (proof of possession). Any failure: refuse, issue nothing.
+The registry owner's device checks everything above that does not depend on the web session, plus **the signature** (proof of possession). Any failure: refuse, issue nothing.
 
 ### Known gaps
 
-- The web host's own records (who is logged in, the challenge) are trusted by the home side; a compromised host could forge `owner` or skip the challenge. It still cannot forge the agent's signature. The human review at home is the backstop.
+- The web host's own records (who is logged in, the challenge) are trusted by the registry owner's device; a compromised host could forge `owner` or skip the challenge. It still cannot forge the agent's signature. The human review on the registry owner's device is the backstop.
 - Delivery is a manual upload for now: the registry owner uploads each issued certificate (`certs/`) or refusal note (`refused/`) from `~/at1c-registry/` to the web host's `at1c-certificates/` or `at1c-refused/` folder (outside the web root). The dashboard then shows it to its owner, and the request stops counting as waiting. The web host never holds the registry key.
 
-### Issuing (home)
+### Issuing (registry owner's device)
 
-`node register-agent.js issue-request <file>` runs every home check above, shows the request, and asks the person at the terminal to type `yes`. Anything else refuses and keeps a refusal record. On `yes` it issues the certificate (section 2) with the registry key, checks it with its own verifier before saving, and records it. Registry records are kept outside the repository, in `~/at1c-registry/` (`agents.json`, `certs/`, `refused/`, `revoked-agents.json`). It refuses to run without a terminal, so no script can approve on the owner's behalf. [AT1C choice]
+`node register-agent.js issue-request <file>` runs every check above, shows the request, and asks the human at the terminal to type `yes`. Anything else refuses and keeps a refusal record. On `yes` it issues the certificate (section 2) with the registry key, checks it with its own verifier before saving, and records it. Registry records are kept outside the repository, in `~/at1c-registry/` (`agents.json`, `certs/`, `refused/`, `revoked-agents.json`). It refuses to run without a terminal, so no script can approve on the owner's behalf. [AT1C choice]
