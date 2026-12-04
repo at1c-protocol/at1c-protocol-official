@@ -118,7 +118,7 @@ The home side checks everything above that does not depend on the web session, p
 ### Known gaps
 
 - The web host's own records (who is logged in, the challenge) are trusted by the home side; a compromised host could forge `owner` or skip the challenge. It still cannot forge the agent's signature. The human review at home is the backstop.
-- Delivering the issued certificate back to the requester, and clearing handled requests from the web host, are not built yet (manual for now).
+- Delivery is a manual upload for now: the registry owner uploads each issued certificate (`certs/`) or refusal note (`refused/`) from `~/at1c-registry/` to the web host's `at1c-certificates/` or `at1c-refused/` folder (outside the web root). The dashboard then shows it to its owner, and the request stops counting as waiting. The web host never holds the registry key.
 
 ### Issuing (home)
 

@@ -1,6 +1,7 @@
 <?php
 require_once 'init.php';
 require_once $abs_us_root.$us_url_root.'users/includes/template/prep.php';
+require_once 'at1c-registry-lib.php';
 
 if (!securePage($_SERVER['PHP_SELF'])) { die(); }
 
@@ -83,11 +84,8 @@ if (!empty($_POST)) {
                 $errors[] = 'Requests cannot be saved right now. Please try later.';
             } else {
                 $files = glob(AT1C_REQ_DIR . '/agent_*.json') ?: [];
-                $mine = 0;
-                foreach ($files as $f) {
-                    $o = json_decode((string)@file_get_contents($f), true);
-                    if (is_array($o) && ($o['owner'] ?? null) === $at1cOwner) $mine++;
-                }
+                // Only requests not yet handled at home (no certificate, no refusal note) count toward the cap.
+                $mine = count(at1c_owner_view($at1cOwner)['waiting']);
                 $file = AT1C_REQ_DIR . '/' . str_replace(':', '_', $req['agent_id']) . '.json';
                 if (count($files) >= AT1C_REQ_MAX_TOTAL) {
                     $errors[] = 'The request queue is full. Please try again later.';
