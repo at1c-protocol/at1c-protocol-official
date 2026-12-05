@@ -229,7 +229,13 @@
 <!-- NAV -->
 <nav>
   <div class="nav-inner">
-    <a class="nav-logo" href="#">AT1C</a>
+    <a class="nav-logo at1c-brand" href="https://at1c.com/" aria-label="AT1C Protocol home" style="display:flex;align-items:center;gap:10px;text-decoration:none;font-family:inherit;letter-spacing:normal">
+      <div style="width:28px;height:28px;background:#1a202c;border:2px solid #38bdf8;border-radius:4px;display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0">
+        <span style="color:#fff;font-size:8px;font-weight:700;letter-spacing:0.5px">AT1C</span>
+        <div style="position:absolute;top:-3px;right:-3px;width:7px;height:7px;background:#38bdf8;border-radius:1px"></div>
+      </div>
+      <span style="color:#e2e8f0;font-size:15px;font-weight:600;letter-spacing:-0.2px">AT1C Protocol</span>
+    </a>
     <ul class="nav-links">
       <li><a href="https://github.com/at1c-protocol/at1c-protocol-official/blob/main/docs/manifesto.md">Why AT1C</a></li>
       <li><a href="https://at1c.com/plain-words.html">Plain words</a></li>
@@ -259,7 +265,7 @@
       <a href="https://github.com/at1c-protocol/at1c-protocol-official" class="btn-secondary">AT1C Human Proof</a>
     </div>
     <p class="hero-meta">
-      Open protocol <span>·</span> MIT licensed <span>·</span> EU AI Act ready
+      Post-quantum from day one <span>·</span> Open protocol <span>·</span> MIT licensed
     </p>
   </div>
 </header>
@@ -280,7 +286,6 @@
     <div class="section-label">The problem</div>
     <h2 class="section-title">Right now, you can't prove what you approved</h2>
     <p>AI tools make decisions. Platforms control your access. Your agents act  and there is no cryptographic record that you said yes.</p>
-    <p style="margin-top:1rem;">AI agents lack intention, so liability can only attach to the human who approved the action. But only if there is evidence of what they approved.</p>
     <div class="legal-cite">
       <p>AI agents lack intention, so liability can only attach to the human who approved the action, but only if there is evidence of what they approved.</p>
       <cite>— Ayres &amp; Balkin, Yale Law School / University of Chicago Law Review, 2026</cite>
@@ -288,7 +293,7 @@
     <div class="split">
       <div class="split-without">
         <h3>Without AT1C</h3>
-        <p>Your agent acts. There is no proof you approved it. Under the EU AI Act, that is a liability. In court, that is no evidence.</p>
+        <p>Your agent acts. There is no proof you approved it. Under the EU AI Act, that is a liability. In court, you have only the platform's word.</p>
       </div>
       <div class="split-with">
         <h3>With AT1C</h3>
@@ -347,7 +352,7 @@
       <div class="audience-card">
         <span class="audience-icon">🏢</span>
         <h3>SMEs &amp; enterprises</h3>
-        <p>Manage fleets of agents across business processes. EU AI Act compliant from day one. Free, open source, wraps your existing stack.</p>
+        <p>Manage fleets of agents across business processes. Helps evidence EU AI Act human oversight from day one. Free, open source, wraps your existing stack.</p>
       </div>
       <div class="audience-card">
         <span class="audience-icon">⚖️</span>
@@ -369,7 +374,7 @@
 <!-- COMPLIANCE -->
 <section class="compliance">
   <div class="wrap">
-    <div class="section-label">EU AI Act  enforcement August 2026</div>
+    <div class="section-label">EU AI Act: high-risk oversight duties from December 2027</div>
     <h2 class="section-title">SME compliance doesn't have to cost €400,000</h2>
     <p>Large companies spend €400k–€2M per year on AI Act compliance infrastructure. AT1C gives SMEs the same verifiable accountability in a day.</p>
     <div class="cost-banner">
@@ -392,7 +397,7 @@
         <tr>
           <th>Article</th>
           <th>Requirement</th>
-          <th>AT1C delivers</th>
+          <th>How AT1C helps</th>
         </tr>
       </thead>
       <tbody>
@@ -400,7 +405,7 @@
         <tr><td>Art. 13</td><td>Transparency</td><td>Request names action explicitly before approval</td></tr>
         <tr><td>Art. 14</td><td>Human oversight</td><td>No action executes without verified approval</td></tr>
         <tr><td>Art. 17</td><td>Quality management</td><td>Every receipt is a tamper-evident audit record</td></tr>
-        <tr><td>Art. 26</td><td>Deployer obligations</td><td>Receipt log satisfies logging requirements</td></tr>
+        <tr><td>Art. 26</td><td>Deployer obligations</td><td>Supports oversight and record-keeping; does not replace system logs</td></tr>
       </tbody>
         </table>
     </div>
@@ -412,21 +417,21 @@
 <section class="context">
   <div class="wrap">
     <div class="section-label">Where AT1C sits</div>
-    <h2 class="section-title">The only protocol at the individual evidentiary level</h2>
+    <h2 class="section-title">As far as we've found, the only protocol at the individual evidentiary level</h2>
     <p class="context-intro">
-      A growing body of independent work converges on the same conclusion: AI agents have moved into positions of real authority faster than anyone has built the accountability layer underneath them. AT1C is that layer and the only open protocol where the human owner, not the platform or the auditor, holds the receipt.
+      A growing body of independent work converges on the same conclusion: AI agents have moved into positions of real authority faster than anyone has built the accountability layer underneath them. AT1C is that layer and, as far as we've found, the only open protocol where the human owner, not the platform or the auditor, holds the receipt.
     </p>
     <div class="context-grid">
       <div class="context-card">
-        <div class="context-card-label">Specification  v1.6</div>
+        <div class="context-card-label">Specification</div>
         <h3>Full protocol library</h3>
         <p>Ten core specification files covering receipts, signatures, scopes, verification, lifecycle, deadman's switch, and staged risk levels. Published open source.</p>
         <a href="https://github.com/at1c-protocol/at1c-protocol-official">View on GitHub →</a>
       </div>
       <div class="context-card">
         <div class="context-card-label">Cryptography  NIST FIPS 204</div>
-        <h3>Post-quantum ready</h3>
-        <p>AT1C uses ML-DSA-65 as its locked signing primitive, the NIST-standardised post-quantum algorithm. Migrated across the full codebase in 2026 ahead of the field.</p>
+        <h3>Post-quantum from day one</h3>
+        <p>Every AT1C receipt is signed with ML-DSA-65 (NIST FIPS 204), a post-quantum signature with no known practical break. It does not rely on the elliptic curves now in question. Long-lived receipts are planned to carry a second, hash-based signature. As far as we've found, no other open agent-approval protocol starts there.</p>
         <a href="https://www.npmjs.com/package/@at1c/sdk">@at1c/sdk on npm →</a>
       </div>
       <div class="context-card">
@@ -492,7 +497,7 @@
 <section class="cta-section">
   <div class="wrap">
     <h2>Start today. No credit card. No complexity.</h2>
-    <p>Register your first agent in minutes. The private key stays on your device. AT1C never holds it.</p>
+    <p>Request your first agent in minutes; a human approves it before it is certified. The private key stays on your device. AT1C never holds it.</p>
     <div class="cta-actions">
       <a href="https://at1c.com/users/join.php" class="btn-primary">Create free account</a>
       <a href="https://at1c.com/users/register-agent.php" class="btn-secondary">Register an agent</a>
