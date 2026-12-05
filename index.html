@@ -3,10 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="AT1C is an open protocol that proves a human approved a specific AI agent action — before it executed. Free, open source, MIT licensed.">
-<title>AT1C Protocol — Proof Of Human · Sovereign</title>
+<meta name="description" content="AT1C is an open protocol that proves a human approved a specific AI agent action before it executed. Free, open source, MIT licensed.">
+<title>AT1C Protocol  Proof Of Human  Sovereign</title>
 <style>
-  /* ── TOKEN SYSTEM ─────────────────────────────────────── */
   :root {
     --gold-deep:    #9A7B1E;
     --gold-mid:     #B8921F;
@@ -26,9 +25,7 @@
   }
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
   html { font-size: 17px; scroll-behavior: smooth; }
-
   body {
     font-family: var(--serif);
     background: var(--bg);
@@ -37,612 +34,166 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  /* ── TYPOGRAPHY ───────────────────────────────────────── */
-  h1, h2, h3, h4 {
-    font-family: var(--serif);
-    font-weight: bold;
-    line-height: 1.2;
-    color: var(--black);
-  }
-
+  h1, h2, h3, h4 { font-family: var(--serif); font-weight: bold; line-height: 1.2; color: var(--black); }
   a { color: var(--gold-mid); text-decoration: none; }
   a:hover { color: var(--gold-deep); text-decoration: underline; }
-
   p { max-width: 68ch; }
 
-  /* ── LAYOUT ───────────────────────────────────────────── */
-  .wrap {
-    max-width: 1080px;
-    margin: 0 auto;
-    padding: 0 2rem;
-  }
-
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 2rem; }
   section { padding: 5rem 0; }
+  .gold-rule { border: none; border-top: 1px solid var(--gold-accent); margin: 0; }
 
-  .gold-rule {
-    border: none;
-    border-top: 1px solid var(--gold-accent);
-    margin: 0;
-  }
-
-  /* ── NAV ──────────────────────────────────────────────── */
+  /* NAV */
   nav {
     background: var(--bg-dark);
     border-bottom: 1px solid var(--gold-deep);
-    position: sticky;
-    top: 0;
-    z-index: 100;
+    position: sticky; top: 0; z-index: 100;
   }
-
   .nav-inner {
-    max-width: 1080px;
-    margin: 0 auto;
-    padding: 0 2rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 64px;
+    max-width: 1080px; margin: 0 auto; padding: 0 2rem;
+    display: flex; align-items: center; justify-content: space-between; height: 64px;
   }
-
-  .nav-logo {
-    font-family: var(--serif);
-    font-size: 1.15rem;
-    font-weight: bold;
-    color: var(--gold-mid);
-    letter-spacing: 0.08em;
-    text-decoration: none;
-  }
+  .nav-logo { font-family: var(--serif); font-size: 1.15rem; font-weight: bold; color: var(--gold-mid); letter-spacing: 0.08em; text-decoration: none; }
   .nav-logo:hover { color: var(--gold-light); text-decoration: none; }
-
-  .nav-links {
-    display: flex;
-    gap: 2rem;
-    list-style: none;
-    align-items: center;
-  }
-
-  .nav-links a {
-    color: #AAAAAA;
-    font-size: 0.88rem;
-    letter-spacing: 0.03em;
-    transition: color 0.15s;
-  }
+  .nav-links { display: flex; gap: 2rem; list-style: none; align-items: center; }
+  .nav-links a { color: #FFFFFF; font-size: 0.88rem; letter-spacing: 0.03em; transition: color 0.15s; }
   .nav-links a:hover { color: var(--gold-light); text-decoration: none; }
-
-  .nav-cta {
-    background: var(--gold-deep);
-    color: var(--white) !important;
-    padding: 0.45rem 1.1rem;
-    border: 1px solid var(--gold-mid);
-    font-weight: bold;
-    font-size: 0.85rem !important;
-    transition: background 0.15s;
-  }
+  .nav-cta { background: var(--gold-deep); color: var(--white) !important; padding: 0.45rem 1.1rem; border: 1px solid var(--gold-mid); font-weight: bold; font-size: 0.85rem !important; transition: background 0.15s; }
   .nav-cta:hover { background: var(--gold-mid) !important; }
 
-  /* ── HERO ─────────────────────────────────────────────── */
-  .hero {
-    background: var(--bg-dark);
-    color: var(--white);
-    padding: 7rem 0 6rem;
-    text-align: center;
-    border-bottom: 1px solid var(--gold-deep);
-  }
-
-  .hero-eyebrow {
-    font-family: var(--serif);
-    font-size: 1.5rem;
-    font-weight: bold;
-    color: var(--gold-mid);
-    letter-spacing: 0.04em;
-    margin-bottom: 0.5rem;
-  }
-
+  /* HERO */
+  .hero { background: var(--bg-dark); color: var(--white); padding: 7rem 0 6rem; text-align: center; border-bottom: 1px solid var(--gold-deep); }
+  .hero-eyebrow { font-family: var(--serif); font-size: clamp(1rem, 3.5vw, 1.5rem); font-weight: bold; color: var(--gold-mid); letter-spacing: 0.04em; margin-bottom: 0.5rem; }
   .hero-sovereign {
     font-family: var(--serif);
-    font-size: clamp(3.5rem, 10vw, 6.5rem);
+    font-size: clamp(2rem, 8vw, 4.5rem);
     font-weight: bold;
     color: var(--gold-deep);
     letter-spacing: 0.05em;
     line-height: 1;
     margin-bottom: 2.5rem;
+    word-break: keep-all;
   }
-
-  .hero-rule {
-    border: none;
-    border-top: 1px solid var(--gold-deep);
-    width: 60%;
-    margin: 0 auto 2.5rem;
-  }
-
-  .hero-sub {
-    font-size: 1.25rem;
-    color: #CCCCCC;
-    max-width: 56ch;
-    margin: 0 auto 1rem;
-    line-height: 1.6;
-  }
-
-  .hero-sub em {
-    color: var(--gold-light);
-    font-style: normal;
-  }
-
-  .hero-tagline {
-    font-size: 0.9rem;
-    color: #888;
-    margin-bottom: 3rem;
-    font-style: italic;
-  }
-
-  .hero-actions {
-    display: flex;
-    gap: 1rem;
-    justify-content: center;
-    flex-wrap: wrap;
-    margin-bottom: 2.5rem;
-  }
-
-  .btn-primary {
-    background: var(--gold-deep);
-    color: var(--white);
-    padding: 0.8rem 2rem;
-    font-family: var(--serif);
-    font-size: 1rem;
-    font-weight: bold;
-    border: 1px solid var(--gold-mid);
-    cursor: pointer;
-    transition: background 0.15s;
-    text-decoration: none;
-    display: inline-block;
-  }
+  .hero-rule { border: none; border-top: 1px solid var(--gold-deep); width: 60%; margin: 0 auto 2.5rem; }
+  .hero-sub { font-size: clamp(0.95rem, 2.5vw, 1.25rem); color: #CCCCCC; max-width: 56ch; margin: 0 auto 1rem; line-height: 1.6; }
+  .hero-sub em { color: var(--gold-light); font-style: normal; }
+  .hero-tagline { font-size: 0.9rem; color: #888; margin-bottom: 3rem; font-style: italic; }
+  .hero-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-bottom: 2.5rem; }
+  .btn-primary { background: var(--gold-deep); color: var(--white); padding: 0.8rem 2rem; font-family: var(--serif); font-size: 1rem; font-weight: bold; border: 1px solid var(--gold-mid); cursor: pointer; transition: background 0.15s; text-decoration: none; display: inline-block; }
   .btn-primary:hover { background: var(--gold-mid); color: var(--white); text-decoration: none; }
-
-  .btn-secondary {
-    background: transparent;
-    color: var(--gold-light);
-    padding: 0.8rem 2rem;
-    font-family: var(--serif);
-    font-size: 1rem;
-    border: 1px solid var(--gold-deep);
-    cursor: pointer;
-    transition: all 0.15s;
-    text-decoration: none;
-    display: inline-block;
-  }
+  .btn-secondary { background: transparent; color: var(--gold-light); padding: 0.8rem 2rem; font-family: var(--serif); font-size: 1rem; border: 1px solid var(--gold-deep); cursor: pointer; transition: all 0.15s; text-decoration: none; display: inline-block; }
   .btn-secondary:hover { background: var(--gold-deep); color: var(--white); text-decoration: none; }
-
-  .hero-meta {
-    font-size: 0.8rem;
-    color: #555;
-    letter-spacing: 0.06em;
-  }
+  .hero-meta { font-size: 0.8rem; color: #FFFFFF; letter-spacing: 0.06em; }
   .hero-meta span { color: var(--gold-deep); margin: 0 0.4em; }
 
-  /* ── TRUST QUOTE ──────────────────────────────────────── */
-  .trust-quote {
-    background: var(--near-black);
-    border-top: 1px solid var(--rule);
-    border-bottom: 1px solid var(--rule);
-    padding: 2rem 0;
-    text-align: center;
-  }
+  /* TRUST QUOTE */
+  .trust-quote { background: var(--near-black); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 2rem 0; text-align: center; }
+  .trust-quote blockquote { font-size: 1rem; color: var(--gold-accent); font-style: italic; letter-spacing: 0.02em; max-width: 50ch; margin: 0 auto; }
 
-  .trust-quote blockquote {
-    font-size: 1rem;
-    color: var(--gold-accent);
-    font-style: italic;
-    letter-spacing: 0.02em;
-    max-width: 50ch;
-    margin: 0 auto;
-  }
-
-  /* ── PROBLEM ──────────────────────────────────────────── */
-  .problem {
-    background: var(--bg);
-    border-bottom: 1px solid #E8E4DC;
-  }
-
-  .section-label {
-    font-size: 0.78rem;
-    font-weight: bold;
-    color: var(--gold-mid);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    margin-bottom: 1rem;
-    font-family: var(--serif);
-  }
-
-  .section-title {
-    font-size: clamp(1.8rem, 4vw, 2.6rem);
-    font-weight: bold;
-    color: var(--black);
-    margin-bottom: 1.5rem;
-    line-height: 1.2;
-  }
-
-  .legal-cite {
-    border-left: 3px solid var(--gold-mid);
-    padding: 1.2rem 1.5rem;
-    margin: 2rem 0;
-    background: #F3F0E8;
-    max-width: 64ch;
-  }
-
-  .legal-cite p {
-    font-style: italic;
-    color: var(--mid);
-    font-size: 0.95rem;
-    margin-bottom: 0.4rem;
-  }
-
-  .legal-cite cite {
-    font-style: normal;
-    font-size: 0.8rem;
-    color: var(--muted);
-  }
-
-  /* ── WITH / WITHOUT ──────────────────────────────────────*/
-  .split {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2rem;
-    margin-top: 3rem;
-  }
-
-  .split-without {
-    background: #F8F5F0;
-    border: 1px solid #DDD;
-    border-top: 3px solid #BBBBBB;
-    padding: 2rem;
-  }
-
-  .split-with {
-    background: #F8F5E8;
-    border: 1px solid #C9A030;
-    border-top: 3px solid var(--gold-deep);
-    padding: 2rem;
-  }
-
-  .split h3 {
-    font-size: 1rem;
-    margin-bottom: 0.8rem;
-    color: var(--black);
-  }
-
+  /* PROBLEM */
+  .problem { background: var(--bg); border-bottom: 1px solid #E8E4DC; }
+  .section-label { font-size: 0.78rem; font-weight: bold; color: var(--gold-mid); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 1rem; font-family: var(--serif); }
+  .section-title { font-size: clamp(1.5rem, 4vw, 2.6rem); font-weight: bold; color: var(--black); margin-bottom: 1.5rem; line-height: 1.2; }
+  .legal-cite { border-left: 3px solid var(--gold-mid); padding: 1.2rem 1.5rem; margin: 2rem 0; background: #F3F0E8; max-width: 64ch; }
+  .legal-cite p { font-style: italic; color: var(--mid); font-size: 0.95rem; margin-bottom: 0.4rem; }
+  .legal-cite cite { font-style: normal; font-size: 0.8rem; color: var(--muted); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 3rem; }
+  .split-without { background: #F8F5F0; border: 1px solid #DDD; border-top: 3px solid #BBBBBB; padding: 2rem; }
+  .split-with { background: #F8F5E8; border: 1px solid #C9A030; border-top: 3px solid var(--gold-deep); padding: 2rem; }
+  .split h3 { font-size: 1rem; margin-bottom: 0.8rem; color: var(--black); }
   .split-without h3 { color: #888; }
   .split-with h3 { color: var(--gold-deep); }
 
-  /* ── HOW IT WORKS ────────────────────────────────────────*/
-  .how {
-    background: var(--bg-dark);
-    color: var(--white);
-    border-top: 1px solid var(--gold-deep);
-    border-bottom: 1px solid var(--gold-deep);
-  }
-
+  /* HOW IT WORKS */
+  .how { background: var(--bg-dark); color: var(--white); border-top: 1px solid var(--gold-deep); border-bottom: 1px solid var(--gold-deep); }
   .how .section-title { color: var(--white); }
   .how .section-label { color: var(--gold-accent); }
-
-  .steps {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 0;
-    margin-top: 3rem;
-    border: 1px solid var(--gold-deep);
-  }
-
-  .step {
-    padding: 2.5rem 2rem;
-    border-right: 1px solid var(--gold-deep);
-  }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 3rem; border: 1px solid var(--gold-deep); }
+  .step { padding: 2.5rem 2rem; border-right: 1px solid var(--gold-deep); }
   .step:last-child { border-right: none; }
+  .step-num { font-size: 0.75rem; color: var(--gold-accent); letter-spacing: 0.1em; font-weight: bold; margin-bottom: 1rem; font-family: var(--mono); }
+  .step h3 { font-size: 1.1rem; color: var(--gold-light); margin-bottom: 0.6rem; }
+  .step p { font-size: 0.88rem; color: #AAAAAA; line-height: 1.6; }
+  .no-complexity { margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--rule); font-size: 0.9rem; color: #888; font-style: italic; }
 
-  .step-num {
-    font-size: 0.75rem;
-    color: var(--gold-accent);
-    letter-spacing: 0.1em;
-    font-weight: bold;
-    margin-bottom: 1rem;
-    font-family: var(--mono);
-  }
+  /* WHO */
+  .who { background: var(--bg); border-bottom: 1px solid #E8E4DC; }
+  .audience-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; margin-top: 3rem; }
+  .audience-card { padding: 2rem; border: 1px solid #DDD; border-top: 2px solid var(--gold-mid); background: var(--white); }
+  .audience-card h3 { font-size: 1.05rem; color: var(--black); margin-bottom: 0.6rem; }
+  .audience-card p { font-size: 0.92rem; color: var(--mid); line-height: 1.65; }
+  .audience-icon { font-size: 1.4rem; margin-bottom: 0.8rem; display: block; }
+  .code-snippet { background: var(--bg-dark); color: var(--gold-accent); font-family: var(--mono); font-size: 0.85rem; padding: 0.4rem 0.8rem; display: inline-block; margin-top: 0.5rem; border: 1px solid var(--rule); }
 
-  .step h3 {
-    font-size: 1.1rem;
-    color: var(--gold-light);
-    margin-bottom: 0.6rem;
-  }
-
-  .step p {
-    font-size: 0.88rem;
-    color: #AAAAAA;
-    line-height: 1.6;
-  }
-
-  .no-complexity {
-    margin-top: 2.5rem;
-    padding-top: 2rem;
-    border-top: 1px solid var(--rule);
-    font-size: 0.9rem;
-    color: #888;
-    font-style: italic;
-  }
-
-  /* ── WHO IT IS FOR ───────────────────────────────────────*/
-  .who {
-    background: var(--bg);
-    border-bottom: 1px solid #E8E4DC;
-  }
-
-  .audience-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1.5rem;
-    margin-top: 3rem;
-  }
-
-  .audience-card {
-    padding: 2rem;
-    border: 1px solid #DDD;
-    border-top: 2px solid var(--gold-mid);
-    background: var(--white);
-  }
-
-  .audience-card h3 {
-    font-size: 1.05rem;
-    color: var(--black);
-    margin-bottom: 0.6rem;
-  }
-
-  .audience-card p {
-    font-size: 0.92rem;
-    color: var(--mid);
-    line-height: 1.65;
-  }
-
-  .audience-icon {
-    font-size: 1.4rem;
-    margin-bottom: 0.8rem;
-    display: block;
-  }
-
-  .code-snippet {
-    background: var(--bg-dark);
-    color: var(--gold-accent);
-    font-family: var(--mono);
-    font-size: 0.85rem;
-    padding: 0.4rem 0.8rem;
-    display: inline-block;
-    margin-top: 0.5rem;
-    border: 1px solid var(--rule);
-  }
-
-  /* ── COMPLIANCE TABLE ────────────────────────────────────*/
-  .compliance {
-    background: #F3F0E8;
-    border-top: 1px solid #DDD;
-    border-bottom: 1px solid #DDD;
-  }
-
-  .cost-banner {
-    background: var(--bg-dark);
-    border: 1px solid var(--gold-deep);
-    padding: 1.5rem 2rem;
-    margin: 2rem 0;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 1rem;
-  }
-
+  /* COMPLIANCE */
+  .compliance { background: #F3F0E8; border-top: 1px solid #DDD; border-bottom: 1px solid #DDD; }
+  .cost-banner { background: var(--bg-dark); border: 1px solid var(--gold-deep); padding: 1.5rem 2rem; margin: 2rem 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
   .cost-item { text-align: center; }
   .cost-label { font-size: 0.78rem; color: #888; letter-spacing: 0.06em; display: block; margin-bottom: 0.3rem; }
   .cost-value { font-size: 1.4rem; font-weight: bold; color: var(--gold-mid); }
   .cost-value.green { color: #7CB87C; }
-
-  .compliance-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 2rem 0;
-    font-size: 0.9rem;
-  }
-
-  .compliance-table th {
-    text-align: left;
-    padding: 0.7rem 1rem;
-    background: var(--bg-dark);
-    color: var(--gold-mid);
-    font-size: 0.78rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    border-bottom: 1px solid var(--gold-deep);
-  }
-
-  .compliance-table td {
-    padding: 0.8rem 1rem;
-    border-bottom: 1px solid #DDD;
-    color: var(--mid);
-    vertical-align: top;
-  }
-
+  .compliance-table { width: 100%; border-collapse: collapse; margin: 2rem 0; font-size: 0.9rem; }
+  .compliance-table th { text-align: left; padding: 0.7rem 1rem; background: var(--bg-dark); color: var(--gold-mid); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; border-bottom: 1px solid var(--gold-deep); }
+  .compliance-table td { padding: 0.8rem 1rem; border-bottom: 1px solid #DDD; color: var(--mid); vertical-align: top; }
   .compliance-table tr:last-child td { border-bottom: none; }
+  .compliance-table td:first-child { font-family: var(--mono); color: var(--gold-mid); font-size: 0.8rem; white-space: nowrap; }
 
-  .compliance-table td:first-child {
-    font-family: var(--mono);
-    color: var(--gold-mid);
-    font-size: 0.8rem;
-    white-space: nowrap;
-  }
+  /* CONTEXT — new credibility section */
+  .context { background: var(--near-black); color: var(--white); border-top: 1px solid var(--gold-deep); border-bottom: 1px solid var(--gold-deep); }
+  .context .section-title { color: var(--white); }
+  .context .section-label { color: var(--gold-accent); }
+  .context-intro { font-size: 0.95rem; color: #AAAAAA; max-width: 66ch; margin-bottom: 3rem; line-height: 1.75; }
+  .context-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid var(--gold-deep); margin-bottom: 3rem; }
+  .context-card { padding: 2rem 1.8rem; border-right: 1px solid var(--gold-deep); }
+  .context-card:last-child { border-right: none; }
+  .context-card-label { font-size: 0.72rem; color: var(--gold-accent); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.8rem; font-family: var(--mono); }
+  .context-card h3 { font-size: 1rem; color: var(--gold-light); margin-bottom: 0.6rem; }
+  .context-card p { font-size: 0.86rem; color: #AAAAAA; line-height: 1.6; }
+  .context-card a { color: var(--gold-accent); font-size: 0.8rem; display: inline-block; margin-top: 0.6rem; }
+  .context-card a:hover { color: var(--gold-light); }
+  .context-position { border-top: 1px solid var(--rule); padding-top: 2rem; }
+  .context-position p { font-size: 0.95rem; color: #AAAAAA; max-width: 70ch; line-height: 1.8; font-style: italic; }
+  .context-position strong { color: var(--gold-accent); font-style: normal; font-weight: normal; }
 
-  /* ── IDENTITY ─────────────────────────────────────────── */
-  .identity {
-    background: var(--bg-dark);
-    color: var(--white);
-    border-top: 1px solid var(--gold-deep);
-    border-bottom: 1px solid var(--gold-deep);
-  }
-
+  /* IDENTITY */
+  .identity { background: var(--bg-dark); color: var(--white); border-top: 1px solid var(--gold-deep); border-bottom: 1px solid var(--gold-deep); }
   .identity .section-title { color: var(--white); }
   .identity .section-label { color: var(--gold-accent); }
-
-  .identity-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0;
-    margin-top: 3rem;
-    border: 1px solid var(--gold-deep);
-  }
-
-  .identity-card {
-    padding: 2.5rem 2rem;
-    border-right: 1px solid var(--gold-deep);
-  }
+  .identity-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 3rem; border: 1px solid var(--gold-deep); }
+  .identity-card { padding: 2.5rem 2rem; border-right: 1px solid var(--gold-deep); }
   .identity-card:last-child { border-right: none; }
-
   .identity-icon { font-size: 1.5rem; margin-bottom: 1rem; display: block; }
-
-  .identity-card h3 {
-    font-size: 1.05rem;
-    color: var(--gold-light);
-    margin-bottom: 0.7rem;
-  }
-
-  .identity-card p {
-    font-size: 0.88rem;
-    color: #AAAAAA;
-    line-height: 1.65;
-  }
-
-  .identity-statement {
-    margin-top: 3rem;
-    padding-top: 2rem;
-    border-top: 1px solid var(--rule);
-  }
-
-  .identity-statement p {
-    font-size: 1rem;
-    color: #AAAAAA;
-    line-height: 1.8;
-    max-width: 64ch;
-  }
-
+  .identity-card h3 { font-size: 1.05rem; color: var(--gold-light); margin-bottom: 0.7rem; }
+  .identity-card p { font-size: 0.88rem; color: #AAAAAA; line-height: 1.65; }
+  .identity-statement { margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--rule); }
+  .identity-statement p { font-size: 1rem; color: #AAAAAA; line-height: 1.8; max-width: 64ch; }
   .identity-statement strong { color: var(--gold-accent); font-weight: normal; }
 
-  /* ── PIVOT LINE ───────────────────────────────────────── */
-  .pivot {
-    background: var(--bg);
-    padding: 4rem 0;
-    border-bottom: 1px solid #E8E4DC;
-  }
+  /* PIVOT */
+  .pivot { background: var(--bg); padding: 4rem 0; border-bottom: 1px solid #E8E4DC; }
+  .pivot-line { font-size: clamp(1.1rem, 2.5vw, 1.5rem); font-weight: bold; color: var(--gold-deep); line-height: 1.4; max-width: 52ch; }
 
-  .pivot-line {
-    font-size: clamp(1.1rem, 2.5vw, 1.5rem);
-    font-weight: bold;
-    color: var(--gold-deep);
-    line-height: 1.4;
-    max-width: 52ch;
-  }
+  /* CTA */
+  .cta-section { background: var(--bg-dark); color: var(--white); padding: 6rem 0; text-align: center; border-top: 1px solid var(--gold-deep); }
+  .cta-section h2 { font-size: clamp(1.6rem, 4vw, 2.4rem); color: var(--white); margin-bottom: 1rem; }
+  .cta-section p { color: #AAAAAA; font-size: 1rem; margin: 0 auto 2.5rem; max-width: 52ch; }
+  .cta-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
 
-  /* ── CTA ──────────────────────────────────────────────── */
-  .cta-section {
-    background: var(--bg-dark);
-    color: var(--white);
-    padding: 6rem 0;
-    text-align: center;
-    border-top: 1px solid var(--gold-deep);
-  }
-
-  .cta-section h2 {
-    font-size: clamp(1.6rem, 4vw, 2.4rem);
-    color: var(--white);
-    margin-bottom: 1rem;
-  }
-
-  .cta-section p {
-    color: #AAAAAA;
-    font-size: 1rem;
-    margin: 0 auto 2.5rem;
-    max-width: 52ch;
-  }
-
-  .cta-actions {
-    display: flex;
-    gap: 1rem;
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-
-  /* ── FOOTER ───────────────────────────────────────────── */
-  footer {
-    background: var(--near-black);
-    border-top: 1px solid var(--gold-deep);
-    padding: 2.5rem 0;
-  }
-
-  .footer-inner {
-    max-width: 1080px;
-    margin: 0 auto;
-    padding: 0 2rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 1.5rem;
-  }
-
-  .footer-brand {
-    font-size: 0.85rem;
-    color: #555;
-  }
-
-  .footer-brand strong {
-    color: var(--gold-mid);
-    font-size: 0.9rem;
-    display: block;
-    margin-bottom: 0.2rem;
-  }
-
-  .footer-links {
-    display: flex;
-    gap: 1.5rem;
-    flex-wrap: wrap;
-    list-style: none;
-  }
-
-  .footer-links a {
-    font-size: 0.8rem;
-    color: #666;
-    transition: color 0.15s;
-  }
+  /* FOOTER */
+  footer { background: var(--near-black); border-top: 1px solid var(--gold-deep); padding: 2.5rem 0; }
+  .footer-inner { max-width: 1080px; margin: 0 auto; padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; }
+  .footer-brand { font-size: 0.85rem; color: #555; }
+  .footer-brand strong { color: var(--gold-mid); font-size: 0.9rem; display: block; margin-bottom: 0.2rem; }
+  .footer-links { display: flex; gap: 1.5rem; flex-wrap: wrap; list-style: none; }
+  .footer-links a { font-size: 0.8rem; color: #FFFFFF; transition: color 0.15s; }
   .footer-links a:hover { color: var(--gold-light); text-decoration: none; }
 
-  /* ── CLOSING MARK ─────────────────────────────────────── */
-  .closing-mark {
-    background: var(--bg-dark);
-    padding: 3rem 0 2rem;
-    text-align: center;
-    border-top: 1px solid var(--rule);
-  }
+  /* CLOSING */
+  .closing-mark { background: var(--bg-dark); padding: 3rem 0 2rem; text-align: center; border-top: 1px solid var(--rule); }
+  .closing-poh { font-family: var(--serif); font-size: 1.2rem; font-weight: bold; color: var(--gold-mid); letter-spacing: 0.04em; margin-bottom: 0.3rem; }
+  .closing-sovereign { font-family: var(--serif); font-size: clamp(1.6rem, 5vw, 2.4rem); font-weight: bold; color: var(--gold-deep); letter-spacing: 0.06em; }
 
-  .closing-poh {
-    font-family: var(--serif);
-    font-size: 1.2rem;
-    font-weight: bold;
-    color: var(--gold-mid);
-    letter-spacing: 0.04em;
-    margin-bottom: 0.3rem;
-  }
-
-  .closing-sovereign {
-    font-family: var(--serif);
-    font-size: 2.4rem;
-    font-weight: bold;
-    color: var(--gold-deep);
-    letter-spacing: 0.06em;
-  }
-
-  /* ── RESPONSIVE ───────────────────────────────────────── */
+  /* RESPONSIVE */
   @media (max-width: 720px) {
     .split { grid-template-columns: 1fr; }
     .steps { grid-template-columns: 1fr 1fr; }
@@ -653,19 +204,24 @@
     .identity-grid { grid-template-columns: 1fr; }
     .identity-card { border-right: none; border-bottom: 1px solid var(--gold-deep); }
     .identity-card:last-child { border-bottom: none; }
+    .context-grid { grid-template-columns: 1fr; }
+    .context-card { border-right: none; border-bottom: 1px solid var(--gold-deep); }
+    .context-card:last-child { border-bottom: none; }
     .nav-links { display: none; }
     .cost-banner { flex-direction: column; text-align: center; }
     .footer-inner { flex-direction: column; }
+    .hero { padding: 4.5rem 0 4rem; }
   }
 
   @media (max-width: 480px) {
     .steps { grid-template-columns: 1fr; }
     .step { border-right: none; }
+    .hero-sovereign { letter-spacing: 0.02em; }
+    .hero { padding: 3.5rem 0 3rem; }
+    .hero-rule { width: 80%; }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    * { transition: none !important; }
-  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
@@ -676,8 +232,10 @@
     <a class="nav-logo" href="#">AT1C</a>
     <ul class="nav-links">
       <li><a href="https://github.com/at1c-protocol/at1c-protocol-official/blob/main/docs/manifesto.md">Why AT1C</a></li>
+      <li><a href="https://at1c.com/plain-words.html">Plain words</a></li>
       <li><a href="https://at1c.com/compliance.html">SME guide</a></li>
       <li><a href="https://github.com/at1c-protocol/at1c-protocol-official">Docs</a></li>
+            <li><a href="https://at1c.com/AT1C_Founding_Document.html">Founding Document</a></li>
       <li><a href="https://at1c.com/users/login.php">Sign in</a></li>
       <li><a href="https://at1c.com/users/join.php" class="nav-cta">Get started</a></li>
     </ul>
@@ -687,21 +245,21 @@
 <!-- HERO -->
 <header class="hero">
   <div class="wrap">
-    <div class="hero-eyebrow">Proof Of Human</div>
-    <div class="hero-sovereign">SOVEREIGN</div>
+    <div class="hero-eyebrow">AT1C PROTOCOL</div>
+    <div class="hero-sovereign">Human Required</div>
     <hr class="hero-rule">
     <p class="hero-sub">
       AI agents can act for you. AT1C makes sure they only act
-      with <em>your permission</em> — and proves it,
+      with <em>your permission</em> and proves it,
       cryptographically, every time.
     </p>
-    <p class="hero-tagline">The evidence layer for human control of AI</p>
+    <p class="hero-tagline">The evidence layer for proof of human control of AI</p>
     <div class="hero-actions">
       <a href="https://at1c.com/users/join.php" class="btn-primary">Register your agent</a>
-      <a href="https://github.com/at1c-protocol/at1c-protocol-official" class="btn-secondary">Read the docs</a>
+      <a href="https://github.com/at1c-protocol/at1c-protocol-official" class="btn-secondary">AT1C Human Proof</a>
     </div>
     <p class="hero-meta">
-      <a href="AT1C_Founding_Document.html" style="color:#FFFFFF;font-weight:bold;letter-spacing:0.06em;text-decoration:none;font-size:0.88rem;">Read the Founding Document</a>
+      Open protocol <span>·</span> MIT licensed <span>·</span> EU AI Act ready
     </p>
   </div>
 </header>
@@ -710,7 +268,9 @@
 <div class="trust-quote">
   <div class="wrap">
     <blockquote>"Don't trust us. Verify the receipt."</blockquote>
-    <p style="margin-top:1rem;font-size:0.78rem;color:#666;letter-spacing:0.08em;">Open protocol <span style="color:var(--gold-deep);margin:0 0.4em;">·</span> MIT licensed <span style="color:var(--gold-deep);margin:0 0.4em;">·</span> EU AI Act ready</p>
+    <p style="margin-top:1.2rem;font-size:0.88rem;color:#FFFFFF;letter-spacing:0.04em;">
+      Read the <a href="https://at1c.com/AT1C_Founding_Document.html" style="color:var(--gold-accent);font-weight:bold;">AT1C Founding Document</a> the principles, architecture, and vision behind the protocol.
+    </p>
   </div>
 </div>
 
@@ -719,14 +279,12 @@
   <div class="wrap">
     <div class="section-label">The problem</div>
     <h2 class="section-title">Right now, you can't prove what you approved</h2>
-    <p>AI tools make decisions. Platforms control your access. Your agents act — and there is no cryptographic record that you said yes.</p>
+    <p>AI tools make decisions. Platforms control your access. Your agents act  and there is no cryptographic record that you said yes.</p>
     <p style="margin-top:1rem;">AI agents lack intention, so liability can only attach to the human who approved the action. But only if there is evidence of what they approved.</p>
-
     <div class="legal-cite">
-      <p>AI agents lack intention, so liability can only attach to the human who approved the action — but only if there is evidence of what they approved.</p>
+      <p>AI agents lack intention, so liability can only attach to the human who approved the action, but only if there is evidence of what they approved.</p>
       <cite>— Ayres &amp; Balkin, Yale Law School / University of Chicago Law Review, 2026</cite>
     </div>
-
     <div class="split">
       <div class="split-without">
         <h3>Without AT1C</h3>
@@ -734,7 +292,7 @@
       </div>
       <div class="split-with">
         <h3>With AT1C</h3>
-        <p>Every action is backed by a cryptographically signed proof of your approval — independently verifiable by any auditor, regulator, or counterparty.</p>
+        <p>Every action is backed by a cryptographically signed proof of your approval independently verifiable by any auditor, regulator, or counterparty.</p>
       </div>
     </div>
   </div>
@@ -749,41 +307,32 @@
     <h2 class="section-title">Four steps. One receipt. Permanent proof.</h2>
     <div class="steps">
       <div class="step">
-        <div class="step-num">01 — REQUEST</div>
+        <div class="step-num">01  REQUEST</div>
         <h3>Request</h3>
-        <p>Agent asks permission for a specific action — scoped, named, bounded.</p>
+        <p>Agent asks permission for a specific action, scoped, named, bounded.</p>
       </div>
       <div class="step">
-        <div class="step-num">02 — APPROVE</div>
+        <div class="step-num">02  APPROVE</div>
         <h3>Approve</h3>
         <p>You explicitly grant or deny it. Your key. Your decision. No platform in between.</p>
       </div>
       <div class="step">
-        <div class="step-num">03 — PROOF</div>
+        <div class="step-num">03  PROOF</div>
         <h3>Proof</h3>
-        <p>Signed receipt generated — timestamped, cryptographic, your permanent evidence.</p>
+        <p>Signed receipt generated, timestamped, cryptographic, your permanent evidence.</p>
       </div>
       <div class="step">
-        <div class="step-num">04 — VERIFY</div>
+        <div class="step-num">04  VERIFY</div>
         <h3>Verify</h3>
-        <p>Any party verifies independently — no trust needed, no intermediary required.</p>
+        <p>Any party verifies independently,  no trust needed, no intermediary required.</p>
       </div>
     </div>
     <p class="no-complexity">No wallets. No seed phrases. No complexity. Register in minutes.</p>
+    <p style="margin-top:2rem;"><a href="https://at1c.com/plain-words.html" class="btn-secondary">How it works, in plain words &rarr;</a></p>
   </div>
 </section>
-<!-- REGISTRY -->
-<section class="who" style="background:#F3F0E8;">
-  <div class="wrap">
-    <div class="section-label">AT1C Registry</div>
-    <h2 class="section-title" style="color:#1A1A1A;">Every agent has a registered identity. Every action has a signed receipt.</h2>
-    <p>Before an AI agent can act on your behalf, it needs an identity. The AT1C Registry is where that identity lives — public, verifiable, and owned by you. Register your agent and it receives a signed certificate. Every action it takes from that moment produces a cryptographic receipt. If anyone ever questions what your agent did, who authorised it, or when — the registry has the answer. No platform controls it. No company can revoke your access. The evidence is yours.</p>
-    <div style="margin-top: 1.5rem;">
-      <a href="https://registry.at1c.com" class="btn-primary">Explore the AT1C Registry →</a>
-    </div>
-  </div>
-</section>
-<!-- WHO IT IS FOR -->
+
+<!-- WHO -->
 <section class="who">
   <div class="wrap">
     <div class="section-label">Who it is for</div>
@@ -793,7 +342,7 @@
       <div class="audience-card">
         <span class="audience-icon">👤</span>
         <h3>Individuals</h3>
-        <p>Own a verifiable record of every action your personal AI takes. Approve, revoke, and audit — with no platform in between.</p>
+        <p>Own a verifiable record of every action your personal AI takes. Approve, revoke, and audit, with no platform in between.</p>
       </div>
       <div class="audience-card">
         <span class="audience-icon">🏢</span>
@@ -803,7 +352,7 @@
       <div class="audience-card">
         <span class="audience-icon">⚖️</span>
         <h3>Fintech, health, legal</h3>
-        <p>High-risk AI sectors where every action needs a verifiable human approval record — for regulators, auditors, and counterparties.</p>
+        <p>High-risk AI sectors where every action needs a verifiable human approval record, for regulators, auditors, and counterparties.</p>
       </div>
       <div class="audience-card">
         <span class="audience-icon">💻</span>
@@ -820,13 +369,12 @@
 <!-- COMPLIANCE -->
 <section class="compliance">
   <div class="wrap">
-    <div class="section-label">EU AI Act · enforcement August 2026</div>
+    <div class="section-label">EU AI Act  enforcement August 2026</div>
     <h2 class="section-title">SME compliance doesn't have to cost €400,000</h2>
     <p>Large companies spend €400k–€2M per year on AI Act compliance infrastructure. AT1C gives SMEs the same verifiable accountability in a day.</p>
-
     <div class="cost-banner">
       <div class="cost-item">
-        <span class="cost-label">ENTERPRISE COMPLIANCE COST</span>
+        <span class="cost-label">Enterprise compliance cost</span>
         <span class="cost-value">€400k–€2M/yr</span>
       </div>
       <div class="cost-item">
@@ -834,11 +382,11 @@
         <span class="cost-value green">€0</span>
       </div>
       <div class="cost-item">
-        <span class="cost-label">LICENCE</span>
+        <span class="cost-label">Licence</span>
         <span class="cost-value" style="font-size:1rem;color:#AAAAAA;">Open source · MIT</span>
       </div>
     </div>
-
+        <div style="overflow-x: auto; -webkit-overflow-scrolling: touch;">
     <table class="compliance-table">
       <thead>
         <tr>
@@ -854,9 +402,47 @@
         <tr><td>Art. 17</td><td>Quality management</td><td>Every receipt is a tamper-evident audit record</td></tr>
         <tr><td>Art. 26</td><td>Deployer obligations</td><td>Receipt log satisfies logging requirements</td></tr>
       </tbody>
-    </table>
-
+        </table>
+    </div>
     <a href="https://at1c.com/compliance.html" class="btn-primary">Read the full SME compliance guide</a>
+  </div>
+</section>
+
+<!-- CONTEXT — credibility / landscape -->
+<section class="context">
+  <div class="wrap">
+    <div class="section-label">Where AT1C sits</div>
+    <h2 class="section-title">The only protocol at the individual evidentiary level</h2>
+    <p class="context-intro">
+      A growing body of independent work converges on the same conclusion: AI agents have moved into positions of real authority faster than anyone has built the accountability layer underneath them. AT1C is that layer and the only open protocol where the human owner, not the platform or the auditor, holds the receipt.
+    </p>
+    <div class="context-grid">
+      <div class="context-card">
+        <div class="context-card-label">Specification  v1.6</div>
+        <h3>Full protocol library</h3>
+        <p>Ten core specification files covering receipts, signatures, scopes, verification, lifecycle, deadman's switch, and staged risk levels. Published open source.</p>
+        <a href="https://github.com/at1c-protocol/at1c-protocol-official">View on GitHub →</a>
+      </div>
+      <div class="context-card">
+        <div class="context-card-label">Cryptography  NIST FIPS 204</div>
+        <h3>Post-quantum ready</h3>
+        <p>AT1C uses ML-DSA-65 as its locked signing primitive, the NIST-standardised post-quantum algorithm. Migrated across the full codebase in 2026 ahead of the field.</p>
+        <a href="https://www.npmjs.com/package/@at1c/sdk">@at1c/sdk on npm →</a>
+      </div>
+      <div class="context-card">
+        <div class="context-card-label">Standards engagement</div>
+        <h3>W3C community group</h3>
+        <p>AT1C is engaged with the W3C Agent Identity Registry Protocol Community Group the emerging standards body for agent identity. Positioned early, while the group forms.</p>
+        <a href="https://github.com/at1c-protocol/at1c-protocol-official/blob/main/docs/w3c-position-paper.md">Position paper →</a>
+      </div>
+    </div>
+    <div class="context-position">
+      <p>
+        The accountability gap is not a missing technology. As independent researchers have noted, agents are moving into positions of real authority faster than anyone is building the layer underneath them 
+        <strong>"the space between a mistake and its consequence, the space a human used to stand in, closed."</strong>
+        AT1C reopens that space. Cryptographically. For every person, not just those with enterprise compliance budgets.
+      </p>
+    </div>
   </div>
 </section>
 
@@ -865,17 +451,17 @@
   <div class="wrap">
     <div class="section-label">The bigger picture</div>
     <h2 class="section-title">Three-part identity. Yours forever.</h2>
-    <p style="color:#AAAAAA;max-width:60ch;">AT1C is more than a compliance tool. It is the foundation of a model where humans own their digital identity — across every system, every AI, and every lifetime.</p>
+    <p style="color:#AAAAAA;max-width:60ch;">AT1C is more than a compliance tool. It is the foundation of a model where humans own their digital identity, across every system, every AI, and every lifetime.</p>
     <div class="identity-grid">
       <div class="identity-card">
         <span class="identity-icon">🌐</span>
         <h3>Public identity</h3>
-        <p>Your verified self — provable, portable, not owned by any platform.</p>
+        <p>Your verified self, provable, portable, not owned by any platform.</p>
       </div>
       <div class="identity-card">
         <span class="identity-icon">🔒</span>
         <h3>Private identity</h3>
-        <p>Your anonymous space — protected, untracked, under your control.</p>
+        <p>Your anonymous space, protected, untracked, under your control.</p>
       </div>
       <div class="identity-card">
         <span class="identity-icon">∞</span>
@@ -890,6 +476,7 @@
         Ownership of self is the foundation.
         <strong>Freedom is the AT1C Protocol. Humans first.</strong>
       </p>
+      <p style="margin-top:1.5rem;"><a href="https://at1c.com/plain-words.html#identity" style="color:var(--gold-accent);">Read: an identity nobody can take &rarr;</a></p>
     </div>
   </div>
 </section>
@@ -931,6 +518,7 @@
     <ul class="footer-links">
       <li><a href="https://at1c.com">at1c.com</a></li>
       <li><a href="https://github.com/at1c-protocol/at1c-protocol-official">GitHub</a></li>
+            <li><a href="https://registry.at1c.com">Registry</a></li>
       <li><a href="https://registry.at1c.com/health">Registry status</a></li>
       <li><a href="https://github.com/at1c-protocol/at1c-protocol-official/blob/main/docs/whitepaper.md">Whitepaper</a></li>
       <li><a href="https://github.com/at1c-protocol/at1c-protocol-official/blob/main/docs/manifesto.md">Manifesto</a></li>
