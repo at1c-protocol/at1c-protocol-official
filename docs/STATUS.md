@@ -1,6 +1,6 @@
 # AT1C: what works today, and what's coming
 
-Last updated: 1 December 2026.
+Last updated: 5 December 2026.
 
 AT1C is a human-signed, single-use, scope-bound approval receipt that a gate checks before an AI agent's action runs. No receipt, no action. Any blockchain is optional.
 
@@ -11,7 +11,8 @@ AT1C is a human-signed, single-use, scope-bound approval receipt that a gate che
 - **No device permission needed.** Acceptance depends only on the receipt and the keys the verifier chose to trust. No gate may require device attestation from Apple, Google or anyone else (`spec/gate.md` section 8). Any phone, laptop or operating system can take part.
 - **A public second opinion**: anyone can ask `registry.at1c.com` whether a receipt is valid. It checks; it never stores, and nothing depends on it.
 - **Repository receipts** (`spec/repo-receipts.md`, SDK 3.1): "no human-signed receipt, no merge", for any git host. The human approves a readable list of the exact finished files; the merge gate lands them only if they match, fast-forward only.
-- **New: the audit command** re-checks every old receipt kept in a repository, and flags any key or receipt revoked since (`tools/audit-receipts.mjs`; on GitHub now, on npm with the next SDK release).
+- **The audit command** re-checks every old receipt kept in a repository, and flags any key or receipt revoked since (`tools/audit-receipts.mjs`; on GitHub now, on npm with the next SDK release).
+- **New: agent registration on the web, approved by a human** (`spec/agent-certificate.md` section 7). At at1c.com/users/register-agent.php your browser makes the agent's ML-DSA-65 key (the private key never leaves your device) and signs the request, proving it holds the key. A human checks each request and issues the certificate with the registry key, which stays on the registry owner's own device and never on the web server. You see and download your certificates on your dashboard.
 
 ## Protection that grows with you
 
@@ -25,14 +26,16 @@ AT1C is built as a ladder. The Gate stays the same at every level.
 
 The full list is the Roadmap in `docs/protocol.md` (Chapter 12).
 
-- An enforcing reference gate: a separate process that holds the credential, so the agent has no way around it.
+- The enforcing gate on its own machine (a Raspberry Pi), so the agent and the gate no longer share a computer.
+- Getting a new certificate onto the website without a manual upload.
 - Proof of time for higher-risk actions (Rule 4, planned).
 - Limits on repeated actions, an identity log, more than one key per person, and key recovery.
 
 ## Good to know
 
 - **First enforcing set-up (1 Dec 2026):** on the maintainer's laptop, the AI agent runs as its own OS user with no keys and no GitHub token, and can only hand work to an inbox. Changes reach `main` only through the merge gate, with a receipt signed by the human (`tools/gate-merge.mjs`). It rests on the operating system keeping users apart; a separate machine (a Raspberry Pi) is next.
-- Today every gate in this repo is advisory: it protects actions routed through it. Protection against a hijacked agent needs an enforcing gate together with level 2 or 3 (`spec/gate.md` sections 3 and 6). Until then, level 1 protects against mistakes, not a hijacked agent.
+- **This repository is protected by an enforcing gate:** every change to `main` since 1 Dec 2026 carries a human-signed receipt, and the audit re-checks them all.
+- **The SDK's own Gate is advisory when it runs in the same process as the agent:** it protects actions routed through it. Protection against a hijacked agent needs an enforcing set-up (like the one above) together with level 2 or 3 (`spec/gate.md` sections 3 and 6). At level 1, it protects against mistakes, not a hijacked agent.
 - `spec/` is the source of truth. If another document disagrees with it, `spec/` wins. Some older documents in `docs/` still describe earlier formats and are being brought up to date.
 
 ## Run the checks
