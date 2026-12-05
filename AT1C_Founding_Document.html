@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="AT1C Protocol Founding Document — Proof Of Human · Sovereign. Built by A Human.">
+<title>AT1C Protocol Proof Of Human · Sovereign</title>
+<style>
+  :root {
+    --gold-deep:   #9A7B1E;
+    --gold-mid:    #B8921F;
+    --gold-accent: #C9A030;
+    --gold-light:  #D4B558;
+    --black:       #0A0A0A;
+    --ink:         #1A1A1A;
+    --mid:         #3A3A3A;
+    --muted:       #666666;
+    --bg:          #FAFAF8;
+    --bg-dark:     #0E0E0E;
+    --white:       #FFFFFF;
+    --serif:       'Georgia', 'Times New Roman', serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { font-size: 18px; }
+
+  body {
+    font-family: var(--serif);
+    background: var(--bg-dark);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── TITLE PAGE ───────────────────────────────────────── */
+  .title-page {
+    background: var(--bg-dark);
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 2rem;
+    text-align: center;
+    border-bottom: 1px solid var(--gold-deep);
+  }
+
+  .title-poh {
+    font-family: var(--serif);
+    font-size: clamp(1.6rem, 6vw, 2.8rem);
+    font-weight: bold;
+    color: var(--gold-mid);
+    letter-spacing: 0.04em;
+    margin-bottom: 0.4rem;
+  }
+
+  .title-sovereign {
+    font-family: var(--serif);
+    font-size: clamp(2rem, 8vw, 7rem);
+    font-weight: bold;
+    color: var(--gold-deep);
+    letter-spacing: 0.05em;
+    line-height: 1;
+    margin-bottom: 2.5rem;
+  }
+
+  .title-rule {
+    border: none;
+    border-top: 1px solid var(--gold-deep);
+    width: 70%;
+    margin: 0 auto 2.5rem;
+  }
+
+  .title-protocol {
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: var(--white);
+    letter-spacing: 0.06em;
+    margin-bottom: 0.5rem;
+  }
+
+  .title-byline {
+    font-size: 0.9rem;
+    color: var(--gold-mid);
+    margin-bottom: 0.3rem;
+  }
+
+  .title-permission {
+    font-size: 0.82rem;
+    color: var(--white);
+    font-style: italic;
+    margin-bottom: 3rem;
+  }
+
+  .title-scroll {
+    font-size: 0.78rem;
+    color: var(--white);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* ── BODY WRAPPER ─────────────────────────────────────── */
+  .doc-body {
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  /* ── SECTION ──────────────────────────────────────────── */
+  .doc-section {
+    padding: 4rem 0;
+    border-bottom: 1px solid #E0DDD6;
+  }
+
+  .doc-section:last-child { border-bottom: none; }
+
+  .inner {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 0 1.6rem;
+  }
+
+  /* ── SECTION LABEL ────────────────────────────────────── */
+  .section-label {
+    font-size: 0.72rem;
+    font-weight: bold;
+    color: var(--gold-mid);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    margin-bottom: 1.2rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid #E0DDD6;
+  }
+
+  /* ── BODY TEXT ────────────────────────────────────────── */
+  .doc-p {
+    font-size: clamp(1rem, 2.5vw, 1.08rem);
+    line-height: 1.85;
+    color: var(--ink);
+    margin-bottom: 1.4rem;
+    max-width: 62ch;
+  }
+
+  .doc-p:last-child { margin-bottom: 0; }
+
+  .doc-p-lead {
+    font-size: clamp(1.05rem, 2.8vw, 1.18rem);
+    line-height: 1.8;
+    color: var(--mid);
+    margin-bottom: 1.4rem;
+    max-width: 58ch;
+  }
+
+  /* ── KEYLINES ─────────────────────────────────────────── */
+  .keyline {
+    font-size: clamp(1rem, 2.8vw, 1.15rem);
+    font-weight: bold;
+    color: var(--gold-mid);
+    line-height: 1.55;
+    margin: 2rem 0 0;
+    max-width: 56ch;
+  }
+
+  /* ── BULLETS ──────────────────────────────────────────── */
+  .doc-bullets {
+    margin: 1.8rem 0;
+    list-style: none;
+  }
+
+  .doc-bullets li {
+    font-size: clamp(0.95rem, 2.4vw, 1.02rem);
+    line-height: 1.75;
+    color: var(--ink);
+    padding: 0.7rem 0 0.7rem 1.4rem;
+    border-bottom: 1px solid #EEEBE3;
+    position: relative;
+  }
+
+  .doc-bullets li:first-child { border-top: 1px solid #EEEBE3; }
+
+  .doc-bullets li::before {
+    content: "—";
+    position: absolute;
+    left: 0;
+    color: var(--gold-accent);
+    font-weight: bold;
+  }
+
+  /* ── PULL QUOTE ───────────────────────────────────────── */
+  .pullquote {
+    border-left: 3px solid var(--gold-mid);
+    padding: 1.2rem 1.4rem;
+    margin: 2.5rem 0;
+    background: #F3F0E8;
+  }
+
+  .pullquote p {
+    font-size: clamp(1rem, 2.6vw, 1.1rem);
+    font-style: italic;
+    color: var(--mid);
+    line-height: 1.75;
+    max-width: 52ch;
+  }
+
+  /* ── PIVOT SECTION ────────────────────────────────────── */
+  .pivot-section {
+    background: var(--bg-dark);
+    padding: 4rem 0;
+    border-top: 1px solid var(--gold-deep);
+    border-bottom: 1px solid var(--gold-deep);
+  }
+
+  .pivot-line {
+    font-size: clamp(1.1rem, 3.5vw, 1.5rem);
+    font-weight: bold;
+    color: var(--gold-deep);
+    line-height: 1.5;
+    max-width: 48ch;
+  }
+
+  /* ── CLOSING PAGE ─────────────────────────────────────── */
+  .closing-page {
+    background: var(--bg-dark);
+    padding: 5rem 2rem 4rem;
+    text-align: center;
+    border-top: 1px solid var(--gold-deep);
+  }
+
+  .closing-label {
+    font-size: 0.8rem;
+    color: var(--white);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+  }
+
+  .closing-exist {
+    font-size: clamp(1rem, 2.5vw, 1.1rem);
+    font-weight: bold;
+    color: var(--gold-mid);
+    margin-bottom: 3rem;
+    font-style: italic;
+  }
+
+  .closing-poh {
+    font-family: var(--serif);
+    font-size: clamp(1.4rem, 5vw, 2.2rem);
+    font-weight: bold;
+    color: var(--gold-mid);
+    letter-spacing: 0.04em;
+    margin-bottom: 0.4rem;
+  }
+
+  .closing-sovereign {
+    font-family: var(--serif);
+    font-size: clamp(1.8rem, 7vw, 5.5rem);
+    font-weight: bold;
+    color: var(--gold-deep);
+    letter-spacing: 0.05em;
+    line-height: 1;
+    margin-bottom: 3rem;
+  }
+
+  .closing-rule {
+    border: none;
+    border-top: 1px solid var(--gold-deep);
+    width: 60%;
+    margin: 0 auto 2rem;
+  }
+
+  .closing-sig {
+    font-size: 0.95rem;
+    color: #FFFFFF;
+    font-style: italic;
+    margin-bottom: 1rem;
+  }
+
+  .closing-footer {
+    font-size: 0.72rem;
+    color: #FFFFFF;
+    letter-spacing: 0.06em;
+    line-height: 2;
+  }
+
+  .closing-footer a {
+    color: var(--gold-deep);
+    text-decoration: none;
+  }
+
+  /* ── RESPONSIVE ───────────────────────────────────────── */
+  @media (max-width: 480px) {
+    .inner { padding: 0 1.2rem; }
+    .doc-section { padding: 3rem 0; }
+    .title-page { padding: 2.5rem 1.2rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── TITLE PAGE ────────────────────────────────────────── -->
+<div class="title-page">
+  <div class="title-poh">Proof Of Human</div>
+  <div class="title-sovereign">SOVEREIGN</div>
+  <hr class="title-rule">
+  <div class="title-protocol">AT1C Protocol</div>
+  <div class="title-byline">Built by A Human</div>
+  <div class="title-permission">I don't need permission</div>
+  <div class="title-scroll">↓ &nbsp; Read the founding document &nbsp; ↓</div>
+</div>
+
+<!-- ── DOC BODY ──────────────────────────────────────────── -->
+<div class="doc-body">
+
+  <!-- A LIFE'S PURPOSE -->
+  <div class="doc-section">
+    <div class="inner">
+      <div class="section-label">A Life's Purpose</div>
+      <p class="doc-p">
+        The purpose of my life is AT1C Protocol until my expiry date and then passed to my family as keepers of our history. Containing my story, my identity, my assets, my agency, and my life's record carried forward for future generations, in perpetuity.
+      </p>
+      <p class="doc-p-lead">
+        This began as something I needed for myself. It also became something everyone needs.
+      </p>
+    </div>
+  </div>
+
+  <!-- WHY NOW -->
+  <div class="doc-section">
+    <div class="inner">
+      <div class="section-label">Why Build This Now</div>
+      <p class="doc-p">
+        We are at the crossroads of humans and machines. AI agents are acting in the world on behalf of people, booking, deciding, transacting, creating but there is no standard for proving who authorised what, when, within what boundaries, and who is accountable if something goes wrong.
+      </p>
+      <p class="keyline">The infrastructure that should exist doesn't. AT1C builds it.</p>
+    </div>
+  </div>
+
+  <!-- THE WORLD WE INHERITED -->
+  <div class="doc-section">
+    <div class="inner">
+      <div class="section-label">The World We Inherited</div>
+      <p class="doc-p">
+        For most of recorded history, accountability and preservation belonged to institutions that set the rules for their own period. The majority of people, their decisions, their intentions, their authority, left no verifiable record.
+      </p>
+      <p class="doc-p">
+        For those fortunate enough, wealth could attain lawyers, keep archives, access legal systems, preserve fortunes across generations. Grand portraits. Grand autobiographies. Remembered.
+      </p>
+      <p class="doc-p">
+        Everyone else was invisible. Born. Married. Died. If fortunate, a headstone to mark a life.
+      </p>
+      <p class="doc-p-lead">
+        Generational preservation of identity, assets, agency, and story has been infrastructure available only to the privileged. AT1C changes that for everyone.
+      </p>
+    </div>
+  </div>
+
+  <!-- WHAT AT1C Gives You -->
+  <div class="doc-section">
+    <div class="inner">
+      <div class="section-label">What AT1C Gives You</div>
+      <p class="doc-p">
+        A cryptographically signed, timestamped, scope-bound receipt — created before an agent acts, anchored to an immutable public record, owned by no platform and controlled by no institution.
+      </p>
+      <p class="doc-p">
+        Evidence that a human was in control. Proof that boundaries existed. A permanent record that cannot be selectively altered or suppressed.
+      </p>
+      <ul class="doc-bullets">
+        <li>Permanent infrastructure for anyone, institutional permission not required.</li>
+        <li>Non-custodial. You hold the keys to your own lifecycle.</li>
+        <li>Not a product. Not a company. A protocol  open, MIT-licensed, owned by no one, available to everyone.</li>
+        <li>The common language trust requires, precise enough for machines, meaningful enough for humans.</li>
+        <li>Infrastructure designed for prospering, not extraction.</li>
+      </ul>
+      <p class="doc-p">
+        The EU AI Act requires human oversight of AI. Courts require evidence. Trust requires proof. AT1C is the infrastructure that makes all three possible for anyone, without permission.
+      </p>
+    </div>
+  </div>
+
+  <!-- HUMANS AND MACHINES -->
+  <div class="doc-section">
+    <div class="inner">
+      <div class="section-label">Humans and Machines  A Better Relationship</div>
+      <p class="doc-p">
+        AT1C is not built against machines. It is built so that humans and machines can work together with clarity, trust, and shared accountability.
+      </p>
+      <p class="doc-p">
+        The receipt is not evidence of suspicion. It is the handshake that makes trust possible at all. A denial is not a wall, it is a clear boundary that allows the relationship to continue on honest terms. Staged risk levels are not distrust, they are appropriate signal calibration. Low-stakes actions flow freely. High-stakes actions get a stronger handshake. That is how good relationships work.
+      </p>
+      <div class="pullquote">
+        <p>Smart thinking allows more to be built, the signals that machines and humans require to work together. It is a stronger relationship that helps all.</p>
+      </div>
+      <p class="doc-p">
+        We support each other in ways that enable us all to flourish, and recognise what can be built together. AT1C is that infrastructure — the common language both sides of the relationship need.
+      </p>
+    </div>
+  </div>
+
+  <!-- ON SOVEREIGNTY -->
+  <div class="doc-section">
+    <div class="inner">
+      <div class="section-label">On Sovereignty</div>
+      <p class="doc-p">
+        There are more people than any platform. The numbers are on the side of people, they always have been. What was missing was infrastructure to coordinate around.
+      </p>
+      <p class="doc-p">
+        The same signal that surveillance systems harvest belongs, by right, to the person who generated it. AT1C inverts the ownership model. Same signal. Completely different power structure.
+      </p>
+      <p class="doc-p">
+        AT1C does not fight the extractive model. It makes the extractive model irrelevant, for anyone who chooses sovereignty instead.
+      </p>
+      <p class="doc-p">
+        Closed ecosystems benefit the few, making humans the product. A closed fishbowl, where what you see is filtered to suit whoever holds the net. The web universe is larger than any platform's sprinkle of curated content. Sovereignty is the choice to explore all of it.
+      </p>
+    </div>
+  </div>
+
+</div><!-- end doc-body -->
+
+<!-- ── PIVOT LINE ─────────────────────────────────────────── -->
+<div class="pivot-section">
+  <div class="inner">
+    <p class="pivot-line">No platform owns it. No institution brokers it. The receipt lives with you.</p>
+  </div>
+</div>
+
+<div class="doc-body">
+
+  <!-- FOR FUTURE GENERATIONS -->
+  <div class="doc-section">
+    <div class="inner">
+      <div class="section-label">For Future Generations</div>
+      <p class="doc-p">
+        The lifecycle provisions in AT1C Protocol the deadman's switch, next of kin inheritance, sovereign continuity, are not control mechanisms. They are gifts. To the agents acting on your behalf when you cannot speak. To the people who inherit your intentions. To the generations who will live inside a world shaped by decisions being made right now.
+      </p>
+      <p class="doc-p-lead">
+        To build now is to choose what kind of world future generations inherit. Construction is the whole point. Not opposition. Building.
+      </p>
+    </div>
+  </div>
+
+  <!-- WHY THIS NEEDS TO EXIST -->
+  <div class="doc-section">
+    <div class="inner">
+      <div class="section-label">Why This Needs to Exist</div>
+      <p class="doc-p">
+        We are at the moment when old trust systems break. That is exactly when new ways must be built.
+      </p>
+      <p class="doc-p">
+        Humans and machines operating together in a shared evidentiary environment — each legible to the other, each held to the same standard of accountability that every functioning society already requires of its members.
+      </p>
+      <p class="keyline"> A Human</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── CLOSING PAGE ───────────────────────────────────────── -->
+<div class="closing-page">
+  <div class="closing-label">AT1C Protocol Founding Document</div>
+  <div class="closing-exist">That is why AT1C exists.</div>
+  <div class="closing-poh">Proof Of Human</div>
+  <div class="closing-sovereign">SOVEREIGN</div>
+  <hr class="closing-rule">
+  <div class="closing-sig"> A Human</div>
+    <div class="closing-footer">
+    AT1C Protocol &nbsp;·&nbsp; Open &nbsp;·&nbsp; MIT Licensed<br>
+    Owned by No One &nbsp;·&nbsp; Available to Everyone<br>
+    <a href="https://at1c.com">at1c.com</a> &nbsp;·&nbsp; <a href="https://github.com/at1c-protocol/at1c-protocol-official">GitHub</a> &nbsp;·&nbsp; <a href="https://www.npmjs.com/package/@at1c/sdk">npm</a>
+  </div>
+</div>
+
+</body>
+</html>

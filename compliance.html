@@ -3,209 +3,342 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AT1C Protocol — EU AI Act Compliance for SMEs</title>
 <meta name="description" content="AT1C gives SMEs and developers verifiable EU AI Act compliance — free, open source, and deployable in a day. No €400k compliance programme needed.">
+<title>AT1C Protocol — EU AI Act Compliance for SMEs</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f8f9fa;color:#1a202c;line-height:1.6}
-a{color:inherit;text-decoration:none}
+  :root {
+    --gold-deep:    #9A7B1E;
+    --gold-mid:     #B8921F;
+    --gold-accent:  #C9A030;
+    --gold-light:   #D4B558;
+    --black:        #0A0A0A;
+    --near-black:   #111111;
+    --ink:          #1A1A1A;
+    --mid:          #3A3A3A;
+    --muted:        #666666;
+    --rule:         #2A2A2A;
+    --bg:           #FAFAF8;
+    --bg-dark:      #0E0E0E;
+    --white:        #FFFFFF;
+    --serif:        'Georgia', 'Times New Roman', serif;
+    --mono:         'Courier New', monospace;
+  }
 
-.header{background:#2d3748;color:#fff;padding:1.5rem 2rem;display:flex;align-items:center;gap:12px}
-.logo-box{width:32px;height:32px;background:#1a202c;border:2px solid #38bdf8;border-radius:4px;display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0}
-.logo-box::after{content:'';position:absolute;top:-3px;right:-3px;width:8px;height:8px;background:#38bdf8;border-radius:1px}
-.logo-box span{color:#fff;font-size:9px;font-weight:700;letter-spacing:0.5px}
-.header-text{font-size:15px;font-weight:500;color:#e2e8f0}
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 17px; scroll-behavior: smooth; }
+  body {
+    font-family: var(--serif);
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
 
-.hero{background:#fff;border-bottom:1px solid #e2e8f0;padding:3rem 2rem;text-align:center}
-.tag{display:inline-block;background:#fef3c7;color:#92400e;font-size:12px;font-weight:600;padding:4px 12px;border-radius:20px;margin-bottom:1rem;letter-spacing:0.3px}
-.hero h1{font-size:clamp(22px,3.5vw,36px);font-weight:700;color:#1a202c;line-height:1.2;max-width:620px;margin:0 auto 1rem;letter-spacing:-0.3px}
-.hero h1 span{color:#38bdf8}
-.hero p{font-size:16px;color:#4a5568;max-width:520px;margin:0 auto;line-height:1.7}
-.cost-callout{display:inline-block;background:#fff7ed;border:1px solid #fbd38d;border-radius:8px;padding:0.75rem 1.5rem;margin-top:1.25rem;font-size:14px;color:#7b341e}
-.cost-callout strong{color:#c05621;font-size:18px}
+  h1, h2, h3, h4 { font-family: var(--serif); font-weight: bold; line-height: 1.2; color: var(--black); }
+  a { color: var(--gold-mid); text-decoration: none; }
+  a:hover { color: var(--gold-deep); text-decoration: underline; }
+  p { max-width: 68ch; }
 
-.problem{padding:2.5rem 2rem;background:#f8f9fa;border-bottom:1px solid #e2e8f0}
-.section-label{text-align:center;font-size:11px;color:#718096;text-transform:uppercase;letter-spacing:1px;margin-bottom:1.5rem}
-.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:700px;margin:0 auto}
-@media(max-width:500px){.two-col{grid-template-columns:1fr}}
-.problem-card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.25rem}
-.problem-card.bad{border-left:3px solid #dd6b20}
-.problem-card.good{border-left:3px solid #0891b2}
-.problem-card h4{font-size:13px;font-weight:700;margin-bottom:6px;color:#1a202c}
-.problem-card p{font-size:13px;color:#4a5568;line-height:1.5}
-.badge{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;margin-bottom:8px}
-.badge.red{background:#fff7ed;color:#c05621}
-.badge.green{background:#e6fffa;color:#0e7490}
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 2rem; }
+  section { padding: 5rem 0; }
+  .gold-rule { border: none; border-top: 1px solid var(--gold-accent); margin: 0; }
 
-.requirements{padding:2.5rem 2rem;background:#fff;border-bottom:1px solid #e2e8f0}
-.req-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;max-width:760px;margin:0 auto}
-.req-card{background:#f8f9fa;border:1px solid #e2e8f0;border-radius:10px;padding:1.25rem;text-align:center}
-.req-icon{font-size:24px;margin-bottom:8px}
-.req-card h4{font-size:13px;font-weight:600;color:#1a202c;margin-bottom:4px}
-.req-card p{font-size:12px;color:#718096;line-height:1.4}
-.req-card .check{font-size:11px;color:#0e7490;font-weight:600;margin-top:8px}
+  /* NAV */
+  nav { background: var(--bg-dark); border-bottom: 1px solid var(--gold-deep); position: sticky; top: 0; z-index: 100; }
+  .nav-inner { max-width: 1080px; margin: 0 auto; padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .nav-logo { font-family: var(--serif); font-size: 1.15rem; font-weight: bold; color: var(--gold-mid); letter-spacing: 0.08em; text-decoration: none; }
+  .nav-logo:hover { color: var(--gold-light); text-decoration: none; }
+  .nav-links { display: flex; gap: 2rem; list-style: none; align-items: center; }
+  .nav-links a { color: #AAAAAA; font-size: 0.88rem; letter-spacing: 0.03em; transition: color 0.15s; }
+  .nav-links a:hover { color: var(--gold-light); text-decoration: none; }
+  .nav-active { color: var(--gold-light) !important; }
+  .nav-cta { background: var(--gold-deep); color: var(--white) !important; padding: 0.45rem 1.1rem; border: 1px solid var(--gold-mid); font-weight: bold; font-size: 0.85rem !important; transition: background 0.15s; }
+  .nav-cta:hover { background: var(--gold-mid) !important; }
 
-.how{padding:2.5rem 2rem;background:#f8f9fa;border-bottom:1px solid #e2e8f0}
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:#e2e8f0;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;max-width:660px;margin:0 auto}
-.step{background:#fff;padding:1.25rem 1rem;text-align:center}
-.step-num{width:28px;height:28px;border-radius:50%;background:#2d3748;color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;margin:0 auto 8px}
-.step.accent .step-num{background:#38bdf8}
-.step h3{font-size:13px;font-weight:600;color:#1a202c;margin-bottom:3px}
-.step p{font-size:11px;color:#718096;line-height:1.4}
+  /* HERO */
+  .hero { background: var(--bg-dark); color: var(--white); padding: 5rem 0 4rem; text-align: center; border-bottom: 1px solid var(--gold-deep); }
+  .hero-eyebrow { font-size: 0.78rem; font-weight: bold; color: var(--gold-accent); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 1.5rem; display: inline-block; border: 1px solid var(--gold-deep); padding: 0.3rem 0.9rem; }
+  .hero h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); color: var(--white); max-width: 18ch; margin: 0 auto 1.5rem; line-height: 1.15; }
+  .hero h1 em { color: var(--gold-accent); font-style: normal; }
+  .hero p { font-size: 1rem; color: #AAAAAA; max-width: 54ch; margin: 0 auto 2rem; line-height: 1.7; }
+  .cost-callout { display: inline-flex; gap: 2.5rem; border: 1px solid var(--gold-deep); padding: 1rem 2rem; flex-wrap: wrap; justify-content: center; }
+  .cost-callout-item { text-align: center; }
+  .cost-callout-label { font-size: 0.72rem; color: #666; letter-spacing: 0.08em; display: block; margin-bottom: 0.25rem; text-transform: uppercase; }
+  .cost-callout-value { font-size: 1.3rem; font-weight: bold; color: var(--gold-mid); }
+  .cost-callout-value.green { color: #7CB87C; }
 
-.why{padding:2.5rem 2rem;background:#fff;border-bottom:1px solid #e2e8f0}
-.why-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;max-width:760px;margin:0 auto}
-.why-card{background:#f8f9fa;border:1px solid #e2e8f0;border-radius:10px;padding:1.25rem}
-.why-card h4{font-size:13px;font-weight:600;color:#1a202c;margin-bottom:4px}
-.why-card p{font-size:12px;color:#4a5568;line-height:1.5}
-.why-card .tag-small{font-size:10px;font-weight:600;background:#ebf8ff;color:#2b6cb0;padding:2px 7px;border-radius:10px;display:inline-block;margin-bottom:8px}
+  /* SECTION LABELS */
+  .section-label { font-size: 0.78rem; font-weight: bold; color: var(--gold-mid); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 1rem; }
+  .section-title { font-size: clamp(1.6rem, 3.5vw, 2.4rem); font-weight: bold; color: var(--black); margin-bottom: 1.5rem; line-height: 1.2; }
 
-.cta{padding:3rem 2rem;background:#2d3748;text-align:center;color:#fff}
-.cta h2{font-size:22px;font-weight:700;margin-bottom:0.5rem}
-.cta p{font-size:14px;color:#a0aec0;margin-bottom:1.5rem;max-width:440px;margin-left:auto;margin-right:auto}
-.btn-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.btn-a{background:#38bdf8;color:#1a202c;padding:11px 22px;border-radius:8px;font-size:14px;font-weight:600;display:inline-block}
-.btn-a:hover{background:#7dd3fc}
-.btn-b{background:transparent;color:#e2e8f0;border:1px solid #4a5568;padding:11px 22px;border-radius:8px;font-size:14px;display:inline-block}
-.btn-b:hover{background:#4a5568}
+  /* PROBLEM */
+  .problem { background: var(--bg); border-bottom: 1px solid #E8E4DC; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 3rem; }
+  .split-without { background: #F8F5F0; border: 1px solid #DDD; border-top: 3px solid #BBBBBB; padding: 2rem; }
+  .split-with { background: #F8F5E8; border: 1px solid #C9A030; border-top: 3px solid var(--gold-deep); padding: 2rem; }
+  .split h3 { font-size: 1rem; margin-bottom: 0.8rem; }
+  .split-without h3 { color: #888; }
+  .split-with h3 { color: var(--gold-deep); }
+  .split p { font-size: 0.92rem; color: var(--mid); line-height: 1.65; max-width: none; }
 
-footer{background:#1a202c;padding:1.25rem 2rem;text-align:center}
-footer p{font-size:12px;color:#718096}
-footer a{color:#718096;margin:0 8px}
-footer a:hover{color:#a0aec0}
+  /* REQUIREMENTS */
+  .requirements { background: #F3F0E8; border-bottom: 1px solid #DDD; }
+  .req-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; margin-top: 3rem; }
+  .req-card { background: var(--white); border: 1px solid #DDD; border-top: 2px solid var(--gold-mid); padding: 2rem; }
+  .req-icon { font-size: 1.4rem; margin-bottom: 0.8rem; display: block; }
+  .req-card h4 { font-size: 1rem; color: var(--black); margin-bottom: 0.5rem; }
+  .req-card p { font-size: 0.88rem; color: var(--mid); line-height: 1.6; max-width: none; margin-bottom: 0.8rem; }
+  .req-check { font-size: 0.82rem; color: var(--gold-deep); font-weight: bold; font-family: var(--mono); border-left: 2px solid var(--gold-mid); padding-left: 0.6rem; }
+
+  /* HOW IT WORKS */
+  .how { background: var(--bg-dark); color: var(--white); border-top: 1px solid var(--gold-deep); border-bottom: 1px solid var(--gold-deep); }
+  .how .section-title { color: var(--white); }
+  .how .section-label { color: var(--gold-accent); }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 3rem; border: 1px solid var(--gold-deep); }
+  .step { padding: 2.5rem 2rem; border-right: 1px solid var(--gold-deep); }
+  .step:last-child { border-right: none; }
+  .step-num { font-size: 0.75rem; color: var(--gold-accent); letter-spacing: 0.1em; font-weight: bold; margin-bottom: 1rem; font-family: var(--mono); }
+  .step h3 { font-size: 1.1rem; color: var(--gold-light); margin-bottom: 0.6rem; }
+  .step p { font-size: 0.88rem; color: #AAAAAA; line-height: 1.6; max-width: none; }
+
+  /* WHY */
+  .why { background: var(--bg); border-bottom: 1px solid #E8E4DC; }
+  .why-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; margin-top: 3rem; }
+  .why-card { background: var(--white); border: 1px solid #DDD; border-top: 2px solid var(--gold-mid); padding: 2rem; }
+  .why-tag { font-size: 0.72rem; font-weight: bold; color: var(--gold-mid); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.6rem; display: block; }
+  .why-card h4 { font-size: 1rem; color: var(--black); margin-bottom: 0.5rem; }
+  .why-card p { font-size: 0.88rem; color: var(--mid); line-height: 1.6; max-width: none; }
+  .code-snippet { background: var(--bg-dark); color: var(--gold-accent); font-family: var(--mono); font-size: 0.85rem; padding: 0.4rem 0.8rem; display: inline-block; margin-top: 0.5rem; border: 1px solid var(--rule); }
+
+  /* CTA */
+  .cta-section { background: var(--bg-dark); color: var(--white); padding: 6rem 0; text-align: center; border-top: 1px solid var(--gold-deep); }
+  .cta-section h2 { font-size: clamp(1.6rem, 4vw, 2.4rem); color: var(--white); margin-bottom: 1rem; }
+  .cta-section p { color: #AAAAAA; font-size: 1rem; margin: 0 auto 2.5rem; max-width: 52ch; }
+  .cta-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+
+  .btn-primary { background: var(--gold-deep); color: var(--white); padding: 0.8rem 2rem; font-family: var(--serif); font-size: 1rem; font-weight: bold; border: 1px solid var(--gold-mid); cursor: pointer; transition: background 0.15s; text-decoration: none; display: inline-block; }
+  .btn-primary:hover { background: var(--gold-mid); color: var(--white); text-decoration: none; }
+  .btn-secondary { background: transparent; color: var(--gold-light); padding: 0.8rem 2rem; font-family: var(--serif); font-size: 1rem; border: 1px solid var(--gold-deep); cursor: pointer; transition: all 0.15s; text-decoration: none; display: inline-block; }
+  .btn-secondary:hover { background: var(--gold-deep); color: var(--white); text-decoration: none; }
+
+  /* FOOTER */
+  footer { background: var(--near-black); border-top: 1px solid var(--gold-deep); padding: 2.5rem 0; }
+  .footer-inner { max-width: 1080px; margin: 0 auto; padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; }
+  .footer-brand { font-size: 0.85rem; color: #555; }
+  .footer-brand strong { color: var(--gold-mid); font-size: 0.9rem; display: block; margin-bottom: 0.2rem; }
+  .footer-links { display: flex; gap: 1.5rem; flex-wrap: wrap; list-style: none; }
+  .footer-links a { font-size: 0.8rem; color: #666; transition: color 0.15s; }
+  .footer-links a:hover { color: var(--gold-light); text-decoration: none; }
+
+  /* RESPONSIVE */
+  @media (max-width: 720px) {
+    .split { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: 1fr 1fr; }
+    .step { border-right: none; border-bottom: 1px solid var(--gold-deep); }
+    .step:nth-child(odd) { border-right: 1px solid var(--gold-deep); }
+    .step:last-child { border-bottom: none; }
+    .req-grid { grid-template-columns: 1fr; }
+    .why-grid { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+    .footer-inner { flex-direction: column; }
+    .cost-callout { flex-direction: column; gap: 1rem; }
+  }
+
+  @media (max-width: 480px) {
+    .steps { grid-template-columns: 1fr; }
+    .step { border-right: none; }
+    section { padding: 3.5rem 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
 
-<div class="header">
-  <div class="logo-box"><span>AT1C</span></div>
-  <span class="header-text">AT1C Protocol — EU AI Act Compliance for SMEs</span>
-</div>
-
-<section class="hero">
-  <div class="tag">⏰ EU AI Act enforcement begins August 2026</div>
-  <h1>EU AI Act compliance doesn't have to cost <span>€400,000</span></h1>
-  <p>Large companies will spend up to €2 million per year on AI Act compliance. AT1C gives SMEs and developers the same verifiable accountability — as a free, open-source SDK you can wrap around your existing system in a day.</p>
-  <div class="cost-callout">
-    Big Tech compliance cost: <strong>€400k–€2M/yr</strong> &nbsp;·&nbsp; AT1C: <strong>free, open source, MIT licensed</strong>
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <a class="nav-logo" href="https://at1c.com">AT1C</a>
+    <ul class="nav-links">
+      <li><a href="https://at1c.com/AT1C_Founding_Document.html">Why AT1C</a></li>
+      <li><a href="https://at1c.com/compliance.html" class="nav-active">SME guide</a></li>
+      <li><a href="https://github.com/at1c-protocol/at1c-protocol-official">Docs</a></li>
+      <li><a href="https://at1c.com/users/login.php">Sign in</a></li>
+      <li><a href="https://at1c.com/users/join.php" class="nav-cta">Get started</a></li>
+    </ul>
   </div>
-</section>
+</nav>
 
+<!-- HERO -->
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-eyebrow">⏰ EU AI Act enforcement begins August 2026</div>
+    <h1>SME compliance doesn't have to cost <em>€400,000</em></h1>
+    <p>Large companies will spend up to €2 million per year on AI Act compliance. AT1C gives SMEs and developers the same verifiable accountability — free, open-source, deployable in a day.</p>
+    <div class="cost-callout">
+      <div class="cost-callout-item">
+        <span class="cost-callout-label">Enterprise compliance cost</span>
+        <span class="cost-callout-value">€400k–€2M/yr</span>
+      </div>
+      <div class="cost-callout-item">
+        <span class="cost-callout-label">AT1C</span>
+        <span class="cost-callout-value green">€0</span>
+      </div>
+      <div class="cost-callout-item">
+        <span class="cost-callout-label">Licence</span>
+        <span class="cost-callout-value" style="font-size:1rem;color:#AAAAAA;">Open source · MIT</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- PROBLEM -->
 <section class="problem">
-  <p class="section-label">The compliance gap</p>
-  <div class="two-col">
-    <div class="problem-card bad">
-      <span class="badge red">Without AT1C</span>
-      <h4>No verifiable human oversight</h4>
-      <p>Your AI agent acts. There is no record that a human approved the specific action. Under the EU AI Act, that is a liability — not a technicality.</p>
-    </div>
-    <div class="problem-card good">
-      <span class="badge green">With AT1C</span>
-      <h4>Every action has a signed receipt</h4>
-      <p>Every AI agent action is backed by a cryptographically signed proof of human approval — independently verifiable by any auditor, regulator, or counterparty.</p>
+  <div class="wrap">
+    <div class="section-label">The compliance gap</div>
+    <h2 class="section-title">Without a receipt, there is no evidence</h2>
+    <p>Your AI agent acts. There is no record that a human approved the specific action. Under the EU AI Act, that is a liability — not a technicality.</p>
+    <div class="split">
+      <div class="split-without">
+        <h3>Without AT1C</h3>
+        <p>Your AI agent acts. There is no record that a human approved the specific action. Regulators ask for evidence. You have none.</p>
+      </div>
+      <div class="split-with">
+        <h3>With AT1C</h3>
+        <p>Every AI agent action is backed by a cryptographically signed proof of human approval — independently verifiable by any auditor, regulator, or counterparty.</p>
+      </div>
     </div>
   </div>
 </section>
 
+<hr class="gold-rule">
+
+<!-- REQUIREMENTS -->
 <section class="requirements">
-  <p class="section-label">What the EU AI Act requires — and what AT1C delivers</p>
-  <div class="req-grid">
-    <div class="req-card">
-      <div class="req-icon">📋</div>
-      <h4>Accountability for automated decisions</h4>
-      <p>Regulators need to know who authorised an AI action and when.</p>
-      <div class="check">✓ AT1C receipt binds user, action, and timestamp</div>
-    </div>
-    <div class="req-card">
-      <div class="req-icon">👁️</div>
-      <h4>Human oversight of high-risk actions</h4>
-      <p>High-risk AI systems must have a human in the loop before execution.</p>
-      <div class="check">✓ AT1C requires explicit approval before any action runs</div>
-    </div>
-    <div class="req-card">
-      <div class="req-icon">🗂️</div>
-      <h4>Auditable records of AI behaviour</h4>
-      <p>You need to produce evidence of what your AI did and why.</p>
-      <div class="check">✓ Every AT1C receipt is a signed, verifiable audit record</div>
-    </div>
-    <div class="req-card">
-      <div class="req-icon">🔒</div>
-      <h4>Non-custodial by design</h4>
-      <p>AT1C never holds your signing keys. Your data stays yours.</p>
-      <div class="check">✓ Keys stay on your device — AT1C holds nothing</div>
+  <div class="wrap">
+    <div class="section-label">What the EU AI Act requires — and what AT1C delivers</div>
+    <h2 class="section-title">Four obligations. One protocol.</h2>
+    <p>The Act is specific about what constitutes human oversight. AT1C maps to each requirement directly.</p>
+    <div class="req-grid">
+      <div class="req-card">
+        <span class="req-icon">📋</span>
+        <h4>Accountability for automated decisions</h4>
+        <p>Regulators need to know who authorised an AI action and when.</p>
+        <div class="req-check">✓ AT1C receipt binds user, action, and timestamp</div>
+      </div>
+      <div class="req-card">
+        <span class="req-icon">👁️</span>
+        <h4>Human oversight of high-risk actions</h4>
+        <p>High-risk AI systems must have a human in the loop before execution.</p>
+        <div class="req-check">✓ AT1C requires explicit approval before any action runs</div>
+      </div>
+      <div class="req-card">
+        <span class="req-icon">🗂️</span>
+        <h4>Auditable records of AI behaviour</h4>
+        <p>You need to produce evidence of what your AI did and why.</p>
+        <div class="req-check">✓ Every AT1C receipt is a signed, verifiable audit record</div>
+      </div>
+      <div class="req-card">
+        <span class="req-icon">🔒</span>
+        <h4>Non-custodial by design</h4>
+        <p>AT1C never holds your signing keys. Your data stays yours.</p>
+        <div class="req-check">✓ Keys stay on your device — AT1C holds nothing</div>
+      </div>
     </div>
   </div>
 </section>
 
+<hr class="gold-rule">
+
+<!-- HOW IT WORKS -->
 <section class="how">
-  <p class="section-label">How it works — four steps</p>
-  <div class="steps">
-    <div class="step">
-      <div class="step-num">1</div>
-      <h3>Request</h3>
-      <p>Your AI agent asks permission for a specific action</p>
-    </div>
-    <div class="step">
-      <div class="step-num">2</div>
-      <h3>Approve</h3>
-      <p>A human explicitly grants or denies it</p>
-    </div>
-    <div class="step accent">
-      <div class="step-num">3</div>
-      <h3>Proof</h3>
-      <p>A signed receipt is generated — your compliance evidence</p>
-    </div>
-    <div class="step">
-      <div class="step-num">4</div>
-      <h3>Verify</h3>
-      <p>Any auditor verifies independently — no trust required</p>
+  <div class="wrap">
+    <div class="section-label">How it works</div>
+    <h2 class="section-title">Four steps. One receipt. Permanent proof.</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">01 — REQUEST</div>
+        <h3>Request</h3>
+        <p>Your AI agent asks permission for a specific action — scoped, named, bounded.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">02 — APPROVE</div>
+        <h3>Approve</h3>
+        <p>A human explicitly grants or denies it. Your key. Your decision. No platform in between.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">03 — PROOF</div>
+        <h3>Proof</h3>
+        <p>A signed receipt is generated — timestamped, cryptographic, your compliance evidence.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">04 — VERIFY</div>
+        <h3>Verify</h3>
+        <p>Any auditor verifies independently — no trust required, no intermediary.</p>
+      </div>
     </div>
   </div>
 </section>
 
+<!-- WHY AT1C -->
 <section class="why">
-  <p class="section-label">Why AT1C, not a €400k compliance programme</p>
-  <div class="why-grid">
-    <div class="why-card">
-      <span class="tag-small">Open source</span>
-      <h4>Free to use, forever</h4>
-      <p>MIT licensed. No vendor lock-in. Inspect every line of the protocol yourself.</p>
-    </div>
-    <div class="why-card">
-      <span class="tag-small">One day</span>
-      <h4>Wrap your existing system</h4>
-      <p>AT1C doesn't replace your stack — it adds a verifiable consent layer on top of what you already have.</p>
-    </div>
-    <div class="why-card">
-      <span class="tag-small">Live today</span>
-      <h4>Registry already running</h4>
-      <p>registry.at1c.com is live. Register your agent, start generating receipts, show auditors evidence on day one.</p>
-    </div>
-    <div class="why-card">
-      <span class="tag-small">For developers</span>
-      <h4>One npm install</h4>
-      <p><code>npm install @at1c/sdk</code> — ML-DSA-65 signing, receipt generation, and verification, ready to go.</p>
+  <div class="wrap">
+    <div class="section-label">Why AT1C, not a €400k compliance programme</div>
+    <h2 class="section-title">Open source. One day. Already live.</h2>
+    <div class="why-grid">
+      <div class="why-card">
+        <span class="why-tag">Open source</span>
+        <h4>Free to use, forever</h4>
+        <p>MIT licensed. No vendor lock-in. Inspect every line of the protocol yourself.</p>
+      </div>
+      <div class="why-card">
+        <span class="why-tag">One day</span>
+        <h4>Wraps your existing system</h4>
+        <p>AT1C doesn't replace your stack — it adds a verifiable consent layer on top of what you already have.</p>
+      </div>
+      <div class="why-card">
+        <span class="why-tag">Live today</span>
+        <h4>Registry already running</h4>
+        <p>registry.at1c.com is live. Register your agent, start generating receipts, show auditors evidence on day one.</p>
+      </div>
+      <div class="why-card">
+        <span class="why-tag">For developers</span>
+        <h4>One install</h4>
+        <p>ML-DSA-65 signing, receipt generation, and verification, ready to go.</p>
+        <div class="code-snippet">npm install @at1c/sdk</div>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="cta">
-  <h2>August 2026 is closer than it looks</h2>
-  <p>Get your AI agents compliant today. Free account, live registry, open protocol.</p>
-  <div class="btn-row">
-    <a href="https://at1c.com/users/join.php" class="btn-a">Create free account</a>
-    <a href="https://github.com/at1c-protocol/at1c-protocol-official" class="btn-b">Read the docs</a>
+<!-- CTA -->
+<section class="cta-section">
+  <div class="wrap">
+    <h2>Get compliant today. No credit card. No complexity.</h2>
+    <p>Free account, live registry, open protocol. Register your first agent in minutes.</p>
+    <div class="cta-actions">
+      <a href="https://at1c.com/users/join.php" class="btn-primary">Create free account</a>
+      <a href="https://github.com/at1c-protocol/at1c-protocol-official" class="btn-secondary">Read the docs</a>
+    </div>
   </div>
 </section>
 
+<!-- FOOTER -->
 <footer>
-  <p>
-    <a href="https://at1c.com">at1c.com</a>
-    <a href="https://registry.at1c.com/health">Registry status</a>
-    <a href="https://www.npmjs.com/package/@at1c/sdk">npm</a>
-    <a href="https://github.com/at1c-protocol/at1c-protocol-official">GitHub</a>
-    &nbsp;·&nbsp; MIT licence · AT1C Protocol Contributors
-  </p>
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <strong>AT1C Protocol</strong>
+      © 2026 AT1C Protocol Contributors · MIT Licence
+    </div>
+    <ul class="footer-links">
+      <li><a href="https://at1c.com">at1c.com</a></li>
+      <li><a href="https://github.com/at1c-protocol/at1c-protocol-official">GitHub</a></li>
+      <li><a href="https://registry.at1c.com/health">Registry status</a></li>
+      <li><a href="https://github.com/at1c-protocol/at1c-protocol-official/blob/main/docs/whitepaper.md">Whitepaper</a></li>
+      <li><a href="https://at1c.com/AT1C_Founding_Document.html">Founding Document</a></li>
+      <li><a href="https://www.npmjs.com/package/@at1c/sdk">npm</a></li>
+    </ul>
+  </div>
 </footer>
 
 </body>
