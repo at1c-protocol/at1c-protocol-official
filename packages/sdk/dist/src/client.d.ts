@@ -1,8 +1,8 @@
-import { type ActionClass, type Bundle, type Prompt, type ReceiptV2 } from './approver';
+import { type ActionClass, type Bundle, type Prompt, type ReceiptV3 } from './approver';
 export interface AT1COptions {
     /** Authority id of the human approver, e.g. "did:web:example.com#user-1". Must be pinned in trustedKeysFile. */
     authority: string;
-    /** REQUIRED (format 2). The name of this gate, for example its web address. Every receipt is made for exactly
+    /** REQUIRED (since format 2). The name of this gate, for example its web address. Every receipt is made for exactly
      *  this name and the gate refuses receipts made for any other. */
     audience: string;
     /** Secret key file (mode 600). Default: env AT1C_APPROVER_KEY_FILE, else ~/at1c-secrets/<authority>.mldsa65.json */
@@ -38,12 +38,12 @@ export interface EnforceConfig {
 export type EnforceResult = {
     status: 'approved';
     result: any;
-    receipt: ReceiptV2;
+    receipt: ReceiptV3;
     bundle: Bundle;
 } | {
     status: 'denied';
     reason: string;
-    receipt?: ReceiptV2;
+    receipt?: ReceiptV3;
     bundle?: Bundle;
 };
 /** Safe file-name form of an authority id, matching tools/new-authority-key.mjs. */
@@ -62,7 +62,7 @@ export declare class AT1C {
     /** Public key (base64url) of the approver. */
     getPublicKey(): string;
     /** Receipts signed during this process, approved and denied (without payloads or salts). */
-    getApprovalLog(): ReceiptV2[];
+    getApprovalLog(): ReceiptV3[];
     /** The full bundles signed during this process: each receipt with its attachment. Holds payloads. */
     getBundles(): Bundle[];
     /** Ask the human, then run `fn(payload)` only if a receipt for exactly this action verifies. */

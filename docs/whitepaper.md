@@ -297,7 +297,8 @@ AT1C is a living specification. Current work, in draft unless stated:
 | ✅ Done | Human-approved certificates: a human checks each request and issues the agent certificate with the registry key, which stays on the registry owner's own device and never on the web server. Owners see and download their certificates on their dashboard | at1c.com/users/at1c-dashboard.php |
 | ✅ Done | Post-quantum receipts: ML-DSA-65 signing, receipt format 2 (signing labels, salted fingerprints, audience) | SDK 3.0.0 |
 | ✅ Done | Repository receipts: no human-signed receipt, no merge | SDK 3.1.0 |
-| ✅ Done | Audit command: re-checks every old receipt kept in a repository | GitHub; on npm with the next SDK release |
+| ✅ Done | Receipt format 3: shared receipts carry no free text from the agent, so they cannot hide a message in the agent's wording | SDK 4.0.0 |
+| ✅ Done | Audit command: re-checks every old receipt kept in a repository | SDK 4.0.0 |
 | ✅ Done | Public key published for outside checkers (`did.json`) | at1c.com |
 | Next | End-user onboarding: the browser makes the user's ML-DSA-65 key on their own device, and a passkey (WebAuthn/FIDO2 with the PRF extension) unlocks it. The passkey never signs receipts. Where PRF isn't available, a fallback lock is used and recorded. | — |
 | Next | An enforcing repository gate on a real host, where the agent cannot get round it | — |

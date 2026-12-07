@@ -147,7 +147,8 @@ async function mergeWithReceipt(o, req) {
     }
 }
 /** The approval request for a merge, ready for any Approver. `payload` comes from repoPayloadFor(base, agent's work).
- *  The description is a plain count, labelled to the human as the agent's claim; the payload itself is what is signed. */
+ *  The description is a plain count, labelled to the human as the agent's claim; it is kept in the attachment
+ *  (format 3), and the payload itself is what is signed. */
 function repoApprovalRequest(o) {
     const n = o.payload.files.length;
     const d = o.payload.deleted.length;

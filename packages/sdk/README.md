@@ -17,7 +17,9 @@ No more wild west. Just a simple rule: **ask, approve, prove, verify.**
 
 AT1C is a human-signed, single-use, scope-bound approval receipt that a gate verifies before an action runs. Any chain or anchor is optional.
 
-The wire format is defined in `spec/receipt.md` (receipt format "2"). Where this README and the spec disagree, the spec wins.
+The wire format is defined in `spec/receipt.md` (receipt format "3"). Where this README and the spec disagree, the spec wins.
+
+> **4.0.0 is a breaking release (receipt format 3).** Your receipts no longer carry the agent's free-text description. It now travels in the private attachment, so a receipt you share or time-stamp cannot carry a hidden message in the agent's wording. Receipts are signed under a new label, `AT1C/receipt/v3`. Gates accept format 3 only; older format 2 receipts (for example in `.at1c/receipts/`) are still checked by the audit. See "Upgrading from 3.x" below.
 
 > **New in 3.1: receipts for code changes.** An AI agent's change only lands on your branch when you have signed for exactly those files. See "Repository receipts" below.
 
@@ -102,15 +104,15 @@ request  ->  deny-list check  ->  Approver shows the real payload, human signs
 |---|---|
 | 1. No Implicit Authority | Only a pinned human key's approved signature grants anything. A policy of allow does not skip the human. |
 | 2. Context Binding | The receipt signs the gate name (audience), agent id, action type, resource and a salted fingerprint of the payload; the Gate recomputes the fingerprint itself from the attachment. |
-| 3. Proof Integrity | JCS (RFC 8785) canonical bytes signed with ML-DSA-65 (FIPS 204) under the label `AT1C/receipt/v2`; the algorithm is inside the signed bytes and allow-listed. |
+| 3. Proof Integrity | JCS (RFC 8785) canonical bytes signed with ML-DSA-65 (FIPS 204) under the label `AT1C/receipt/v3`; the algorithm is inside the signed bytes and allow-listed. |
 | 4. Verification Before Execution | The Gate runs the full check before the side effect, and fails closed if the nonce store is unavailable. |
 | 5. Replay Protection | Single-use nonce (durable, atomic), short expiry (default 5 minutes, maximum 24 hours), revocation by receipt id. |
 
-## Receipt and bundle (format 2)
+## Receipt and bundle (format 3)
 
 ```json
 {
-  "version": "2",
+  "version": "3",
   "receipt_id": "at1c_01JA0000000000000000000001",
   "decision": "approved",
   "issued_at": "2026-10-13T10:00:00Z",
@@ -127,18 +129,22 @@ request  ->  deny-list check  ->  Approver shows the real payload, human signs
 }
 ```
 
-`display_digest` is the hash of the exact text you were shown, so an auditor can prove what you saw. Denials are signed receipts too.
+`display_digest` is the hash of the exact text you were shown, so an auditor can prove what you saw. Denials are signed receipts too. The agent's free text is not in the receipt: its description lives in the attachment, and the approver makes the nonce, salt, times and receipt id.
 
 A receipt never travels alone. The Approver returns a **bundle**:
 
 ```json
 {
-  "receipt": { "version": "2", "...": "..." },
-  "attachment": { "payload": { "amount": 500, "currency": "GBP", "to": "john_smith" }, "salt": "<32 random bytes, b64url>" }
+  "receipt": { "version": "3", "...": "..." },
+  "attachment": {
+    "payload": { "amount": 500, "currency": "GBP", "to": "john_smith" },
+    "salt": "<32 random bytes, b64url>",
+    "description": "Pay John for the March invoice"
+  }
 }
 ```
 
-`payload_hash` is the fingerprint of the whole attachment (payload and salt together), so nobody holding only the receipt can guess the payload. The Gate refuses a receipt without its attachment. Bundles are saved together in `receipts.json` (mode 600): that file holds your payloads in plain view. To show a receipt to someone else, or to time-stamp it, hand over `receiptOnly(bundle)`.
+`description` is there only if the agent gave one. `payload_hash` is the fingerprint of the whole attachment (payload, salt and description together), so nobody holding only the receipt can guess the payload or read the description, and changing the description after you approved breaks the match. The Gate refuses a receipt without its attachment. Bundles are saved together in `receipts.json` (mode 600): that file holds your payloads in plain view. To show a receipt to someone else, or to time-stamp it, hand over `receiptOnly(bundle)`.
 
 The salt is not a key. If it is lost before the action runs, the Gate refuses and you approve again. If it is lost afterwards, the receipt still proves what kind of action you approved and when, but the exact payload can no longer be matched.
 
@@ -147,10 +153,10 @@ The salt is not a key. If it is lost before the action runs, the Gate refuses an
 Any system can verify a receipt, using its own pinned keys (never a key taken from the receipt):
 
 ```ts
-import { verifyReceiptV2, attachmentHashOf, FileNonceStore } from '@at1c/sdk'
+import { verifyReceiptV3, attachmentHashOf, FileNonceStore } from '@at1c/sdk'
 
 const { receipt, attachment } = bundle
-const verdict = verifyReceiptV2(receipt, {
+const verdict = verifyReceiptV3(receipt, {
   now: new Date(),
   pinned: trustedKeys.keys,
   allowedAlgs: ['ML-DSA-65'],
@@ -167,9 +173,21 @@ const verdict = verifyReceiptV2(receipt, {
 
 Codes: `OK`, `SCHEMA`, `ALG_NOT_ALLOWED`, `UNKNOWN_AUTHORITY`, `KEY_NOT_VALID`, `BAD_SIGNATURE`, `DENIED`, `BAD_TTL`, `NOT_YET_VALID`, `EXPIRED`, `AUDIENCE_MISMATCH`, `CONTEXT_MISMATCH`, `REVOKED`, `REPLAY`. `Gate.run()` can also return `NO_ATTACHMENT` and `GATE_ERROR`.
 
-Conformance vectors: `spec/test-vectors/receipt-v2.json`.
+Conformance vectors: `spec/test-vectors/receipt-v3.json` (and `receipt-v2.json` for the read-only format 2 check).
+
+To check a receipt made before 4.0.0 (format 2), use `verifyReceiptV2(receipt, ctx)` with `attachmentHashOf(attachment, '2')`. Use it for audits only, never in a gate.
 
 > **Removed in 2.0.0:** the old pre-v1 `signReceipt()`, `verifyReceipt()` and `buildReceipt()`. The old verifier trusted the public key inside the receipt, so anyone could forge one. Use the Approver and Gate.
+
+### Upgrading from 3.x
+
+- Upgrade the approver, every gate and any verify server together. A 4.x gate refuses format 2 receipts (`SCHEMA`), and a 3.x gate refuses format 3 receipts. Format 2 receipts expire within 24 hours, so nothing live is lost.
+- `bundle.receipt.action.description` is gone. Read the agent's description from `bundle.attachment.description`.
+- `verifyReceiptV2` is now `verifyReceiptV3` for live checks; `verifyReceiptV2` stays for auditing old receipts. `RECEIPT_CONTEXT` is now `AT1C/receipt/v3` (`RECEIPT_CONTEXT_V2` keeps the old label).
+- `attachmentHashOf(attachment)` checks format 3 attachments; pass `'2'` as the second argument for an old one.
+- Type `ReceiptV3` replaces `ReceiptV2` for new receipts.
+- Receipts already kept in `.at1c/receipts/` need no change: the audit command checks each by its own format.
+- New since 3.1.1: the audit command, `auditRepoReceipts(options)` (and `tools/audit-receipts.mjs` in the repo), re-checks every receipt kept in a repository. (It was planned as 3.2.0; it ships in 4.0.0 instead.)
 
 ### Upgrading from 2.x
 
@@ -237,7 +255,7 @@ const bundle = await approver.approve(repoApprovalRequest({
 import { mergeWithReceipt } from '@at1c/sdk'
 
 const out = await mergeWithReceipt(
-  { repoDir: '/srv/git/my-project.git', repo: 'my-project', gate }, // the host's bare copy; `gate` is a format 2 Gate
+  { repoDir: '/srv/git/my-project.git', repo: 'my-project', gate }, // the host's bare copy; `gate` is a format 3 Gate
   { branch: 'main', source: 'agent-branch', agent_id: 'agent_coder' },
 )
 // { status: 'merged', receipt_id, from, to }  or  { status: 'refused', code, detail }
@@ -262,9 +280,10 @@ The gate refuses, and never moves the branch, when there is no receipt (`NO_RECE
 | `at1c.getApprovalLog()` | Receipts signed in this process (no payloads). |
 | `at1c.getBundles()` | The same, as full bundles (holds payloads). |
 | `receiptOnly(bundle)` | The shareable half of a bundle. |
-| `verifyReceiptV2(receipt, ctx)` | Format 2 verifier. |
-| `attachmentHashOf(attachment)`, `jcs(value)` | Fingerprint and canonicalisation helpers. |
-| `RECEIPT_CONTEXT` | The signing label for receipts, `AT1C/receipt/v2`. |
+| `verifyReceiptV3(receipt, ctx)` | Format 3 verifier (current; gates use it). |
+| `verifyReceiptV2(receipt, ctx)` | Format 2 verifier, read-only: for auditing receipts made before 4.0.0. |
+| `attachmentHashOf(attachment, format?)`, `jcs(value)` | Fingerprint (format `'3'` by default, `'2'` for old receipts) and canonicalisation helpers. |
+| `RECEIPT_CONTEXT` | The signing label for new receipts, `AT1C/receipt/v3` (`RECEIPT_CONTEXT_V2`: the old label). |
 | `verifyAgentCertificateV1(cert, ctx)` | Agent certificate verifier (`spec/agent-certificate.md`). |
 | `repoPayloadFor(repoDir, base, result)` | The finished-files payload for merging `result` onto `base`, read from git. |
 | `repoApprovalRequest(options)` | The approval request for a merge (`audience`, `repo`, `branch`, `agent_id`, `agent_public_key`, `payload`). |

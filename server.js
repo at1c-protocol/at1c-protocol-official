@@ -1,8 +1,8 @@
-// AT1C verify endpoint (receipt format 2; see spec/receipt.md and spec/keys.md).
+// AT1C verify endpoint (receipt format 3; see spec/receipt.md and spec/keys.md).
 // "valid: true" means: signed under the receipt label by a key in THIS server's trusted-keys file, inside its
 // validity window, unexpired, made for the audience the caller names, and matching the action the caller says
 // it is about to run. This endpoint is a second opinion for a gate: it is not itself the audience.
-// The caller may send the attachment ({ payload, salt }) or only its fingerprint (payload_hash), so the
+// The caller may send the attachment ({ payload, salt, description? }) or only its fingerprint (payload_hash), so the
 // payload never has to leave the caller.
 // It does NOT consume nonces or check revocation: those belong to the gate that executes the action.
 const express = require('express')
@@ -22,16 +22,16 @@ function loadTrusted(file) {
 const isStr = (x) => typeof x === 'string' && x.length > 0
 
 function createApp({ verify, attachmentHashOf, trusted, now = () => new Date() }) {
-  // Refuse to start without the format 2 verifier. An old or misplaced verify.js must stop the server,
+  // Refuse to start without the format 3 verifier. An old or misplaced verify.js must stop the server,
   // not leave it running and answering every request with an error (seen on the live server, 15 Nov 2026).
   if (typeof verify !== 'function' || typeof attachmentHashOf !== 'function') {
-    throw new Error('AT1C verify endpoint: verifyReceiptV2 and attachmentHashOf are required. Refusing to start.')
+    throw new Error('AT1C verify endpoint: verifyReceiptV3 and attachmentHashOf are required. Refusing to start.')
   }
   const app = express()
   app.use(express.json({ limit: '64kb' }))
 
   app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')))
-  app.get('/health', (req, res) => res.json({ status: 'ok', service: 'AT1C Verify Endpoint', receipt_format: '2' }))
+  app.get('/health', (req, res) => res.json({ status: 'ok', service: 'AT1C Verify Endpoint', receipt_format: '3' }))
 
   app.post('/v1/verify', (req, res) => {
     if (!trusted) return res.status(503).json({ valid: false, reason: 'no_trusted_keys' }) // fail closed
@@ -39,11 +39,11 @@ function createApp({ verify, attachmentHashOf, trusted, now = () => new Date() }
     if (!receipt || typeof receipt !== 'object' || Array.isArray(receipt)) {
       return res.status(400).json({ valid: false, reason: 'missing_receipt' })
     }
-    if (receipt.version !== '2') {
+    if (receipt.version !== '3') {
       return res.status(400).json({
         valid: false,
         reason: 'unsupported_receipt_format',
-        detail: 'Only receipt format 2 is accepted. Format 1 receipts carry no signing label, no audience and an unsalted payload hash.',
+        detail: 'Only receipt format 3 is accepted (SDK 4.0.0 and later). Format 2 receipts carry the agent\'s free-text description inside the signed receipt; format 1 receipts carry no signing label, no audience and an unsalted payload hash.',
       })
     }
     if (
@@ -101,13 +101,13 @@ if (require.main === module || typeof PhusionPassenger !== 'undefined') {
   // Build first: cd packages/sdk && npx tsc -p tsconfig.sdk.json
   const sdkFile = process.env.AT1C_SDK_VERIFY || './packages/sdk/dist/src/verify'
   const sdk = require(sdkFile)
-  if (typeof sdk.verifyReceiptV2 !== 'function' || typeof sdk.attachmentHashOf !== 'function') {
-    console.error(`FATAL: ${sdkFile} has no verifyReceiptV2 or attachmentHashOf. Is it the format 2 build?`)
+  if (typeof sdk.verifyReceiptV3 !== 'function' || typeof sdk.attachmentHashOf !== 'function') {
+    console.error(`FATAL: ${sdkFile} has no verifyReceiptV3 or attachmentHashOf. Is it the format 3 build (SDK 4.0.0)?`)
   }
   const trustedFile = process.env.AT1C_TRUSTED_KEYS || path.join(__dirname, 'trusted-keys.json')
   const trusted = loadTrusted(trustedFile)
   if (!trusted) console.error(`WARNING: no valid trusted keys at ${trustedFile}. /v1/verify will answer 503 until you add one.`)
-  const app = createApp({ verify: sdk.verifyReceiptV2, attachmentHashOf: sdk.attachmentHashOf, trusted })
+  const app = createApp({ verify: sdk.verifyReceiptV3, attachmentHashOf: sdk.attachmentHashOf, trusted })
   const PORT = process.env.PORT || 3000
   app.listen(PORT, () => console.log(`AT1C verify endpoint running on port ${PORT}`))
 }

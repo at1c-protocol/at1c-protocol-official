@@ -11,6 +11,34 @@ export interface ApprovalRequest {
     scope_ref?: string;
     description?: string;
 }
+/** Receipt format 3 (current). No agent free text: `description` lives in the attachment. */
+export interface ReceiptV3 {
+    version: '3';
+    receipt_id: string;
+    decision: 'approved' | 'denied';
+    issued_at: string;
+    expires_at: string;
+    audience: string;
+    actor: {
+        agent_id: string;
+        public_key: string;
+    };
+    action: {
+        type: string;
+        class: ActionClass;
+        resource: string;
+        payload_hash: string;
+        scope_ref?: string;
+    };
+    display_digest: string;
+    approval: {
+        authority: string;
+        alg: 'ML-DSA-65';
+        signature: string;
+    };
+    nonce: string;
+}
+/** Receipt format 2 (made by SDK 3.x). Read-only: kept so old receipts can still be audited. */
 export interface ReceiptV2 {
     version: '2';
     receipt_id: string;
@@ -43,11 +71,11 @@ export interface ReceiptV2 {
  *  The bundle holds the payload in plain view. To show a receipt to an outsider, or to time-stamp it,
  *  hand over `receiptOnly(bundle)`: the salted fingerprint reveals nothing about the payload. */
 export interface Bundle {
-    receipt: ReceiptV2;
+    receipt: ReceiptV3;
     attachment: Attachment;
 }
-/** The shareable half of a bundle: the signed receipt without the payload or the salt. */
-export declare const receiptOnly: (bundle: Bundle) => ReceiptV2;
+/** The shareable half of a bundle: the signed receipt without the payload, the salt or the agent's description. */
+export declare const receiptOnly: (bundle: Bundle) => ReceiptV3;
 /** Shows `text` to the human and returns their decision. The Approver, not the agent, produces `text`. */
 export type Prompt = (text: string) => Promise<boolean>;
 /** Anything that can turn a request into a signed receipt. Level 1, 2 and 3 all implement this. */
@@ -55,7 +83,9 @@ export interface Approver {
     readonly authority: string;
     approve(req: ApprovalRequest): Promise<Bundle>;
 }
-/** ULID: 48-bit millisecond time + 80 random bits, Crockford base32, 26 chars. */
+/** ULID layout: 48-bit time + 80 random bits, Crockford base32, 26 chars. The time is rounded down to whole seconds
+ *  (milliseconds set to 000), the same precision as issued_at: the agent chooses when to ask, so millisecond timing
+ *  in a shareable receipt would be a small hidden channel. */
 export declare function newReceiptId(now: Date, rand?: (n: number) => Uint8Array): string;
 /** The exact text the human is shown. Agent-supplied strings go through JSON.stringify, which escapes
  *  control characters (e.g. ESC), so an agent cannot inject terminal escape codes or fake extra lines.

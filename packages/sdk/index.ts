@@ -1,6 +1,6 @@
 /**
  * AT1C Protocol SDK
- * The Human Authorisation Layer — receipt format 2
+ * The Human Authorisation Layer — receipt format 3
  *
  * No action without consent. No consent without proof.
  *
@@ -33,9 +33,9 @@
 export { AT1C, terminalPrompt, sanitiseAuthority } from './src/client'
 export type { AT1COptions, EnforceConfig, EnforceResult } from './src/client'
 
-// ── Approver and Gate (receipt format 2) ──────────────────────────────────────
+// ── Approver and Gate (receipt format 3) ──────────────────────────────────────
 export { LocalKeyApprover, renderRequest, newReceiptId, receiptOnly } from './src/approver'
-export type { Approver, ApprovalRequest, ReceiptV2, Bundle, ActionClass, Prompt } from './src/approver'
+export type { Approver, ApprovalRequest, ReceiptV3, ReceiptV2, Bundle, ActionClass, Prompt } from './src/approver'
 export { Gate, FileNonceStore, MemoryNonceStore, approveAndRun, NO_REVOCATIONS, fileRevocationList } from './src/gate'
 export type { GateOptions, GateAction, GateResult } from './src/gate'
 
@@ -60,9 +60,20 @@ export type { KeyPair } from './src/crypto'
 
 export type { StoredKeyPair } from './src/keys'
 
-// ── Verification (format 2; format 1 receipts are refused) ────────────────────
-export { verifyReceiptV2, jcs, attachmentHashOf, RECEIPT_CONTEXT, IDENTITY_LOG_CONTEXT } from './src/verify'
+// ── Verification (format 3; format 2 read-only for audits; format 1 refused) ──
+export {
+  verifyReceiptV3,
+  verifyReceiptV2,
+  jcs,
+  attachmentHashOf,
+  RECEIPT_CONTEXT,
+  RECEIPT_CONTEXT_V3,
+  RECEIPT_CONTEXT_V2,
+  CURRENT_RECEIPT_FORMAT,
+  IDENTITY_LOG_CONTEXT,
+} from './src/verify'
 export type {
+  ReceiptFormat,
   VerifyCode,
   KeyRecord,
   ExpectedAction,

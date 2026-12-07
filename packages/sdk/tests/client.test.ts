@@ -50,7 +50,7 @@ describe('AT1C client', () => {
     const saved = JSON.parse(fs.readFileSync(e.opts.receiptsFile, 'utf-8'))
     expect(saved.length).toBe(1)
     expect(saved[0].receipt.decision).toBe('approved')
-    expect(saved[0].receipt.version).toBe('2')
+    expect(saved[0].receipt.version).toBe('3')
     expect(saved[0].receipt.audience).toBe('gate.test.example')
     expect(saved[0].attachment.payload).toEqual({ to: 'alice@example.com', body: 'hi' })
     expect(saved[0].attachment.salt).toMatch(/^[A-Za-z0-9_-]{43}$/)

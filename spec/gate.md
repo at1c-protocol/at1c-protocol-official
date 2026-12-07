@@ -1,4 +1,6 @@
-# AT1C Gate Specification — conformance for receipt format 2 (DRAFT)
+# AT1C Gate Specification — conformance for receipt format 3 (DRAFT)
+
+From SDK 4.0.0 a gate accepts receipt format 3 only (`receipt.md` §1). Format 2 receipts are checked only by audits (`receipt.md` §9).
 
 Companion to `receipt.md` (what a gate checks) and `threat-model.md` (why). This file says **what a gate must control** for its checks to mean anything.
 

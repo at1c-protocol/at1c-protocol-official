@@ -3,7 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.LocalKeyApprover = exports.receiptOnly = void 0;
 exports.newReceiptId = newReceiptId;
 exports.renderRequest = renderRequest;
-// AT1C Approver (level 1, "dev mode"). Implements the signing side of spec/receipt.md (receipt format 2).
+// AT1C Approver (level 1, "dev mode"). Implements the signing side of spec/receipt.md (receipt format 3).
 //
 // SECURITY NOTE (read this): in level 1 the Approver runs in the SAME OS account as the agent.
 // Anything the agent can run can read the key and approve itself. This stops mistakes and bugs,
@@ -13,7 +13,7 @@ const ml_dsa_js_1 = require("@noble/post-quantum/ml-dsa.js");
 const crypto_1 = require("crypto");
 const verify_1 = require("./verify");
 const repoDisplay_1 = require("./repoDisplay");
-/** The shareable half of a bundle: the signed receipt without the payload or the salt. */
+/** The shareable half of a bundle: the signed receipt without the payload, the salt or the agent's description. */
 const receiptOnly = (bundle) => bundle.receipt;
 exports.receiptOnly = receiptOnly;
 const MAX_TTL_SECONDS = 86400;
@@ -32,9 +32,11 @@ function assertPlainText(field, s, isName) {
     }
 }
 const sha256 = (s) => 'sha256:' + (0, crypto_1.createHash)('sha256').update(s, 'utf8').digest('hex');
-/** ULID: 48-bit millisecond time + 80 random bits, Crockford base32, 26 chars. */
+/** ULID layout: 48-bit time + 80 random bits, Crockford base32, 26 chars. The time is rounded down to whole seconds
+ *  (milliseconds set to 000), the same precision as issued_at: the agent chooses when to ask, so millisecond timing
+ *  in a shareable receipt would be a small hidden channel. */
 function newReceiptId(now, rand = crypto_1.randomBytes) {
-    let t = BigInt(now.getTime());
+    let t = BigInt(Math.floor(now.getTime() / 1000) * 1000);
     let time = '';
     for (let i = 0; i < 10; i++) {
         time = CROCKFORD[Number(t % 32n)] + time;
@@ -136,11 +138,14 @@ class LocalKeyApprover {
         // The attachment is what the receipt fingerprints. The payload is copied through its canonical form, so the
         // bundle cannot change if the caller later alters its own object. jcs() throws on floats and on anything that
         // is not plain data, before any prompt. Every receipt gets a fresh random salt; no exceptions.
+        // Format 3: the agent's description goes here, under the salted fingerprint, never into the receipt itself.
         const attachment = {
             payload: JSON.parse((0, verify_1.jcs)(req.payload)),
             salt: Buffer.from(this.rand(32)).toString('base64url'),
         };
-        const payloadHash = (0, verify_1.attachmentHashOf)(attachment);
+        if (req.description !== undefined)
+            attachment.description = req.description;
+        const payloadHash = (0, verify_1.attachmentHashOf)(attachment, '3');
         // Shown from the canonical copy that is signed, never from the caller's own object a second time.
         const text = renderRequest({ ...req, payload: attachment.payload }, payloadHash);
         const approved = await this.prompt(text);
@@ -153,10 +158,8 @@ class LocalKeyApprover {
         };
         if (req.scope_ref !== undefined)
             action.scope_ref = req.scope_ref;
-        if (req.description !== undefined)
-            action.description = req.description;
         const unsigned = {
-            version: '2',
+            version: '3',
             receipt_id: newReceiptId(issued, this.rand),
             decision: approved ? 'approved' : 'denied',
             issued_at: fmt(issued),

@@ -1,6 +1,6 @@
 /**
  * AT1C Protocol SDK
- * The Human Authorisation Layer — receipt format 2
+ * The Human Authorisation Layer — receipt format 3
  *
  * No action without consent. No consent without proof.
  *
@@ -31,15 +31,15 @@
 export { AT1C, terminalPrompt, sanitiseAuthority } from './src/client';
 export type { AT1COptions, EnforceConfig, EnforceResult } from './src/client';
 export { LocalKeyApprover, renderRequest, newReceiptId, receiptOnly } from './src/approver';
-export type { Approver, ApprovalRequest, ReceiptV2, Bundle, ActionClass, Prompt } from './src/approver';
+export type { Approver, ApprovalRequest, ReceiptV3, ReceiptV2, Bundle, ActionClass, Prompt } from './src/approver';
 export { Gate, FileNonceStore, MemoryNonceStore, approveAndRun, NO_REVOCATIONS, fileRevocationList } from './src/gate';
 export type { GateOptions, GateAction, GateResult } from './src/gate';
 export { generateKeyPair, publicKeyToHex, secretKeyToHex, hexToPublicKey, hexToSecretKey, } from './src/crypto';
 export { saveKeyPair, loadKeyPair, loadOrCreateKeyPair, getPublicKeyFromFile, } from './src/keys';
 export type { KeyPair } from './src/crypto';
 export type { StoredKeyPair } from './src/keys';
-export { verifyReceiptV2, jcs, attachmentHashOf, RECEIPT_CONTEXT, IDENTITY_LOG_CONTEXT } from './src/verify';
-export type { VerifyCode, KeyRecord, ExpectedAction, Attachment, NonceStore, VerifyContext, } from './src/verify';
+export { verifyReceiptV3, verifyReceiptV2, jcs, attachmentHashOf, RECEIPT_CONTEXT, RECEIPT_CONTEXT_V3, RECEIPT_CONTEXT_V2, CURRENT_RECEIPT_FORMAT, IDENTITY_LOG_CONTEXT, } from './src/verify';
+export type { ReceiptFormat, VerifyCode, KeyRecord, ExpectedAction, Attachment, NonceStore, VerifyContext, } from './src/verify';
 export { verifyAgentCertificateV1, agentIdFor } from './src/agentCert';
 export type { CertCode, CertContext } from './src/agentCert';
 export { makeRepoPayload, readRepoChanges, repoPayloadFor, RepoPayloadError, REPO_PAYLOAD_KIND, RECEIPTS_DIR } from './src/repo';

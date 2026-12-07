@@ -20,7 +20,7 @@ export interface RepoGateOptions {
     repoDir: string;
     /** Plain repository name, from the gate's settings, e.g. "at1c-protocol-official". Never from the caller. */
     repo: string;
-    /** The existing format 2 Gate: its audience, pinned keys, nonce store and revocation list. */
+    /** The existing Gate (receipt format 3): its audience, pinned keys, nonce store and revocation list. */
     gate: Gate;
 }
 export interface MergeRequest {
@@ -38,7 +38,8 @@ export interface MergeRequest {
  */
 export declare function mergeWithReceipt(o: RepoGateOptions, req: MergeRequest): Promise<RepoGateResult>;
 /** The approval request for a merge, ready for any Approver. `payload` comes from repoPayloadFor(base, agent's work).
- *  The description is a plain count, labelled to the human as the agent's claim; the payload itself is what is signed. */
+ *  The description is a plain count, labelled to the human as the agent's claim; it is kept in the attachment
+ *  (format 3), and the payload itself is what is signed. */
 export declare function repoApprovalRequest(o: {
     audience: string;
     repo: string;

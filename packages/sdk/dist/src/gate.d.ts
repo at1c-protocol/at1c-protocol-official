@@ -14,7 +14,7 @@ export declare class FileNonceStore implements NonceStore {
     checkAndRecord(nonce: string): boolean;
 }
 export interface GateOptions {
-    /** REQUIRED (format 2). This gate's own name, chosen by its operator (for example its web address). A receipt is
+    /** REQUIRED (since format 2). This gate's own name, chosen by its operator (for example its web address). A receipt is
      *  accepted only if its signed `audience` is exactly this text. It comes from the gate's settings, never from
      *  the caller, so a receipt made for one gate cannot be used at another. No wildcard. */
     audience: string;

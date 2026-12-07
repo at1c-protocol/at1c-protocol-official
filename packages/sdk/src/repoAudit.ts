@@ -18,7 +18,7 @@
 //   of a later receipt, or the commit being audited). Something pushed without a receipt in between shows up as a
 //   mismatch on the receipt before it.
 import { execFileSync } from 'child_process'
-import { jcs, attachmentHashOf, verifyReceiptV2, type KeyRecord, type VerifyCode } from './verify'
+import { jcs, attachmentHashOf, verifyReceiptV2, verifyReceiptV3, type KeyRecord, type ReceiptFormat, type VerifyCode } from './verify'
 import { makeRepoPayload, readRepoChanges, RepoPayloadError, RECEIPTS_DIR, type RepoErrorCode } from './repo'
 import { REPO_MERGE_TYPE } from './repoDisplay'
 
@@ -193,17 +193,22 @@ export function auditRepoReceipts(o: AuditOptions): AuditReport {
 function signedCheck(o: AuditOptions, bundle: any): { ok: boolean; code: AuditCode; detail?: string } {
   const r = bundle.receipt
   if (bundle.attachment == null) return { ok: false, code: 'NO_ATTACHMENT' }
+  // Old receipts stay checkable: format 2 (SDK 3.x) and format 3 (SDK 4.x), each by its own rules.
+  const format: ReceiptFormat | undefined = r?.version === '3' ? '3' : r?.version === '2' ? '2' : undefined
+  if (!format) return { ok: false, code: 'SCHEMA', detail: 'unknown receipt format' }
   let payloadHash: string
   try {
-    payloadHash = attachmentHashOf(bundle.attachment)
+    payloadHash = attachmentHashOf(bundle.attachment, format)
   } catch {
-    return { ok: false, code: 'SCHEMA', detail: 'attachment must be exactly { payload, salt }' }
+    return { ok: false, code: 'SCHEMA', detail: format === '3'
+      ? 'attachment must be exactly { payload, salt } or { payload, salt, description }'
+      : 'attachment must be exactly { payload, salt }' }
   }
   const issued = typeof r?.issued_at === 'string' ? Date.parse(r.issued_at) : NaN
   // Null prototype: an authority named "__proto__" or "constructor" can only ever be an ordinary entry.
   const pinnedAsOf: Record<string, KeyRecord> = Object.create(null)
   for (const [k, rec] of Object.entries(o.pinned)) pinnedAsOf[k] = { ...rec, revoked: false }
-  const v = verifyReceiptV2(r, {
+  const v = (format === '3' ? verifyReceiptV3 : verifyReceiptV2)(r, {
     now: new Date(Number.isFinite(issued) ? issued : 0),
     pinned: pinnedAsOf,
     allowedAlgs: o.allowedAlgs,

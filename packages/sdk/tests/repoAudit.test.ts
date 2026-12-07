@@ -173,7 +173,7 @@ describe('audit command: re-checks the old receipts kept in the repo', () => {
     directPush(() => {
       const b = JSON.parse(fs.readFileSync(path.join(work, receiptPathFor(r2.receipt_id)), 'utf8'))
       b.receipt.receipt_id = 'at1c_01M7HWR0FC12V5AR8G4ZAZWP81'
-      b.receipt.action.description = 'changed after signing'
+      b.receipt.action.scope_ref = 'changed after signing' // a signed field, edited after signing
       write(receiptPathFor(b.receipt.receipt_id), JSON.stringify(b))
       write(`${RECEIPTS_DIR}notes.txt`, 'not a receipt\n')
     }, 'forge')

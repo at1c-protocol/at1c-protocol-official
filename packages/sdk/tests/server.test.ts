@@ -3,13 +3,13 @@ import { describe, it, expect, vi } from 'vitest'
 import * as fs from 'fs'
 import * as path from 'path'
 import type { AddressInfo } from 'net'
-import { verifyReceiptV2, attachmentHashOf } from '../src/verify'
+import { verifyReceiptV3, attachmentHashOf } from '../src/verify'
 // @ts-ignore: plain CommonJS file at the repo root
 import { createApp } from '../../../server.js'
 
-const data = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../spec/test-vectors/receipt-v2.json'), 'utf-8'))
+const data = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../spec/test-vectors/receipt-v3.json'), 'utf-8'))
 
-async function call(trusted: any, now: string, body: any, raw?: string, verify: any = verifyReceiptV2) {
+async function call(trusted: any, now: string, body: any, raw?: string, verify: any = verifyReceiptV3) {
   const app = createApp({ verify, attachmentHashOf, trusted, now: () => new Date(now) })
   const server = app.listen(0)
   try {
@@ -83,9 +83,9 @@ describe('server.js /v1/verify', () => {
     expect(r.json.reason).toBe('malformed_json')
   })
 
-  it('refuses to start without the format 2 verifier functions', () => {
+  it('refuses to start without the format 3 verifier functions', () => {
     expect(() => createApp({ verify: undefined, attachmentHashOf, trusted })).toThrow(/Refusing to start/)
-    expect(() => createApp({ verify: verifyReceiptV2, attachmentHashOf: undefined, trusted })).toThrow(/Refusing to start/)
+    expect(() => createApp({ verify: verifyReceiptV3, attachmentHashOf: undefined, trusted })).toThrow(/Refusing to start/)
   })
 
   it('answers 500 internal_error, never malformed_json, when the verifier itself breaks', async () => {

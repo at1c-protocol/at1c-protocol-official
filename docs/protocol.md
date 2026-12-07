@@ -1,6 +1,6 @@
 # AT1C Protocol Specification
 
-*Overview document, revision 1.4. The normative specification is the `spec/` folder (receipt format 2): where this overview differs from it, `spec/` wins. Some chapters below still describe receipt format 1 and are being brought up to date.*
+*Overview document, revision 1.4. The normative specification is the `spec/` folder (receipt format 3): where this overview differs from it, `spec/` wins. Some chapters below still describe receipt format 1 and are being brought up to date.*
 
 **Cryptographic Human Consent for AI Agent Actions**
 
@@ -155,7 +155,7 @@ Receipts are serialised deterministically before signing to ensure consistent ha
 
 ## Chapter 5a — Principal Lifecycle Fields (Reserved — planned)
 
-The following fields are reserved for planned principal lifecycle management (see Chapter 12). They are not defined in receipt format 2 (`spec/receipt.md` section 2). Verifiers must ignore unknown fields to maintain forward compatibility.
+The following fields are reserved for planned principal lifecycle management (see Chapter 12). They are not defined in receipt format 3 (`spec/receipt.md` section 2). Verifiers must ignore unknown fields to maintain forward compatibility.
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -269,7 +269,7 @@ Core functions:
 - `createRequest()` — construct a structured action request
 - `approveRequest()` — generate approval intent
 - `LocalKeyApprover.approve()` — ask the human and produce a signed format-2 bundle (receipt plus attachment)
-- `Gate.run()` / `verifyReceiptV2()` — verify a receipt against the verifier's pinned key before execution
+- `Gate.run()` / `verifyReceiptV3()` — verify a receipt against the verifier's pinned key before execution
 - `detectReplay()` — check nonce against used receipt store
 - `storeReceipt()` — persist receipt for audit
 
@@ -285,7 +285,8 @@ Full documentation: **github.com/at1c-protocol/at1c-protocol-official**
 | ✅ Done | Human-approved certificates: a human checks each request and issues the agent certificate with the registry key, which stays on the registry owner's own device and never on the web server. Owners see and download their certificates on their dashboard | at1c.com/users/at1c-dashboard.php |
 | ✅ Done | Post-quantum receipts: ML-DSA-65 signing, receipt format 2 (signing labels, salted fingerprints, audience) | SDK 3.0.0 |
 | ✅ Done | Repository receipts: no human-signed receipt, no merge | SDK 3.1.0 |
-| ✅ Done | Audit command: re-checks every old receipt kept in a repository | GitHub; on npm with the next SDK release |
+| ✅ Done | Receipt format 3: shared receipts carry no free text from the agent, so they cannot hide a message in the agent's wording | SDK 4.0.0 |
+| ✅ Done | Audit command: re-checks every old receipt kept in a repository | SDK 4.0.0 |
 | ✅ Done | Public key published for outside checkers (`did.json`) | at1c.com |
 | Next | End-user onboarding: the browser makes the user's ML-DSA-65 key on their own device, and a passkey (WebAuthn/FIDO2 with the PRF extension) unlocks it. The passkey never signs receipts. Where PRF isn't available, a fallback lock is used and recorded. | — |
 | Next | An enforcing repository gate on a real host, where the agent cannot get round it | — |

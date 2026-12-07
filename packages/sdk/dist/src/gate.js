@@ -36,7 +36,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.Gate = exports.NO_REVOCATIONS = exports.FileNonceStore = exports.MemoryNonceStore = void 0;
 exports.fileRevocationList = fileRevocationList;
 exports.approveAndRun = approveAndRun;
-// AT1C Gate (receipt format 2). Runs spec/receipt.md section 5 before any side effect (Rule 4, Verification Before Execution).
+// AT1C Gate (receipt format 3). Runs spec/receipt.md section 5 before any side effect (Rule 4, Verification Before Execution).
 // The Gate holds only PUBLIC keys. It never sees a secret key.
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
@@ -130,7 +130,7 @@ class Gate {
         let canonical;
         let expectedHash;
         try {
-            expectedHash = (0, verify_1.attachmentHashOf)(b.attachment); // throws on a malformed attachment or a value jcs() refuses
+            expectedHash = (0, verify_1.attachmentHashOf)(b.attachment, '3'); // throws on a malformed attachment or a value jcs() refuses
             canonical = (0, verify_1.jcs)(b.attachment.payload);
         }
         catch {
@@ -141,7 +141,8 @@ class Gate {
             const revoked = this.o.revoked();
             if (!(revoked instanceof Set))
                 throw new Error('revoked() must return a Set'); // fail closed below
-            verdict = (0, verify_1.verifyReceiptV2)(b.receipt, {
+            // Format 3 only: a format 2 receipt (SDK 3.x approver) is refused as SCHEMA.
+            verdict = (0, verify_1.verifyReceiptV3)(b.receipt, {
                 now: (this.o.now ?? (() => new Date()))(),
                 pinned: this.o.pinned,
                 allowedAlgs: this.o.allowedAlgs,

@@ -1,8 +1,8 @@
-// AT1C Gate (receipt format 2). Runs spec/receipt.md section 5 before any side effect (Rule 4, Verification Before Execution).
+// AT1C Gate (receipt format 3). Runs spec/receipt.md section 5 before any side effect (Rule 4, Verification Before Execution).
 // The Gate holds only PUBLIC keys. It never sees a secret key.
 import * as fs from 'fs'
 import * as path from 'path'
-import { jcs, attachmentHashOf, verifyReceiptV2, type KeyRecord, type NonceStore, type VerifyCode } from './verify'
+import { jcs, attachmentHashOf, verifyReceiptV3, type KeyRecord, type NonceStore, type VerifyCode } from './verify'
 import type { Approver, ApprovalRequest, Bundle } from './approver'
 
 /** In-memory nonce store. Tests and single-process dev only: it forgets on restart. */
@@ -35,7 +35,7 @@ export class FileNonceStore implements NonceStore {
 }
 
 export interface GateOptions {
-  /** REQUIRED (format 2). This gate's own name, chosen by its operator (for example its web address). A receipt is
+  /** REQUIRED (since format 2). This gate's own name, chosen by its operator (for example its web address). A receipt is
    *  accepted only if its signed `audience` is exactly this text. It comes from the gate's settings, never from
    *  the caller, so a receipt made for one gate cannot be used at another. No wildcard. */
   audience: string
@@ -111,7 +111,7 @@ export class Gate {
     let canonical: string
     let expectedHash: string
     try {
-      expectedHash = attachmentHashOf(b.attachment) // throws on a malformed attachment or a value jcs() refuses
+      expectedHash = attachmentHashOf(b.attachment, '3') // throws on a malformed attachment or a value jcs() refuses
       canonical = jcs(b.attachment.payload)
     } catch {
       return { status: 'refused', code: 'SCHEMA' }
@@ -120,7 +120,8 @@ export class Gate {
     try {
       const revoked = this.o.revoked()
       if (!(revoked instanceof Set)) throw new Error('revoked() must return a Set') // fail closed below
-      verdict = verifyReceiptV2(b.receipt, {
+      // Format 3 only: a format 2 receipt (SDK 3.x approver) is refused as SCHEMA.
+      verdict = verifyReceiptV3(b.receipt, {
         now: (this.o.now ?? (() => new Date()))(),
         pinned: this.o.pinned,
         allowedAlgs: this.o.allowedAlgs,

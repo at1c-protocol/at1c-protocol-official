@@ -3,20 +3,20 @@
 // SECURITY NOTE: the Approver key is read from a file owned by the same OS user that runs the agent.
 // This stops mistakes and bugs, not a hijacked agent (see docs/STATUS.md, levels 2 and 3).
 // What this class does guarantee: nothing runs without a human-signed, single-use, payload-bound receipt
-// (format 2: labelled signature, salted fingerprint, named audience) that the Gate verified against the
+// (format 3: labelled signature, salted fingerprint, named audience, no agent free text in the receipt) that the Gate verified against the
 // operator's pinned public key (Rules 1 to 5).
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import * as readline from 'readline'
-import { LocalKeyApprover, type ActionClass, type Bundle, type Prompt, type ReceiptV2 } from './approver'
+import { LocalKeyApprover, type ActionClass, type Bundle, type Prompt, type ReceiptV3 } from './approver'
 import { Gate, FileNonceStore, fileRevocationList } from './gate'
 import type { KeyRecord } from './verify'
 
 export interface AT1COptions {
   /** Authority id of the human approver, e.g. "did:web:example.com#user-1". Must be pinned in trustedKeysFile. */
   authority: string
-  /** REQUIRED (format 2). The name of this gate, for example its web address. Every receipt is made for exactly
+  /** REQUIRED (since format 2). The name of this gate, for example its web address. Every receipt is made for exactly
    *  this name and the gate refuses receipts made for any other. */
   audience: string
   /** Secret key file (mode 600). Default: env AT1C_APPROVER_KEY_FILE, else ~/at1c-secrets/<authority>.mldsa65.json */
@@ -48,12 +48,12 @@ export interface EnforceConfig {
   class?: ActionClass // default 'irreversible' (the most cautious label)
   scopeRef?: string
   description?: string
-  agentPublicKey?: string // informational in format 2
+  agentPublicKey?: string // informational in formats 2 and 3
 }
 
 export type EnforceResult =
-  | { status: 'approved'; result: any; receipt: ReceiptV2; bundle: Bundle }
-  | { status: 'denied'; reason: string; receipt?: ReceiptV2; bundle?: Bundle }
+  | { status: 'approved'; result: any; receipt: ReceiptV3; bundle: Bundle }
+  | { status: 'denied'; reason: string; receipt?: ReceiptV3; bundle?: Bundle }
 
 /** Safe file-name form of an authority id, matching tools/new-authority-key.mjs. */
 export const sanitiseAuthority = (a: string): string => a.replace(/[^A-Za-z0-9._-]/g, '_')
@@ -147,7 +147,7 @@ export class AT1C {
   }
 
   /** Receipts signed during this process, approved and denied (without payloads or salts). */
-  getApprovalLog(): ReceiptV2[] {
+  getApprovalLog(): ReceiptV3[] {
     return this.approvalLog.map((b) => b.receipt)
   }
 

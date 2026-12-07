@@ -39,7 +39,7 @@ exports.AT1C = exports.terminalPrompt = exports.sanitiseAuthority = void 0;
 // SECURITY NOTE: the Approver key is read from a file owned by the same OS user that runs the agent.
 // This stops mistakes and bugs, not a hijacked agent (see docs/STATUS.md, levels 2 and 3).
 // What this class does guarantee: nothing runs without a human-signed, single-use, payload-bound receipt
-// (format 2: labelled signature, salted fingerprint, named audience) that the Gate verified against the
+// (format 3: labelled signature, salted fingerprint, named audience, no agent free text in the receipt) that the Gate verified against the
 // operator's pinned public key (Rules 1 to 5).
 const fs = __importStar(require("fs"));
 const os = __importStar(require("os"));

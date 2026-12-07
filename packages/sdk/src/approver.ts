@@ -1,4 +1,4 @@
-// AT1C Approver (level 1, "dev mode"). Implements the signing side of spec/receipt.md (receipt format 2).
+// AT1C Approver (level 1, "dev mode"). Implements the signing side of spec/receipt.md (receipt format 3).
 //
 // SECURITY NOTE (read this): in level 1 the Approver runs in the SAME OS account as the agent.
 // Anything the agent can run can read the key and approve itself. This stops mistakes and bugs,
@@ -14,15 +14,38 @@ export type ActionClass = 'compensable' | 'retriable' | 'irreversible'
 export interface ApprovalRequest {
   audience: string // the name of the one gate this receipt is for; shown to the human and signed
   agent_id: string
-  agent_public_key: string // b64url, informational in format 2
+  agent_public_key: string // b64url, informational in formats 2 and 3
   type: string
   class: ActionClass
   resource: string
   payload: unknown // the exact structured payload that will be executed
   scope_ref?: string
-  description?: string // written by the agent: shown to the human, but labelled as the agent's claim
+  description?: string // written by the agent: shown to the human, labelled as the agent's claim; kept in the
+  // private attachment (format 3), never in the shareable receipt
 }
 
+/** Receipt format 3 (current). No agent free text: `description` lives in the attachment. */
+export interface ReceiptV3 {
+  version: '3'
+  receipt_id: string
+  decision: 'approved' | 'denied'
+  issued_at: string
+  expires_at: string
+  audience: string
+  actor: { agent_id: string; public_key: string }
+  action: {
+    type: string
+    class: ActionClass
+    resource: string
+    payload_hash: string
+    scope_ref?: string
+  }
+  display_digest: string
+  approval: { authority: string; alg: 'ML-DSA-65'; signature: string }
+  nonce: string
+}
+
+/** Receipt format 2 (made by SDK 3.x). Read-only: kept so old receipts can still be audited. */
 export interface ReceiptV2 {
   version: '2'
   receipt_id: string
@@ -49,12 +72,12 @@ export interface ReceiptV2 {
  *  The bundle holds the payload in plain view. To show a receipt to an outsider, or to time-stamp it,
  *  hand over `receiptOnly(bundle)`: the salted fingerprint reveals nothing about the payload. */
 export interface Bundle {
-  receipt: ReceiptV2
+  receipt: ReceiptV3
   attachment: Attachment
 }
 
-/** The shareable half of a bundle: the signed receipt without the payload or the salt. */
-export const receiptOnly = (bundle: Bundle): ReceiptV2 => bundle.receipt
+/** The shareable half of a bundle: the signed receipt without the payload, the salt or the agent's description. */
+export const receiptOnly = (bundle: Bundle): ReceiptV3 => bundle.receipt
 
 /** Shows `text` to the human and returns their decision. The Approver, not the agent, produces `text`. */
 export type Prompt = (text: string) => Promise<boolean>
@@ -84,9 +107,11 @@ function assertPlainText(field: string, s: string, isName: boolean): void {
 }
 const sha256 = (s: string): string => 'sha256:' + createHash('sha256').update(s, 'utf8').digest('hex')
 
-/** ULID: 48-bit millisecond time + 80 random bits, Crockford base32, 26 chars. */
+/** ULID layout: 48-bit time + 80 random bits, Crockford base32, 26 chars. The time is rounded down to whole seconds
+ *  (milliseconds set to 000), the same precision as issued_at: the agent chooses when to ask, so millisecond timing
+ *  in a shareable receipt would be a small hidden channel. */
 export function newReceiptId(now: Date, rand: (n: number) => Uint8Array = randomBytes): string {
-  let t = BigInt(now.getTime())
+  let t = BigInt(Math.floor(now.getTime() / 1000) * 1000)
   let time = ''
   for (let i = 0; i < 10; i++) {
     time = CROCKFORD[Number(t % 32n)] + time
@@ -192,28 +217,29 @@ export class LocalKeyApprover implements Approver {
     // The attachment is what the receipt fingerprints. The payload is copied through its canonical form, so the
     // bundle cannot change if the caller later alters its own object. jcs() throws on floats and on anything that
     // is not plain data, before any prompt. Every receipt gets a fresh random salt; no exceptions.
+    // Format 3: the agent's description goes here, under the salted fingerprint, never into the receipt itself.
     const attachment: Attachment = {
       payload: JSON.parse(jcs(req.payload)),
       salt: Buffer.from(this.rand(32)).toString('base64url'),
     }
-    const payloadHash = attachmentHashOf(attachment)
+    if (req.description !== undefined) attachment.description = req.description
+    const payloadHash = attachmentHashOf(attachment, '3')
 
     // Shown from the canonical copy that is signed, never from the caller's own object a second time.
     const text = renderRequest({ ...req, payload: attachment.payload }, payloadHash)
     const approved = await this.prompt(text)
 
     const issued = this.now()
-    const action: ReceiptV2['action'] = {
+    const action: ReceiptV3['action'] = {
       type: req.type,
       class: req.class,
       resource: req.resource,
       payload_hash: payloadHash,
     }
     if (req.scope_ref !== undefined) action.scope_ref = req.scope_ref
-    if (req.description !== undefined) action.description = req.description
 
     const unsigned = {
-      version: '2' as const,
+      version: '3' as const,
       receipt_id: newReceiptId(issued, this.rand),
       decision: approved ? ('approved' as const) : ('denied' as const),
       issued_at: fmt(issued),
@@ -230,7 +256,7 @@ export class LocalKeyApprover implements Approver {
     const sig = ml_dsa65.sign(new TextEncoder().encode(jcs(unsigned)), this.secretKey, {
       context: new TextEncoder().encode(RECEIPT_CONTEXT),
     })
-    const receipt: ReceiptV2 = {
+    const receipt: ReceiptV3 = {
       ...unsigned,
       approval: { ...unsigned.approval, signature: Buffer.from(sig).toString('base64url') },
     }

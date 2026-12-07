@@ -1,4 +1,4 @@
-// Level 1 Approver + Gate, end to end, receipt format 2. Keys here are deterministic THROWAWAY seeds. Never use them for anything real.
+// Level 1 Approver + Gate, end to end, receipt format 3. Keys here are deterministic THROWAWAY seeds. Never use them for anything real.
 import { describe, it, expect } from 'vitest'
 import * as fs from 'fs'
 import * as os from 'os'
@@ -7,7 +7,7 @@ import { createHash } from 'crypto'
 import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js'
 import { LocalKeyApprover, newReceiptId, renderRequest, receiptOnly, type ApprovalRequest } from '../src/approver'
 import { Gate, FileNonceStore, MemoryNonceStore, approveAndRun } from '../src/gate'
-import { attachmentHashOf, jcs, RECEIPT_CONTEXT } from '../src/verify'
+import { attachmentHashOf, jcs, RECEIPT_CONTEXT, RECEIPT_CONTEXT_V2, verifyReceiptV2 } from '../src/verify'
 
 const AUTH = 'did:web:test.example#approver-1'
 const AUD = 'gate.test.example'
@@ -51,7 +51,7 @@ describe('Approver + Gate (level 1)', () => {
     expect(out.status).toBe('executed')
     expect(got).toEqual({ to: 'alice@example.com', body: 'Q3 report' })
     expect(out.bundle.receipt.decision).toBe('approved')
-    expect(out.bundle.receipt.version).toBe('2')
+    expect(out.bundle.receipt.version).toBe('3')
   })
 
   it('denied by the human: receipt is signed as denied, fn never runs', async () => {
@@ -441,5 +441,95 @@ describe('fileRevocationList (2.0.0)', () => {
       expect(await g.run(act(r), bundle, () => { ran = true; return 1 })).toEqual({ status: 'refused', code: 'GATE_ERROR' })
       expect(ran).toBe(false)
     }
+  })
+})
+
+// Format 3 (SDK 4.0.0): the agent's free text never sits in the signed, shareable receipt. A receipt is meant to be
+// shown to outsiders and time-stamped, so text the agent chose would be a hidden channel kept and signed for years.
+describe('Receipt format 3: agent description kept out of the shareable receipt', () => {
+  it('the description travels in the attachment, under the fingerprint; the receipt has none', async () => {
+    const { approver, gate, shown } = setup(true)
+    const r = req({ description: 'Send Q3 report' })
+    const bundle = await approver.approve(r)
+    expect(bundle.receipt.version).toBe('3')
+    expect('description' in bundle.receipt.action).toBe(false)
+    expect(JSON.stringify(receiptOnly(bundle))).not.toContain('Send Q3 report')
+    expect(bundle.attachment.description).toBe('Send Q3 report')
+    expect(bundle.receipt.action.payload_hash).toBe(attachmentHashOf(bundle.attachment, '3'))
+    expect(shown[0]).toContain('Agent says (unverified): "Send Q3 report"') // still shown to the human
+    expect((await gate.run(act(r), bundle, () => 'ok')).status).toBe('executed')
+  })
+
+  it('no description: the attachment is exactly { payload, salt }', async () => {
+    const { approver } = setup(true)
+    const bundle = await approver.approve(req())
+    expect(Object.keys(bundle.attachment).sort()).toEqual(['payload', 'salt'])
+  })
+
+  it('a description changed, added or removed after approval is refused (CONTEXT_MISMATCH)', async () => {
+    const { approver, gate } = setup(true)
+    const r = req({ description: 'Send Q3 report' })
+    for (const edit of [
+      (a: any) => { a.description = 'Send Q3 report now' },
+      (a: any) => { delete a.description },
+    ]) {
+      const bundle: any = structuredClone(await approver.approve(r))
+      edit(bundle.attachment)
+      let ran = false
+      expect(await gate.run(act(r), bundle, () => { ran = true })).toEqual({ status: 'refused', code: 'CONTEXT_MISMATCH' })
+      expect(ran).toBe(false)
+    }
+    const plain: any = structuredClone(await approver.approve(req()))
+    plain.attachment.description = 'added later'
+    expect(await gate.run(act(req()), plain, () => 1)).toEqual({ status: 'refused', code: 'CONTEXT_MISMATCH' })
+  })
+
+  it('a description that is not text is refused before the human is asked', async () => {
+    const { approver, shown } = setup(true)
+    await expect(approver.approve(req({ description: 7 as any }))).rejects.toThrow('description')
+    expect(shown.length).toBe(0)
+  })
+
+  it('agent text put back into the receipt, even correctly re-signed, is refused (SCHEMA)', async () => {
+    const { approver, gate } = setup(true)
+    const r = req({ description: 'Send Q3 report' })
+    const bundle: any = structuredClone(await approver.approve(r))
+    const sk = ml_dsa65.keygen(seed(7)).secretKey
+    bundle.receipt.action.description = 'hidden words'
+    delete bundle.receipt.approval.signature
+    const sig = ml_dsa65.sign(new TextEncoder().encode(jcs(bundle.receipt)), sk, { context: new TextEncoder().encode(RECEIPT_CONTEXT) })
+    bundle.receipt.approval.signature = Buffer.from(sig).toString('base64url')
+    expect(await gate.run(act(r), bundle, () => 1)).toEqual({ status: 'refused', code: 'SCHEMA' })
+  })
+
+  it('a correctly signed format 2 bundle (SDK 3.x approver) is refused by the gate, but still passes the read-only v2 check', async () => {
+    const { approver, gate, pinned } = setup(true)
+    const r = req({ description: 'Send Q3 report' })
+    const v3: any = await approver.approve(r)
+    const attachment = { payload: v3.attachment.payload, salt: v3.attachment.salt }
+    const receipt: any = structuredClone(v3.receipt)
+    receipt.version = '2'
+    receipt.action.description = 'Send Q3 report'
+    receipt.action.payload_hash = attachmentHashOf(attachment, '2')
+    delete receipt.approval.signature
+    const sk = ml_dsa65.keygen(seed(7)).secretKey
+    const sig = ml_dsa65.sign(new TextEncoder().encode(jcs(receipt)), sk, { context: new TextEncoder().encode(RECEIPT_CONTEXT_V2) })
+    receipt.approval.signature = Buffer.from(sig).toString('base64url')
+    expect(verifyReceiptV2(receipt, {
+      now: now(), pinned, allowedAlgs: ['ML-DSA-65'],
+      expected: { audience: AUD, agent_id: r.agent_id, type: r.type, resource: r.resource, payload_hash: attachmentHashOf(attachment, '2') },
+      nonces: new MemoryNonceStore(), revoked: new Set(),
+    })).toEqual({ ok: true, code: 'OK' })
+    let ran = false
+    expect(await gate.run(act(r), { receipt, attachment }, () => { ran = true })).toEqual({ status: 'refused', code: 'SCHEMA' })
+    expect(ran).toBe(false)
+  })
+
+  it('the receipt id carries whole seconds only (no millisecond timing from when the agent asked)', () => {
+    const rand = () => new Uint8Array(10).fill(9)
+    const withMs = newReceiptId(new Date('2026-10-13T10:00:00.987Z'), rand)
+    const noMs = newReceiptId(new Date('2026-10-13T10:00:00.000Z'), rand)
+    expect(withMs).toBe(noMs)
+    expect(newReceiptId(new Date('2026-10-13T10:00:01.000Z'), rand)).not.toBe(noMs)
   })
 })

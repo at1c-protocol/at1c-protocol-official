@@ -1,17 +1,17 @@
 # AT1C: what works today, and what's coming
 
-Last updated: 5 December 2026.
+Last updated: 7 December 2026.
 
 AT1C is a human-signed, single-use, scope-bound approval receipt that a gate checks before an AI agent's action runs. No receipt, no action. Any blockchain is optional.
 
 ## What works today
 
-- **Receipt format 2** (`spec/receipt.md`): post-quantum signatures (ML-DSA-65, FIPS 204) with their own signing label, a salted payload fingerprint, a named audience, single use, and expiry within 24 hours. Denials are signed receipts too.
-- **The SDK, `@at1c/sdk` 3.1** (`packages/sdk`): an Approver that signs, a Gate that verifies before anything runs, a durable single-use store that fails closed, and agent certificates. 214 tests, plus conformance vectors (`spec/test-vectors/`) checked against an independent Python reference (`tools/at1c_ref.py`).
+- **Receipt format 3** (`spec/receipt.md`): post-quantum signatures (ML-DSA-65, FIPS 204) with their own signing label, a salted payload fingerprint, a named audience, single use, and expiry within 24 hours. Denials are signed receipts too. New in format 3: a receipt you share carries no free text from the agent, so it cannot smuggle a hidden message in the agent's wording; the agent's description stays in the private attachment. Older format 2 receipts are still checked by the audit.
+- **The SDK, `@at1c/sdk` 4.0** (`packages/sdk`): an Approver that signs, a Gate that verifies before anything runs, a durable single-use store that fails closed, and agent certificates. 277 tests, plus conformance vectors (`spec/test-vectors/`) checked against an independent Python reference (`tools/at1c_ref.py`).
 - **No device permission needed.** Acceptance depends only on the receipt and the keys the verifier chose to trust. No gate may require device attestation from Apple, Google or anyone else (`spec/gate.md` section 8). Any phone, laptop or operating system can take part.
 - **A public second opinion**: anyone can ask `registry.at1c.com` whether a receipt is valid. It checks; it never stores, and nothing depends on it.
 - **Repository receipts** (`spec/repo-receipts.md`, SDK 3.1): "no human-signed receipt, no merge", for any git host. The human approves a readable list of the exact finished files; the merge gate lands them only if they match, fast-forward only.
-- **The audit command** re-checks every old receipt kept in a repository, and flags any key or receipt revoked since (`tools/audit-receipts.mjs`; on GitHub now, on npm with the next SDK release).
+- **The audit command** re-checks every old receipt kept in a repository, and flags any key or receipt revoked since (`tools/audit-receipts.mjs`; in the SDK from 4.0.0). It checks old format 2 receipts and new format 3 receipts, each by its own rules.
 - **New: agent registration on the web, approved by a human** (`spec/agent-certificate.md` section 7). At at1c.com/users/register-agent.php your browser makes the agent's ML-DSA-65 key (the private key never leaves your device) and signs the request, proving it holds the key. A human checks each request and issues the certificate with the registry key, which stays on the registry owner's own device and never on the web server. You see and download your certificates on your dashboard.
 
 ## Protection that grows with you

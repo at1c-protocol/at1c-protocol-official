@@ -1,14 +1,14 @@
 # AT1C Repository Receipts — no human-signed receipt, no merge (DRAFT)
 
-**Status:** Draft. Built in `@at1c/sdk` 3.1 (`repo.ts`, `repoGate.ts`, `repoDisplay.ts`). The audit command (section 7) is built in `repoAudit.ts`, with `tools/audit-receipts.mjs` to run it; not yet in a published npm release.
+**Status:** Draft. Built in `@at1c/sdk` 3.1 (`repo.ts`, `repoGate.ts`, `repoDisplay.ts`). The audit command (section 7) is built in `repoAudit.ts`, with `tools/audit-receipts.mjs` to run it; published from `@at1c/sdk` 4.0.0, which also moves receipts to format 3.
 
-Builds on `receipt.md` (format 2) and `gate.md`. Uses format 2 unchanged: no new receipt fields. Where this file and `receipt.md` disagree on the receipt itself, `receipt.md` wins.
+Builds on `receipt.md` (format 3; format 2 receipts made before SDK 4.0.0 stay in the repository and are still audited, §7) and `gate.md`. Uses the receipt format unchanged: no new receipt fields. Where this file and `receipt.md` disagree on the receipt itself, `receipt.md` wins.
 
 Normative words (MUST, SHOULD) follow RFC 2119. **[standard]** = established pattern. **[AT1C choice]** = judgment call, not externally reviewed.
 
 ## 1. What it does
 
-AI agents now write code. A repository merge gate refuses to move a protected branch unless a valid format 2 receipt, signed by a human, approves exactly the files that would land. Change one byte after approval and the merge is refused. It works with any git repository and any host, because it uses only git itself.
+AI agents now write code. A repository merge gate refuses to move a protected branch unless a valid receipt (format 3), signed by a human, approves exactly the files that would land. Change one byte after approval and the merge is refused. It works with any git repository and any host, because it uses only git itself.
 
 ## 2. The flow
 
@@ -19,7 +19,7 @@ AI agents now write code. A repository merge gate refuses to move a protected br
 
 `registry.at1c.com`, or any other verifier, MAY be used as an optional second opinion. It is never the store.
 
-## 3. Receipt fields (format 2, how they are filled)
+## 3. Receipt fields (format 3, how they are filled)
 
 | Field | Value for a repository merge |
 |---|---|
@@ -28,8 +28,8 @@ AI agents now write code. A repository merge gate refuses to move a protected br
 | `action.class` | `compensable` (a merge can be reverted). A verifier MAY treat it as stricter, never looser |
 | `audience` | the gate's own name, from its own settings (`gate.md` section 4, item 3a) |
 | `actor.agent_id` | the agent that asks; MUST match the agent named in the merge request |
-| `action.payload_hash` | as `receipt.md` section 2.1: SHA-256 over JCS of `{ payload, salt }` |
-| `action.description` | a plain count written by the agent, e.g. "3 files added or changed, 0 removed". Shown, but labelled as the agent's claim and not trusted |
+| `action.payload_hash` | as `receipt.md` section 2.1: SHA-256 over JCS of `{ payload, salt, description }` |
+| attachment `description` | a plain count made by the SDK from the payload, e.g. "3 files added or changed, 0 removed". Shown, but labelled as the agent's claim and not trusted. Kept in the attachment, not the receipt (format 3; format 2 receipts carry it as `action.description`) |
 
 ## 4. The payload: "the finished files"
 
