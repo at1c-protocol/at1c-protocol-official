@@ -1,16 +1,17 @@
 # AT1C: what works today, and what's coming
 
-Last updated: 7 December 2026.
+Last updated: 8 December 2026.
 
 AT1C is a human-signed, single-use, scope-bound approval receipt that a gate checks before an AI agent's action runs. No receipt, no action. Any blockchain is optional.
 
 ## What works today
 
 - **Receipt format 3** (`spec/receipt.md`): post-quantum signatures (ML-DSA-65, FIPS 204) with their own signing label, a salted payload fingerprint, a named audience, single use, and expiry within 24 hours. Denials are signed receipts too. New in format 3: a receipt you share carries no free text from the agent, so it cannot smuggle a hidden message in the agent's wording; the agent's description stays in the private attachment. Older format 2 receipts are still checked by the audit.
-- **The SDK, `@at1c/sdk` 4.0** (`packages/sdk`): an Approver that signs, a Gate that verifies before anything runs, a durable single-use store that fails closed, and agent certificates. 277 tests, plus conformance vectors (`spec/test-vectors/`) checked against an independent Python reference (`tools/at1c_ref.py`).
+- **The SDK, `@at1c/sdk` 4.1** (`packages/sdk`): an Approver that signs, a Gate that verifies before anything runs, a durable single-use store that fails closed, and agent certificates. 320 tests, plus conformance vectors (`spec/test-vectors/`) checked against an independent Python reference (`tools/at1c_ref.py`).
 - **No device permission needed.** Acceptance depends only on the receipt and the keys the verifier chose to trust. No gate may require device attestation from Apple, Google or anyone else (`spec/gate.md` section 8). Any phone, laptop or operating system can take part.
 - **A public second opinion**: anyone can ask `registry.at1c.com` whether a receipt is valid. It checks; it never stores, and nothing depends on it.
 - **Repository receipts** (`spec/repo-receipts.md`, SDK 3.1): "no human-signed receipt, no merge", for any git host. The human approves a readable list of the exact finished files; the merge gate lands them only if they match, fast-forward only.
+- **Identity log, part 1** (`spec/identity-log.md`, SDK 4.1): your identity is a log of signed changes that you hold, with no registry, coins or wallet. Every entry is signed twice, with ML-DSA-65 and SLH-DSA, so one broken kind of maths cannot break it. Add or remove devices, move to a new phone with your paper spare, and say no to any risky change while it waits. Trusted people can veto a takeover. Witnesses you choose stop anyone showing two different versions. Approval receipts can name a device of your identity; the checker reads which devices count from the log.
 - **The audit command** re-checks every old receipt kept in a repository, and flags any key or receipt revoked since (`tools/audit-receipts.mjs`; in the SDK from 4.0.0). It checks old format 2 receipts and new format 3 receipts, each by its own rules.
 - **New: agent registration on the web, approved by a human** (`spec/agent-certificate.md` section 7). At at1c.com/users/register-agent.php your browser makes the agent's ML-DSA-65 key (the private key never leaves your device) and signs the request, proving it holds the key. A human checks each request and issues the certificate with the registry key, which stays on the registry owner's own device and never on the web server. You see and download your certificates on your dashboard.
 
@@ -29,7 +30,8 @@ The full list is the Roadmap in `docs/protocol.md` (Chapter 12).
 - The enforcing gate on its own machine (a Raspberry Pi), so the agent and the gate no longer share a computer.
 - Getting a new certificate onto the website without a manual upload.
 - Proof of time for higher-risk actions (Rule 4, planned).
-- Limits on repeated actions, an identity log, more than one key per person, and key recovery.
+- Limits on repeated actions.
+- Identity log, part 2: recovery by trusted people when the phone and the spare are both lost, inheritance with a dead man's switch, and a duress code.
 
 ## Good to know
 

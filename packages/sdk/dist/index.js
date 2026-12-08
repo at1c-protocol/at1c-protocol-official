@@ -30,7 +30,8 @@
  * mistakes, not a hijacked agent. See docs/STATUS.md.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.auditRepoReceipts = exports.MAX_REPO_LIST_CHARS = exports.MAX_REPO_FILES = exports.isRepoPayload = exports.showPath = exports.renderRepoFiles = exports.REPO_MERGE_TYPE = exports.receiptPathFor = exports.repoApprovalRequest = exports.mergeWithReceipt = exports.RECEIPTS_DIR = exports.REPO_PAYLOAD_KIND = exports.RepoPayloadError = exports.repoPayloadFor = exports.readRepoChanges = exports.makeRepoPayload = exports.agentIdFor = exports.verifyAgentCertificateV1 = exports.IDENTITY_LOG_CONTEXT = exports.CURRENT_RECEIPT_FORMAT = exports.RECEIPT_CONTEXT_V2 = exports.RECEIPT_CONTEXT_V3 = exports.RECEIPT_CONTEXT = exports.attachmentHashOf = exports.jcs = exports.verifyReceiptV2 = exports.verifyReceiptV3 = exports.getPublicKeyFromFile = exports.loadOrCreateKeyPair = exports.loadKeyPair = exports.saveKeyPair = exports.hexToSecretKey = exports.hexToPublicKey = exports.secretKeyToHex = exports.publicKeyToHex = exports.generateKeyPair = exports.fileRevocationList = exports.NO_REVOCATIONS = exports.approveAndRun = exports.MemoryNonceStore = exports.FileNonceStore = exports.Gate = exports.receiptOnly = exports.newReceiptId = exports.renderRequest = exports.LocalKeyApprover = exports.sanitiseAuthority = exports.terminalPrompt = exports.AT1C = void 0;
+exports.dualKeygen = exports.auditRepoReceipts = exports.MAX_REPO_LIST_CHARS = exports.MAX_REPO_FILES = exports.isRepoPayload = exports.showPath = exports.renderRepoFiles = exports.REPO_MERGE_TYPE = exports.receiptPathFor = exports.repoApprovalRequest = exports.mergeWithReceipt = exports.RECEIPTS_DIR = exports.REPO_PAYLOAD_KIND = exports.RepoPayloadError = exports.repoPayloadFor = exports.readRepoChanges = exports.makeRepoPayload = exports.agentIdFor = exports.verifyAgentCertificateV1 = exports.IDENTITY_LOG_CONTEXT = exports.CURRENT_RECEIPT_FORMAT = exports.RECEIPT_CONTEXT_V2 = exports.RECEIPT_CONTEXT_V3 = exports.RECEIPT_CONTEXT = exports.attachmentHashOf = exports.jcs = exports.verifyReceiptV2 = exports.verifyReceiptV3 = exports.getPublicKeyFromFile = exports.loadOrCreateKeyPair = exports.loadKeyPair = exports.saveKeyPair = exports.hexToSecretKey = exports.hexToPublicKey = exports.secretKeyToHex = exports.publicKeyToHex = exports.generateKeyPair = exports.fileRevocationList = exports.NO_REVOCATIONS = exports.approveAndRun = exports.MemoryNonceStore = exports.FileNonceStore = exports.Gate = exports.receiptOnly = exports.newReceiptId = exports.renderRequest = exports.LocalKeyApprover = exports.sanitiseAuthority = exports.terminalPrompt = exports.AT1C = void 0;
+exports.IDENTITY_WITNESS_CONTEXT = exports.DEFAULT_RULES = exports.FileIdentityMemory = exports.MemoryIdentityMemory = exports.identityAuthority = exports.identityPinnedKeys = exports.replayIdentity = exports.signStatement = exports.signEntry = exports.buildNext = exports.buildCreate = exports.identityIdOf = exports.entryDigest = exports.isDualPublicKey = exports.keyIdOf = void 0;
 // ── Core client ───────────────────────────────────────────────────────────────
 var client_1 = require("./src/client");
 Object.defineProperty(exports, "AT1C", { enumerable: true, get: function () { return client_1.AT1C; } });
@@ -98,4 +99,22 @@ Object.defineProperty(exports, "MAX_REPO_FILES", { enumerable: true, get: functi
 Object.defineProperty(exports, "MAX_REPO_LIST_CHARS", { enumerable: true, get: function () { return repoDisplay_1.MAX_REPO_LIST_CHARS; } });
 var repoAudit_1 = require("./src/repoAudit");
 Object.defineProperty(exports, "auditRepoReceipts", { enumerable: true, get: function () { return repoAudit_1.auditRepoReceipts; } });
+// ── Identity log (spec/identity-log.md, format 1, batch 1) ────────────────────
+var identityLog_1 = require("./src/identityLog");
+Object.defineProperty(exports, "dualKeygen", { enumerable: true, get: function () { return identityLog_1.dualKeygen; } });
+Object.defineProperty(exports, "keyIdOf", { enumerable: true, get: function () { return identityLog_1.keyIdOf; } });
+Object.defineProperty(exports, "isDualPublicKey", { enumerable: true, get: function () { return identityLog_1.isDualPublicKey; } });
+Object.defineProperty(exports, "entryDigest", { enumerable: true, get: function () { return identityLog_1.entryDigest; } });
+Object.defineProperty(exports, "identityIdOf", { enumerable: true, get: function () { return identityLog_1.identityIdOf; } });
+Object.defineProperty(exports, "buildCreate", { enumerable: true, get: function () { return identityLog_1.buildCreate; } });
+Object.defineProperty(exports, "buildNext", { enumerable: true, get: function () { return identityLog_1.buildNext; } });
+Object.defineProperty(exports, "signEntry", { enumerable: true, get: function () { return identityLog_1.signEntry; } });
+Object.defineProperty(exports, "signStatement", { enumerable: true, get: function () { return identityLog_1.signStatement; } });
+Object.defineProperty(exports, "replayIdentity", { enumerable: true, get: function () { return identityLog_1.replayIdentity; } });
+Object.defineProperty(exports, "identityPinnedKeys", { enumerable: true, get: function () { return identityLog_1.identityPinnedKeys; } });
+Object.defineProperty(exports, "identityAuthority", { enumerable: true, get: function () { return identityLog_1.identityAuthority; } });
+Object.defineProperty(exports, "MemoryIdentityMemory", { enumerable: true, get: function () { return identityLog_1.MemoryIdentityMemory; } });
+Object.defineProperty(exports, "FileIdentityMemory", { enumerable: true, get: function () { return identityLog_1.FileIdentityMemory; } });
+Object.defineProperty(exports, "DEFAULT_RULES", { enumerable: true, get: function () { return identityLog_1.DEFAULT_RULES; } });
+Object.defineProperty(exports, "IDENTITY_WITNESS_CONTEXT", { enumerable: true, get: function () { return identityLog_1.IDENTITY_WITNESS_CONTEXT; } });
 //# sourceMappingURL=index.js.map

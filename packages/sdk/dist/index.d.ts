@@ -49,4 +49,6 @@ export { renderRepoFiles, showPath, isRepoPayload, MAX_REPO_FILES, MAX_REPO_LIST
 export type { RepoGateOptions, MergeRequest, RepoGateResult, RepoGateCode } from './src/repoGate';
 export { auditRepoReceipts } from './src/repoAudit';
 export type { AuditOptions, AuditReport, AuditEntry, AuditCode } from './src/repoAudit';
+export { dualKeygen, keyIdOf, isDualPublicKey, entryDigest, identityIdOf, buildCreate, buildNext, signEntry, signStatement, replayIdentity, identityPinnedKeys, identityAuthority, MemoryIdentityMemory, FileIdentityMemory, DEFAULT_RULES, IDENTITY_WITNESS_CONTEXT, } from './src/identityLog';
+export type { DualPublicKey, DualKeyPair, DualSignature, Rules, WitnessSet, TrustedSet, EntryType, LogEntry, WitnessStatement, IdentityCode, DeviceRecord, IdentityState, ReplayResult, ReplayOptions, IdentityMemory, IdentityMemoryRecord, } from './src/identityLog';
 //# sourceMappingURL=index.d.ts.map

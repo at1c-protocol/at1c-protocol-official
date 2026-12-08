@@ -287,6 +287,7 @@ Full documentation: **github.com/at1c-protocol/at1c-protocol-official**
 | ✅ Done | Repository receipts: no human-signed receipt, no merge | SDK 3.1.0 |
 | ✅ Done | Receipt format 3: shared receipts carry no free text from the agent, so they cannot hide a message in the agent's wording | SDK 4.0.0 |
 | ✅ Done | Audit command: re-checks every old receipt kept in a repository | SDK 4.0.0 |
+| ✅ Done | Identity log (part 1): your identity is a log you hold, double-signed with two kinds of post-quantum maths (ML-DSA-65 and SLH-DSA). Add or remove devices, move to a new phone with your paper spare, say no to any risky change within its waiting time, and let trusted people veto a takeover. Witnesses you choose stop anyone showing two versions of it. No registry, coins or wallet | SDK 4.1.0 |
 | ✅ Done | Public key published for outside checkers (`did.json`) | at1c.com |
 | Next | End-user onboarding: the browser makes the user's ML-DSA-65 key on their own device, and a passkey (WebAuthn/FIDO2 with the PRF extension) unlocks it. The passkey never signs receipts. Where PRF isn't available, a fallback lock is used and recorded. | — |
 | Next | An enforcing repository gate on a real host, where the agent cannot get round it | — |
@@ -294,6 +295,7 @@ Full documentation: **github.com/at1c-protocol/at1c-protocol-official**
 | Later | Autonomy levels with alarm thresholds for agent fleets | — |
 | Later | Budget receipts: limits on what many approvals add up to | — |
 | Later | Optional time anchors (OpenTimestamps first; chains such as CKB or Algorand as candidates) | — |
+| Next | Identity log (part 2): recovery by trusted people when the phone and the spare are both lost, inheritance (heir) with a dead man's switch, and a duress code | — |
 | Later | Principal lifecycle: inheritance, next of kin, dead man's switch, dissolution triggers, zombie corp protection | — |
 | Later | Frozen archive verifier for each old receipt format, so old receipts stay checkable for ever, free | — |
 | Later | Optional receipt keeping service: safe long-term storage (10 years), paid. Never the only copy: receipts stay yours, and checking is always free | — |

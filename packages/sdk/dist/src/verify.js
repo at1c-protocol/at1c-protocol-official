@@ -30,7 +30,7 @@ exports.RECEIPT_CONTEXT_V3 = 'AT1C/receipt/v3';
 exports.RECEIPT_CONTEXT_V2 = 'AT1C/receipt/v2'; // read-only: kept so old receipts stay checkable
 /** The label new receipts are signed under (format 3). */
 exports.RECEIPT_CONTEXT = exports.RECEIPT_CONTEXT_V3;
-exports.IDENTITY_LOG_CONTEXT = 'AT1C/identity-log/v1'; // reserved; nothing in this SDK signs under it yet
+exports.IDENTITY_LOG_CONTEXT = 'AT1C/identity-log/v1'; // identity log entries (src/identityLog.ts)
 /** RFC 8785 (JCS) for the value types receipts may contain: strings, safe integers, booleans, null, arrays, objects.
  *  Floats are rejected on purpose (spec/receipt.md section 2). Keys sort by UTF-16 code unit, as RFC 8785 requires. */
 function jcs(v) {

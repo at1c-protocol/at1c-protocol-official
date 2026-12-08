@@ -310,6 +310,25 @@ AT1C is built as a ladder. You get real protection today, and the same interface
 
 The Gate does not change at any level. See `docs/STATUS.md`.
 
+## Identity log (new in 4.1)
+
+Your identity as a log you hold: no registry, no coins, no wallet. Spec: `spec/identity-log.md`.
+
+- **Your ID is the fingerprint of your first entry.** Nobody issues it, so nobody can take it back. Your first devices, paper spare, witnesses, trusted people and waiting times are all part of it.
+- **Every entry is signed twice**, with ML-DSA-65 and SLH-DSA-SHA2-192s (both NIST level 3). Both must check out.
+- **Changes wait so you can say no:** adding a device 24 hours, removing another device 24 hours, moving to a new phone with your paper spare 72 hours, changing your rules 72 hours, closing 72 hours. Any other device can veto; trusted people can veto the spare takeover, rule changes and closing.
+- **Witnesses you choose** (your other devices, people you trust) record what they saw first and when. That stops anyone showing two versions of your log, and gives the waits a clock the key doing the change does not control. Two versions found means the identity freezes rather than being taken.
+- **Approval receipts can name a device of your identity:** `approval.authority` = `at1c-id:<hex>#k:<hex>`. `identityPinnedKeys(replayIdentity(...))` gives the gate each device's key, valid only while that device was on your list. Receipt format 3 is unchanged.
+
+```ts
+import { replayIdentity, identityPinnedKeys, FileIdentityMemory, Gate } from '@at1c/sdk'
+
+const log = replayIdentity({ entries, statements, now: new Date(), expectedId: myId, memory: new FileIdentityMemory('.at1c/identities') })
+const gate = new Gate({ audience: 'my-gate', pinned: { ...pinnedKeys, ...identityPinnedKeys(log) }, /* … */ })
+```
+
+Signing a log entry takes a couple of seconds (SLH-DSA); checking takes milliseconds. Part 2 (recovery by trusted people, inheritance, duress code) is next.
+
 **Also coming** (designed in the specification, not yet in the SDK):
 
 - **Limits on repeated actions.** Set a total, such as "up to £50 this week", and the agent can't go past it, even if every single step was approved.
@@ -325,7 +344,7 @@ These are from the spec, and they are what the roadmap above works on:
 - A receipt authorises one action. Limits on repeated actions (spend caps, "N per day") are not implemented yet.
 - The nonce store is a hard dependency, and gates that share one audience name need a shared store.
 - The agent does not yet prove its own identity, so a stolen valid bundle can be presented by any caller at the gate it names.
-- Key rotation, recovery and multiple keys per person are not yet specified.
+- Recovery by trusted people (when both the phone and the paper spare are lost) and inheritance are designed but not built yet (identity log part 2). Several devices per person and moving to a new phone with the paper spare work today (identity log part 1).
 - Terminal display does not yet filter lookalike or bidirectional Unicode characters.
 
 Full list: `spec/receipt.md` section 7 and `spec/keys.md`.
