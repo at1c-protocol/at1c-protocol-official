@@ -46,6 +46,11 @@ export interface GateOptions {
    *  If you really have no revocations, say so explicitly with `revoked: NO_REVOCATIONS`. */
   revoked: () => Set<string>
   now?: () => Date
+  /** Optional (approval modes, spec/approval-modes.md section 3). Returns the id of a valid NEVER record that blocks
+   *  this action, or null. Checked before the receipt, so a blocked action never burns a receipt: a "never" beats a
+   *  one-off approval until the human cancels the block. Pass `modeGate.isBlocked.bind(modeGate)`. A throw refuses
+   *  (GATE_ERROR). */
+  blocked?: (action: GateAction) => string | null
 }
 
 /** Explicit opt-out: this Gate has no revocation list. Use only when that is a deliberate choice. */
@@ -81,7 +86,7 @@ export interface GateAction {
 
 export type GateResult<T> =
   | { status: 'executed'; result: T }
-  | { status: 'refused'; code: VerifyCode | 'GATE_ERROR' | 'NO_ATTACHMENT' }
+  | { status: 'refused'; code: VerifyCode | 'GATE_ERROR' | 'NO_ATTACHMENT' | 'NEVER' }
 
 export class Gate {
   constructor(private readonly o: GateOptions) {
@@ -108,6 +113,13 @@ export class Gate {
       return { status: 'refused', code: 'SCHEMA' }
     }
     if (b.attachment === undefined || b.attachment === null) return { status: 'refused', code: 'NO_ATTACHMENT' }
+    if (this.o.blocked !== undefined) {
+      try {
+        if (this.o.blocked(action) !== null) return { status: 'refused', code: 'NEVER' }
+      } catch {
+        return { status: 'refused', code: 'GATE_ERROR' } // fail closed: the block list could not be read
+      }
+    }
     let canonical: string
     let expectedHash: string
     try {

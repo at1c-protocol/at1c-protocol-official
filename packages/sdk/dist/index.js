@@ -30,8 +30,8 @@
  * mistakes, not a hijacked agent. See docs/STATUS.md.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.dualKeygen = exports.auditRepoReceipts = exports.MAX_REPO_LIST_CHARS = exports.MAX_REPO_FILES = exports.isRepoPayload = exports.showPath = exports.renderRepoFiles = exports.REPO_MERGE_TYPE = exports.receiptPathFor = exports.repoApprovalRequest = exports.mergeWithReceipt = exports.RECEIPTS_DIR = exports.REPO_PAYLOAD_KIND = exports.RepoPayloadError = exports.repoPayloadFor = exports.readRepoChanges = exports.makeRepoPayload = exports.agentIdFor = exports.verifyAgentCertificateV1 = exports.IDENTITY_LOG_CONTEXT = exports.CURRENT_RECEIPT_FORMAT = exports.RECEIPT_CONTEXT_V2 = exports.RECEIPT_CONTEXT_V3 = exports.RECEIPT_CONTEXT = exports.attachmentHashOf = exports.jcs = exports.verifyReceiptV2 = exports.verifyReceiptV3 = exports.getPublicKeyFromFile = exports.loadOrCreateKeyPair = exports.loadKeyPair = exports.saveKeyPair = exports.hexToSecretKey = exports.hexToPublicKey = exports.secretKeyToHex = exports.publicKeyToHex = exports.generateKeyPair = exports.fileRevocationList = exports.NO_REVOCATIONS = exports.approveAndRun = exports.MemoryNonceStore = exports.FileNonceStore = exports.Gate = exports.receiptOnly = exports.newReceiptId = exports.renderRequest = exports.LocalKeyApprover = exports.sanitiseAuthority = exports.terminalPrompt = exports.AT1C = void 0;
-exports.IDENTITY_WITNESS_CONTEXT = exports.DEFAULT_RULES = exports.FileIdentityMemory = exports.MemoryIdentityMemory = exports.identityAuthority = exports.identityPinnedKeys = exports.replayIdentity = exports.signStatement = exports.signEntry = exports.buildNext = exports.buildCreate = exports.identityIdOf = exports.entryDigest = exports.isDualPublicKey = exports.keyIdOf = void 0;
+exports.ModeGate = exports.auditRepoReceipts = exports.MAX_REPO_LIST_CHARS = exports.MAX_REPO_FILES = exports.isRepoPayload = exports.showPath = exports.renderRepoFiles = exports.REPO_MERGE_TYPE = exports.receiptPathFor = exports.repoApprovalRequest = exports.mergeWithReceipt = exports.RECEIPTS_DIR = exports.REPO_PAYLOAD_KIND = exports.RepoPayloadError = exports.repoPayloadFor = exports.readRepoChanges = exports.makeRepoPayload = exports.agentIdFor = exports.verifyAgentCertificateV1 = exports.IDENTITY_LOG_CONTEXT = exports.CURRENT_RECEIPT_FORMAT = exports.RECEIPT_CONTEXT_V2 = exports.RECEIPT_CONTEXT_V3 = exports.RECEIPT_CONTEXT = exports.attachmentHashOf = exports.jcs = exports.verifyReceiptV2 = exports.verifyReceiptV3 = exports.getPublicKeyFromFile = exports.loadOrCreateKeyPair = exports.loadKeyPair = exports.saveKeyPair = exports.hexToSecretKey = exports.hexToPublicKey = exports.secretKeyToHex = exports.publicKeyToHex = exports.generateKeyPair = exports.fileRevocationList = exports.NO_REVOCATIONS = exports.approveAndRun = exports.MemoryNonceStore = exports.FileNonceStore = exports.Gate = exports.receiptOnly = exports.newReceiptId = exports.renderRequest = exports.LocalKeyApprover = exports.sanitiseAuthority = exports.terminalPrompt = exports.AT1C = void 0;
+exports.IDENTITY_WITNESS_CONTEXT = exports.DEFAULT_RULES = exports.FileIdentityMemory = exports.MemoryIdentityMemory = exports.identityAuthority = exports.identityPinnedKeys = exports.replayIdentity = exports.signStatement = exports.signEntry = exports.buildNext = exports.buildCreate = exports.identityIdOf = exports.entryDigest = exports.isDualPublicKey = exports.keyIdOf = exports.dualKeygen = exports.DUAL_ALGS = exports.GATE_POLICY_CONTEXT = exports.MANDATE_CANCEL_CONTEXT = exports.MANDATE_CONTEXT = exports.withPartnerKey = exports.newRecordId = exports.policyLoosens = exports.policyShapeOk = exports.cancelShapeOk = exports.modeRecordShapeOk = exports.checkGatePolicy = exports.checkCancel = exports.checkModeRecord = exports.renderModeRecord = exports.makeGatePolicy = exports.makeCancel = exports.makeModeRecord = exports.ModeStateDir = void 0;
 // ── Core client ───────────────────────────────────────────────────────────────
 var client_1 = require("./src/client");
 Object.defineProperty(exports, "AT1C", { enumerable: true, get: function () { return client_1.AT1C; } });
@@ -99,6 +99,27 @@ Object.defineProperty(exports, "MAX_REPO_FILES", { enumerable: true, get: functi
 Object.defineProperty(exports, "MAX_REPO_LIST_CHARS", { enumerable: true, get: function () { return repoDisplay_1.MAX_REPO_LIST_CHARS; } });
 var repoAudit_1 = require("./src/repoAudit");
 Object.defineProperty(exports, "auditRepoReceipts", { enumerable: true, get: function () { return repoAudit_1.auditRepoReceipts; } });
+// ── Approval modes (spec/approval-modes.md, format 1) ─────────────────────────
+var approvalModes_1 = require("./src/approvalModes");
+Object.defineProperty(exports, "ModeGate", { enumerable: true, get: function () { return approvalModes_1.ModeGate; } });
+Object.defineProperty(exports, "ModeStateDir", { enumerable: true, get: function () { return approvalModes_1.ModeStateDir; } });
+Object.defineProperty(exports, "makeModeRecord", { enumerable: true, get: function () { return approvalModes_1.makeModeRecord; } });
+Object.defineProperty(exports, "makeCancel", { enumerable: true, get: function () { return approvalModes_1.makeCancel; } });
+Object.defineProperty(exports, "makeGatePolicy", { enumerable: true, get: function () { return approvalModes_1.makeGatePolicy; } });
+Object.defineProperty(exports, "renderModeRecord", { enumerable: true, get: function () { return approvalModes_1.renderModeRecord; } });
+Object.defineProperty(exports, "checkModeRecord", { enumerable: true, get: function () { return approvalModes_1.checkModeRecord; } });
+Object.defineProperty(exports, "checkCancel", { enumerable: true, get: function () { return approvalModes_1.checkCancel; } });
+Object.defineProperty(exports, "checkGatePolicy", { enumerable: true, get: function () { return approvalModes_1.checkGatePolicy; } });
+Object.defineProperty(exports, "modeRecordShapeOk", { enumerable: true, get: function () { return approvalModes_1.modeRecordShapeOk; } });
+Object.defineProperty(exports, "cancelShapeOk", { enumerable: true, get: function () { return approvalModes_1.cancelShapeOk; } });
+Object.defineProperty(exports, "policyShapeOk", { enumerable: true, get: function () { return approvalModes_1.policyShapeOk; } });
+Object.defineProperty(exports, "policyLoosens", { enumerable: true, get: function () { return approvalModes_1.policyLoosens; } });
+Object.defineProperty(exports, "newRecordId", { enumerable: true, get: function () { return approvalModes_1.newRecordId; } });
+Object.defineProperty(exports, "withPartnerKey", { enumerable: true, get: function () { return approvalModes_1.withPartnerKey; } });
+Object.defineProperty(exports, "MANDATE_CONTEXT", { enumerable: true, get: function () { return approvalModes_1.MANDATE_CONTEXT; } });
+Object.defineProperty(exports, "MANDATE_CANCEL_CONTEXT", { enumerable: true, get: function () { return approvalModes_1.MANDATE_CANCEL_CONTEXT; } });
+Object.defineProperty(exports, "GATE_POLICY_CONTEXT", { enumerable: true, get: function () { return approvalModes_1.GATE_POLICY_CONTEXT; } });
+Object.defineProperty(exports, "DUAL_ALGS", { enumerable: true, get: function () { return approvalModes_1.DUAL_ALGS; } });
 // ── Identity log (spec/identity-log.md, format 1, batch 1) ────────────────────
 var identityLog_1 = require("./src/identityLog");
 Object.defineProperty(exports, "dualKeygen", { enumerable: true, get: function () { return identityLog_1.dualKeygen; } });

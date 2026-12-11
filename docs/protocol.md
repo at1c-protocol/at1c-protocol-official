@@ -229,17 +229,16 @@ AT1C never holds private keys. The registry is non-custodial by design.
 
 ---
 
-## Chapter 9 — Tiered Autonomy (Planned)
+## Chapter 9 — Approval Modes
 
-Not every agent action carries the same risk. AT1C's planned permission model reflects this:
+Not every agent action carries the same risk, and asking about everything tires people out. Approval modes let a human set limits once and be asked only when something falls outside them. The canonical text is `spec/approval-modes.md` (SDK 4.2.0); this chapter replaces the earlier "Tiered Autonomy" plan (low, medium, high trust): an agent's autonomy is simply which modes it is given.
 
-- **Low trust** — explicit human approval required for every action; appropriate for high-value or sensitive actions
-- **Medium trust** — agent operates within pre-approved boundaries; alerts trigger on boundary approach
-- **High trust** — agent operates within a fully scoped envelope; human oversight via audit log and alarm
+- **Ask every time** — a receipt for each action (`spec/receipt.md`). The default for anything new.
+- **Standing** — one agent, one action, named resources, caps per action, per period and by count, and an end date. Money or personal data: at most 90 days.
+- **Everyday** — chores the gate's own signed list calls everyday. Never money or personal data.
+- **Never** — refused without asking, even with a one-off approval, until the human cancels the block.
 
-This maps directly onto the EU AI Act's risk classification framework.
-
-*Tiered autonomy is planned (Chapter 12, "Autonomy levels"). Current protocol supports scoped permissions per agent.*
+Each standing, everyday or never choice is a record double-signed with ML-DSA-65 and SLH-DSA. The gate checks every action against it and keeps the count itself. When a record ends or is cancelled, the action goes back to *ask every time*. How risky an action is (its risk category) is decided only by the gate's own signed policy (Rule 4): tightening it takes effect at once, loosening it waits.
 
 ---
 
@@ -289,11 +288,12 @@ Full documentation: **github.com/at1c-protocol/at1c-protocol-official**
 | ✅ Done | Audit command: re-checks every old receipt kept in a repository | SDK 4.0.0 |
 | ✅ Done | Identity log (part 1): your identity is a log you hold, double-signed with two kinds of post-quantum maths (ML-DSA-65 and SLH-DSA). Add or remove devices, move to a new phone with your paper spare, say no to any risky change within its waiting time, and let trusted people veto a takeover. Witnesses you choose stop anyone showing two versions of it. No registry, coins or wallet | SDK 4.1.0 |
 | ✅ Done | Public key published for outside checkers (`did.json`) | at1c.com |
+| ✅ Done | Approval modes: set limits once instead of approving every action. *Standing* approvals (one agent, one action, named payees, caps per action, per week and by count, an end date), *everyday* chores and *never* blocks, each a record double-signed with two kinds of post-quantum maths. The gate checks every action and keeps the count itself; anything outside the limits goes back to asking you. The gate's list of everyday actions is signed too, and widening it waits 24 hours | SDK 4.2.0 |
 | Next | End-user onboarding: the browser makes the user's ML-DSA-65 key on their own device, and a passkey (WebAuthn/FIDO2 with the PRF extension) unlocks it. The passkey never signs receipts. Where PRF isn't available, a fallback lock is used and recorded. | — |
 | Next | An enforcing repository gate on a real host, where the agent cannot get round it | — |
 | Later | Physical approval act for the highest-risk actions, so a pressed button proves a person (threat T21) | — |
-| Later | Autonomy levels with alarm thresholds for agent fleets | — |
-| Later | Budget receipts: limits on what many approvals add up to | — |
+| Later | Alarm thresholds for agent fleets, built on approval modes | — |
+| Later | Limits shared across several gates (today each gate keeps its own count) | — |
 | Later | Optional time anchors (OpenTimestamps first; chains such as CKB or Algorand as candidates) | — |
 | Next | Identity log (part 2): recovery by trusted people when the phone and the spare are both lost, inheritance (heir) with a dead man's switch, and a duress code | — |
 | Later | Principal lifecycle: inheritance, next of kin, dead man's switch, dissolution triggers, zombie corp protection | — |

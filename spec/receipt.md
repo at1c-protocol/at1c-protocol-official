@@ -153,7 +153,7 @@ Fail closed: if the nonce store or revocation list is unreachable, reject.
 
 ## 7. Known gaps (stated, not hidden)
 
-- **Cumulative limits / mosaic attack.** A receipt authorises one action. Spend caps or "N actions per day" need verifier-side state in the scope, and aggregation across sessions is not solved.
+- **Cumulative limits / mosaic attack.** A receipt authorises one action. Caps over many actions live in standing approvals (`approval-modes.md`), counted by the gate; a count shared across several gates, and aggregation across different actions, are not solved.
 - **Nonce store is a hard dependency.** It must be atomic and durable. Gates that share one audience name need a shared store.
 - **Post-execution attestation** (proof the action ran as approved) is not in format 3.
 - **Time proof** for higher-risk actions is not in format 3.

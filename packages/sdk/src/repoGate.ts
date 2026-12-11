@@ -24,6 +24,7 @@ export type RepoGateCode =
   | RepoErrorCode
   | 'GATE_ERROR'
   | 'NO_ATTACHMENT'
+  | 'NEVER'
   | 'NOT_BARE'
   | 'BAD_BRANCH'
   | 'NOT_FAST_FORWARD'

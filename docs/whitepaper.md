@@ -118,17 +118,16 @@ Any individual using an AI assistant to act on their behalf benefits from AT1C. 
 
 ### Entity-Owned Agent Fleets
 
-Organisations deploying multiple AI agents face the challenge of maintaining oversight without creating an approval bottleneck. AT1C addresses this through granular permission scopes and autonomy levels.
+Organisations deploying multiple AI agents face the challenge of maintaining oversight without creating an approval bottleneck. AT1C addresses this through granular permission scopes and approval modes.
 
-### Autonomy Levels: Low, Medium, High Trust
+### Approval Modes: Fewer Prompts, Same Control
 
-- **Low trust** explicit human approval for every action; appropriate for high-value or sensitive actions
-- **Medium trust** autonomous within pre-approved boundaries; alerts on boundary approach
-- **High trust** operates within a scoped permission envelope; oversight via audit log and alarm
+- **Ask every time:** a signed receipt for each action; the default for anything new
+- **Standing:** limits set once (one agent, one action, named resources, caps per action, per period and by count, an end date); money or personal data at most 90 days
+- **Everyday:** chores the gate's own signed list calls everyday; never money or personal data
+- **Never:** refused without asking, even with a one-off approval
 
-This aligns with the risk-based approach of the EU AI Act.
-
-*Note: Autonomy levels are planned (see Roadmap).*
+Every mode record is double-signed with two kinds of post-quantum maths; the gate checks each action and keeps the count itself; when a record ends, the action goes back to asking. Specification: `spec/approval-modes.md` (SDK 4.2.0).
 
 ---
 
@@ -148,10 +147,10 @@ AT1C is one layer in a defence-in-depth stack. The receipt proves a specific key
 **Known limitations:**
 - ML-DSA-65 signature sizes are larger than classical alternatives (~3.3 KB vs 64 bytes for Ed25519) — an accepted bandwidth and storage trade-off for post-quantum security
 - Receipt storage is currently local — hosted long-term storage is a planned paid tier
-- Autonomy levels are planned — current protocol supports scoped permissions per agent
+- Approval modes keep their counts per gate: several gates sharing one name do not yet share a tally
 - A valid receipt proves a specific action scope was approved at a specific time — it does not prove the agent acted within that scope, what the agent observed before acting, or what it actually executed post-approval. Post-execution outcome verification is a planned future layer
 - AT1C assumes the key holder is the consenting principal. This assumption does not hold under coercion, cognitive incapacity, or caregiving delegation — circumstances adjudicated by courts, not protocols. This limitation is shared by all cryptographic consent systems
-- Per-action approval does not bound aggregate behaviour. Ten individually approved actions can combine to exceed what a reasonable principal would have consented to in aggregate. Limits on cumulative behaviour (budget receipts) are not implemented yet and are on the Roadmap
+- Per-action approval does not bound aggregate behaviour. Ten individually approved actions can combine to exceed what a reasonable principal would have consented to in aggregate. Approval modes (SDK 4.2) cap what a standing approval adds up to at one gate; limits shared across several gates and sessions are not implemented yet
 - A receipt proves authorisation over a bounded action. It does not prove the human understood the model's reasoning, and it does not claim to. Approval is contextual and scope-bound, which is AT1C's answer to the "oversight paradox" critique (World Economic Forum, July 2026) that human oversight weakens as AI capability grows
 - Replay protection uses a durable nonce store on a single host. Several gateways need a shared store, which is not yet specified
 - The agent does not yet prove its own identity at the Gate, so a stolen valid receipt can be presented by any caller whose payload matches. Agent certificates exist, and binding them into the Gate is still to come
@@ -185,7 +184,7 @@ AT1C operates in an emerging landscape of agent governance, receipt, and identit
 Sello (arXiv 2606.04193) produces encrypted, receiver-attested receipts proving what a service observed during and after an interaction. The Sello author has confirmed on record: "Sello v0.1 deliberately treats authorization-token and human-consent semantics as out of scope — a Sello receipt does not presently prove human approval." AT1C and Sello are complementary at the artifact-reference layer: a Sello action record can reference an AT1C approval receipt, combining service-side observation evidence with human-side consent proof.
 
 ### Stategram — Pre-Execution Enforcement with Running Totals
-Stategram is a maker-checker enforcement layer for AI agents with per-action approval gates and cumulative daily caps. It is the closest system to AT1C in the approval-receipt space. Key differences: Stategram is a custodial SaaS product — they sign receipts and hold the ledger. AT1C is a non-custodial open protocol — the principal holds the signing key. Stategram targets B2B enterprise fleet management; AT1C targets individual human principals and open ecosystem adoption. Stategram's cumulative cap mechanism (catching the drip attack) is noted as a gap in AT1C today; budget receipts, on the Roadmap, are the planned answer.
+Stategram is a maker-checker enforcement layer for AI agents with per-action approval gates and cumulative daily caps. It is the closest system to AT1C in the approval-receipt space. Key differences: Stategram is a custodial SaaS product — they sign receipts and hold the ledger. AT1C is a non-custodial open protocol — the principal holds the signing key. Stategram targets B2B enterprise fleet management; AT1C targets individual human principals and open ecosystem adoption. Stategram's cumulative cap mechanism catches the drip attack; AT1C's answer is standing approvals with caps that the gate counts itself (approval modes, SDK 4.2).
 
 ### Microsoft Agent Control Specification (ACS) — Runtime Policy Enforcement
 ACS is an MIT-licensed open specification defining eight lifecycle interception points for AI agent governance, including `pre_tool_call`. ACS enforces organisational policy — what an enterprise permits its agents to do. AT1C provides personal consent infrastructure — what a human principal has authorised. These are different layers of the same stack. AT1C's verify endpoint is designed to function as an ACS evidence provider, contributing receipt verification to ACS's `pre_tool_call` policy evaluation. Integration path: planned, not yet scheduled.
@@ -227,8 +226,8 @@ Published work that bears on AT1C. Figures are the authors' own, several authors
 
 ### Open problems the literature names
 
-- **Cross-session aggregation (the "mosaic" gap).** CSTM-Bench (arXiv 2604.21131) finds that session-bound guardrails cannot see an aggregate threat. The SIF attack (AAAI 2026) reports a 71% success rate across 14 enterprise scenarios by splitting a violating task into harmless-looking parts. arXiv 2605.05440 calls aggregation inference unsolved in the general case. This is the gap behind AT1C's budget receipts, and we treat it as a roadmap item.
-- **Hard budget caps (Willison, 3 Oct 2026).** Argues caps should be the default, with opting out an explicit, accountable choice. AWS and Google Cloud have both shipped spend limits. A per-action receipt does not bound the total, which is why AT1C lists budget receipts as a candidate.
+- **Cross-session aggregation (the "mosaic" gap).** CSTM-Bench (arXiv 2604.21131) finds that session-bound guardrails cannot see an aggregate threat. The SIF attack (AAAI 2026) reports a 71% success rate across 14 enterprise scenarios by splitting a violating task into harmless-looking parts. arXiv 2605.05440 calls aggregation inference unsolved in the general case. AT1C's approval modes cap totals at one gate; aggregation across gates and sessions remains open.
+- **Hard budget caps (Willison, 3 Oct 2026).** Argues caps should be the default, with opting out an explicit, accountable choice. AWS and Google Cloud have both shipped spend limits. A per-action receipt does not bound the total, which is why AT1C's standing approvals carry caps.
 - **The oversight paradox (WEF, July 2026).** Addressed under Known Limitations above: a receipt proves bounded authorisation, not comprehension.
 
 ### Regulatory and commercial signals
@@ -283,7 +282,7 @@ AT1C is a living specification. Current work, in draft unless stated:
 - **Denial receipts:** a refused request produces a signed record, treated the same as an approval.
 - **Revocation receipts:** a draft for withdrawing a scope, agent, key or receipt, with rules for ordering and finality.
 - **Action fingerprints:** a draft for binding a receipt to the exact action by hash, so the record holds a fingerprint and not the payload.
-- **Budget receipts:** planned, to bound cumulative behaviour, answering the aggregate-limits gap above.
+- **Approval modes (SDK 4.2):** standing approvals with caps bound cumulative behaviour at a gate, answering the aggregate-limits gap above.
 - **Anchoring:** planned optional timestamp anchoring through chain-agnostic adapters (not yet shipped).
 - **Independent verification:** the goal that a receipt bundle can be verified without any AT1C-operated service.
 
@@ -301,11 +300,12 @@ AT1C is a living specification. Current work, in draft unless stated:
 | ✅ Done | Audit command: re-checks every old receipt kept in a repository | SDK 4.0.0 |
 | ✅ Done | Identity log (part 1): your identity is a log you hold, double-signed with two kinds of post-quantum maths (ML-DSA-65 and SLH-DSA). Add or remove devices, move to a new phone with your paper spare, say no to any risky change within its waiting time, and let trusted people veto a takeover. Witnesses you choose stop anyone showing two versions of it. No registry, coins or wallet | SDK 4.1.0 |
 | ✅ Done | Public key published for outside checkers (`did.json`) | at1c.com |
+| ✅ Done | Approval modes: set limits once instead of approving every action. *Standing* approvals (one agent, one action, named payees, caps per action, per week and by count, an end date), *everyday* chores and *never* blocks, each a record double-signed with two kinds of post-quantum maths. The gate checks every action and keeps the count itself; anything outside the limits goes back to asking you. The gate's list of everyday actions is signed too, and widening it waits 24 hours | SDK 4.2.0 |
 | Next | End-user onboarding: the browser makes the user's ML-DSA-65 key on their own device, and a passkey (WebAuthn/FIDO2 with the PRF extension) unlocks it. The passkey never signs receipts. Where PRF isn't available, a fallback lock is used and recorded. | — |
 | Next | An enforcing repository gate on a real host, where the agent cannot get round it | — |
 | Later | Physical approval act for the highest-risk actions, so a pressed button proves a person (threat T21) | — |
-| Later | Autonomy levels with alarm thresholds for agent fleets | — |
-| Later | Budget receipts: limits on what many approvals add up to | — |
+| Later | Alarm thresholds for agent fleets, built on approval modes | — |
+| Later | Limits shared across several gates (today each gate keeps its own count) | — |
 | Later | Optional time anchors (OpenTimestamps first; chains such as CKB or Algorand as candidates) | — |
 | Next | Identity log (part 2): recovery by trusted people when the phone and the spare are both lost, inheritance (heir) with a dead man's switch, and a duress code | — |
 | Later | Principal lifecycle: inheritance, next of kin, dead man's switch, dissolution triggers, zombie corp protection | — |
@@ -361,6 +361,7 @@ AT1C was shaped by the Human Root of Trust paper (v1.0, February 2026) by Eduard
 
 ## Change log
 
+- **11 Dec 2026:** Approval modes (SDK 4.2.0) replace the planned autonomy levels and budget receipts: standing, everyday and never records, double-signed, with caps the gate counts itself. Roadmap updated.
 - **1 Dec 2026:** Roadmap rewritten as stages (Done, Next, Later) with the SDK release each finished item shipped in; the same table as `docs/protocol.md`. Old version labels (v1.5, v2.0, spec v0.2) removed; post-quantum receipts, repository receipts and the audit command listed as done.
 - **20 Oct 2026 (revision 1.7):** added Evidence and Related Work; Art. 50 transition wording and "as of" dates; anchoring marked planned, not shipped; oversight, replay and agent-identity limitations stated; budget receipts timeline aligned to the then spec draft; Acknowledgements credit the Human Root of Trust paper.
 - Earlier versions: see the repository history.

@@ -25,6 +25,8 @@ Alternatives weighed: `did:web` lookup (adds a web dependency and a way to swap 
 
 `authority` is exactly the string in `approval.authority`. Each key has its own authority string (the `#user-1`, `#user-2` part), so two keys never share a name.
 
+Optional `slh_dsa_sha2_192s` (48 bytes, base64url): an SLH-DSA-SHA2-192s partner key. With it, the record is a **dual key** that can also sign approval-mode records and gate policies (`approval-modes.md` §6); both halves must verify. Receipts are checked with the ML-DSA-65 key only, as before.
+
 ## 3. Key validity rule
 
 A key is usable **only if all are true**, judged by the **verifier's own clock** (`now`), never by the receipt's `issued_at`:

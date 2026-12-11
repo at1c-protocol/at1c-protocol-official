@@ -310,6 +310,32 @@ AT1C is built as a ladder. You get real protection today, and the same interface
 
 The Gate does not change at any level. See `docs/STATUS.md`.
 
+## Approval modes (new in 4.2)
+
+Set limits once instead of approving every action. Spec: `spec/approval-modes.md`.
+
+- **Ask every time** (a receipt per action) stays the default. **Standing:** one agent, one action, named resources, caps per action, per period and by count, an end date. **Everyday:** chores the gate's signed policy lists as everyday (never money or personal data). **Never:** refused without asking, even with a one-off approval.
+- **Every record is signed twice** (ML-DSA-65 + SLH-DSA-SHA2-192s) by a dual key: your ML-DSA-65 key plus an SLH-DSA partner key (`tools/new-partner-key.mjs`), pinned together (`withPartnerKey`).
+- **The gate keeps the count**, in its own state folder, under a lock. Anything outside the limits returns `ASK` with a reason (`OVER_PERIOD_CAP`, `NEW_RESOURCE`…), so the next prompt can say why.
+- **Endings never widen:** an ended or cancelled record sends the action back to asking. Cancels cannot be undone.
+- **The gate's policy is signed:** tightening is immediate, loosening waits (`loosen_wait_s`, default 24 hours); a type once marked money or personal data can never become everyday at that gate.
+
+```ts
+import { ModeGate, Gate, makeModeRecord } from '@at1c/sdk'
+
+const modes = new ModeGate({ audience: 'gate.example.com', pinned, stateDir: '/var/lib/at1c-gate', records: () => loadRecords() })
+modes.offerPolicy(signedPolicy) // once at set-up, then whenever the policy changes
+
+const out = await modes.run({ agent_id: 'agent:bills', type: 'pay_invoice', resource: 'payee:acme-energy' },
+  { amount_pence: 1500 }, (p) => pay(p))
+// out.decision: RUN_STANDING | RUN_EVERYDAY | NEVER | ASK (with reason) | GATE_ERROR
+
+// A "never" also blocks the receipt path, before the receipt is spent:
+const gate = new Gate({ ...gateOptions, blocked: modes.isBlocked.bind(modes) })
+```
+
+Limit: the count is kept per gate; several gates sharing one name do not share it yet.
+
 ## Identity log (new in 4.1)
 
 Your identity as a log you hold: no registry, no coins, no wallet. Spec: `spec/identity-log.md`.

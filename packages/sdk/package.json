@@ -1,6 +1,6 @@
 {
   "name": "@at1c/sdk",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "AI asks first: signed human approval for AI agent actions",
   "keywords": [
     "ai-agents",

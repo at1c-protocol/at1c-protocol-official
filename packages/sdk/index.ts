@@ -95,6 +95,46 @@ export type { RepoGateOptions, MergeRequest, RepoGateResult, RepoGateCode } from
 export { auditRepoReceipts } from './src/repoAudit'
 export type { AuditOptions, AuditReport, AuditEntry, AuditCode } from './src/repoAudit'
 
+// ── Approval modes (spec/approval-modes.md, format 1) ─────────────────────────
+export {
+  ModeGate,
+  ModeStateDir,
+  makeModeRecord,
+  makeCancel,
+  makeGatePolicy,
+  renderModeRecord,
+  checkModeRecord,
+  checkCancel,
+  checkGatePolicy,
+  modeRecordShapeOk,
+  cancelShapeOk,
+  policyShapeOk,
+  policyLoosens,
+  newRecordId,
+  withPartnerKey,
+  MANDATE_CONTEXT,
+  MANDATE_CANCEL_CONTEXT,
+  GATE_POLICY_CONTEXT,
+  DUAL_ALGS,
+} from './src/approvalModes'
+export type {
+  Mode,
+  RiskCategory,
+  Period,
+  DualKeyRecord,
+  DualSigner,
+  RecordSignature,
+  Limits,
+  ModeRecord,
+  CancelRecord,
+  GatePolicy,
+  RecordCode,
+  AskReason,
+  ModeDecision,
+  ModeAction,
+  ModeGateOptions,
+} from './src/approvalModes'
+
 // ── Identity log (spec/identity-log.md, format 1, batch 1) ────────────────────
 export {
   dualKeygen,

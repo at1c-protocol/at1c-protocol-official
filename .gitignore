@@ -33,6 +33,7 @@ receipts.json
 *.key
 *.pem
 *.mldsa65.json
+*.slhdsa192s.json
 *.json.gpg
 
 .claude/settings.local.json

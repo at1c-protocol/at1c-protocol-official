@@ -127,6 +127,15 @@ class Gate {
         }
         if (b.attachment === undefined || b.attachment === null)
             return { status: 'refused', code: 'NO_ATTACHMENT' };
+        if (this.o.blocked !== undefined) {
+            try {
+                if (this.o.blocked(action) !== null)
+                    return { status: 'refused', code: 'NEVER' };
+            }
+            catch {
+                return { status: 'refused', code: 'GATE_ERROR' }; // fail closed: the block list could not be read
+            }
+        }
         let canonical;
         let expectedHash;
         try {

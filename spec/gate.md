@@ -87,6 +87,8 @@ Run these **as the agent's OS user**:
 ## 9. What this does not solve
 
 - A hijacked agent can still *ask*, and a rushed human can still approve (threat T8). Enforcement confines the damage to what was approved; it does not judge the approval.
-- Cumulative harm from many small approved actions (threat T16).
+- Cumulative harm from many small approved actions (threat T16) beyond what one gate's approval-mode caps cover (`approval-modes.md`).
+
+**Approval modes.** A gate MAY also run actions under signed approval-mode records (`approval-modes.md`). If it does, a valid *never* record MUST refuse a matching action even when a valid receipt is presented, checked before the receipt so the receipt is not spent (SDK: the Gate's `blocked` option).
 - Compromise of the gate host itself.
 - No reference enforcing gate exists in this repo yet.
