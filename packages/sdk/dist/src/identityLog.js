@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.identityAuthority = exports.FileIdentityMemory = exports.MemoryIdentityMemory = exports.DEFAULT_RULES = exports.IDENTITY_LOG_CONTEXT = exports.IDENTITY_WITNESS_CONTEXT = void 0;
+exports.identityAuthority = exports.MAX_HEIR_DEPTH = exports.FileIdentityMemory = exports.MemoryIdentityMemory = exports.DEFAULT_GUARDIAN_WAIT_S = exports.MIN_GUARDIAN_QUIET_S = exports.DEFAULT_GUARDIAN_QUIET_S = exports.DEFAULT_SUCCEED_WAIT_S = exports.MIN_CLAIM_WINDOW_S = exports.DEFAULT_CLAIM_WINDOW_S = exports.MIN_HEIR_QUIET_S = exports.DEFAULT_HEIR_QUIET_S = exports.DEFAULT_RULES = exports.IDENTITY_LOG_CONTEXT = exports.IDENTITY_WITNESS_CONTEXT = void 0;
 exports.keyIdOf = keyIdOf;
 exports.isDualPublicKey = isDualPublicKey;
 exports.dualKeygen = dualKeygen;
@@ -45,10 +45,14 @@ exports.signEntry = signEntry;
 exports.signStatement = signStatement;
 exports.replayIdentity = replayIdentity;
 exports.identityPinnedKeys = identityPinnedKeys;
+exports.identityRoles = identityRoles;
+exports.identityDualKeys = identityDualKeys;
+exports.identityGuardians = identityGuardians;
 // AT1C identity log, format 1 (spec/identity-log.md). Batch 1: create, add-device, remove-device, rotate (paper
 // spare), veto, close, set-rules; witnesses (first seen wins), waiting periods with veto, freeze on conflict,
-// checker memory, and the link from approval receipts to the log. Batch 2 types (recover, set-heir, succeed) are
-// part of the format but refused by this version.
+// checker memory, and the link from approval receipts to the log. Batch 2: check-in, set-heirs, set-guardian,
+// guardian-start, succeed (inheritance with a dead man's switch: silence, then the heir and trusted people, then a
+// wait anyone may veto), recover (trusted people; also settles a freeze). The duress code is not in this version.
 //
 // Every key is a dual key (ML-DSA-65 + SLH-DSA-SHA2-192s) and every signature is a dual signature: both halves must
 // verify (AND, never OR). Log entries are signed under 'AT1C/identity-log/v1', witness statements under
@@ -60,6 +64,7 @@ const ml_dsa_js_1 = require("@noble/post-quantum/ml-dsa.js");
 const slh_dsa_js_1 = require("@noble/post-quantum/slh-dsa.js");
 const verify_1 = require("./verify");
 Object.defineProperty(exports, "IDENTITY_LOG_CONTEXT", { enumerable: true, get: function () { return verify_1.IDENTITY_LOG_CONTEXT; } });
+const approvalModes_1 = require("./approvalModes");
 exports.IDENTITY_WITNESS_CONTEXT = 'AT1C/identity-witness/v1';
 /** Safe defaults (owner, 8 Dec 2026): 24 h, 24 h, 72 h, 72 h, 72 h, 7 days; head statements fresh within 1 hour. */
 exports.DEFAULT_RULES = {
@@ -71,6 +76,15 @@ exports.DEFAULT_RULES = {
     recover_wait_s: 604800,
     head_fresh_s: 3600,
 };
+/** Safe defaults for the heir and guardian routes (owner, 12 Dec 2026). */
+exports.DEFAULT_HEIR_QUIET_S = 15552000; // 180 days
+exports.MIN_HEIR_QUIET_S = 7776000; // 90 days
+exports.DEFAULT_CLAIM_WINDOW_S = 7776000; // 90 days
+exports.MIN_CLAIM_WINDOW_S = 2592000; // 30 days
+exports.DEFAULT_SUCCEED_WAIT_S = 2592000; // 30 days
+exports.DEFAULT_GUARDIAN_QUIET_S = 1209600; // 14 days
+exports.MIN_GUARDIAN_QUIET_S = 604800; // 7 days
+exports.DEFAULT_GUARDIAN_WAIT_S = 604800; // 7 days
 // ── Small helpers ───────────────────────────────────────────────────────────────────────────────────────────────
 const RE_KEYID = /^k:[0-9a-f]{64}$/;
 const RE_DIGEST = /^sha256:[0-9a-f]{64}$/;
@@ -249,6 +263,45 @@ function trustedOk(t) {
         return false;
     return new Set(t.members).size === t.members.length && isInt(t.threshold, 1, t.members.length);
 }
+function heirsOk(b) {
+    if (!isObj(b) || !exactKeys(b, ['heirs', 'quiet_s', 'claim_window_s', 'wait_s'], ['paper', 'professional']))
+        return false;
+    if (!Array.isArray(b.heirs) || b.heirs.length > MAX_HEIRS)
+        return false;
+    const seen = new Set();
+    for (const h of b.heirs) {
+        if (!isObj(h) || !exactKeys(h, ['who', 'line']) || typeof h.line !== 'boolean' || typeof h.who !== 'string')
+            return false;
+        if (!RE_KEYID.test(h.who) && !RE_ID.test(h.who))
+            return false;
+        if (h.line && !RE_ID.test(h.who))
+            return false; // only an identity can show its own handover
+        if (seen.has(h.who))
+            return false;
+        seen.add(h.who);
+    }
+    if (!isInt(b.quiet_s, exports.MIN_HEIR_QUIET_S, MAX_WAIT_S) || !isInt(b.claim_window_s, exports.MIN_CLAIM_WINDOW_S, MAX_WAIT_S))
+        return false;
+    if (!isInt(b.wait_s, 86400, MAX_WAIT_S))
+        return false;
+    if (b.paper !== undefined && (typeof b.paper !== 'string' || !RE_DIGEST.test(b.paper)))
+        return false;
+    if (b.professional !== undefined && (!isObj(b.professional) || !exactKeys(b.professional, ['key', 'required']) ||
+        typeof b.professional.key !== 'string' || !RE_KEYID.test(b.professional.key) || typeof b.professional.required !== 'boolean'))
+        return false;
+    return true;
+}
+function guardianSettingOk(b) {
+    if (!isObj(b) || !exactKeys(b, ['guardians', 'quiet_s', 'wait_s', 'scope']))
+        return false;
+    if (!Array.isArray(b.guardians) || b.guardians.length > MAX_GUARDIANS || new Set(b.guardians).size !== b.guardians.length)
+        return false;
+    if (!b.guardians.every((k) => typeof k === 'string' && RE_KEYID.test(k)))
+        return false;
+    if (!isInt(b.quiet_s, exports.MIN_GUARDIAN_QUIET_S, MAX_WAIT_S) || !isInt(b.wait_s, 86400, MAX_WAIT_S))
+        return false;
+    return Array.isArray(b.scope) && b.scope.length <= MAX_SCOPE && b.scope.every(approvalModes_1.scopeItemOk);
+}
 function entryShapeOk(e) {
     if (!isObj(e))
         return false;
@@ -276,9 +329,34 @@ function statementShapeOk(s) {
         (s.kind === 'first-seen' || s.kind === 'head') && isInt(s.seq, 1, MAX_ENTRIES) &&
         typeof s.digest === 'string' && RE_DIGEST.test(s.digest) && isTime(s.at) && isDualSignature(s.signature);
 }
-const ERRORS = ['SCHEMA', 'BAD_SIGNATURE', 'WRONG_SIGNER', 'BROKEN_CHAIN', 'FROZEN', 'ROLLBACK', 'WRONG_ID'];
+/** Generations of heir logs a checker follows before refusing (also stops logs that name each other in a loop). */
+exports.MAX_HEIR_DEPTH = 8;
+const ERRORS = ['SCHEMA', 'BAD_SIGNATURE', 'WRONG_SIGNER', 'BROKEN_CHAIN', 'FROZEN', 'ROLLBACK', 'WRONG_ID',
+    'NOT_SILENT', 'NOT_LISTED', 'HEIR_LOG_REFUSED'];
+const MAX_HEIRS = 8;
+const MAX_GUARDIANS = 4;
+const MAX_SCOPE = 32;
+/** Entry types signed by several keys: the main signer, then co-signers (spec B1). */
+const MULTI_SIGNED = ['guardian-start', 'succeed', 'recover'];
+/** Entry types a trusted person may veto. */
+const TRUSTED_VETO = ['rotate', 'close', 'set-rules', 'set-heirs', 'set-guardian', 'guardian-start', 'succeed'];
 function cloneState(s) {
     return JSON.parse(JSON.stringify(s));
+}
+/** Is `keyId` a current device of the identity whose log is given (spec B3)? Returns its role, or a refusal. */
+function heirDeviceAt(o, who, keyId, at) {
+    const log = o.heirLogs && Object.prototype.hasOwnProperty.call(o.heirLogs, who) ? o.heirLogs[who] : undefined;
+    const depth = o.heirDepth ?? 0;
+    if (!log || depth >= exports.MAX_HEIR_DEPTH)
+        return { ok: false };
+    // The heir's own log may have passed to *their* heir by identity, so the same heir logs travel down with it.
+    const r = replayIdentity({ entries: log.entries, statements: log.statements, now: o.now, expectedId: who, heirLogs: o.heirLogs, heirDepth: depth + 1 });
+    if (!r.usable || !r.state || r.code === 'CLOSED')
+        return { ok: false };
+    const d = r.state.devices[keyId];
+    if (!d || ms(d.since) > at || (d.until !== undefined && ms(d.until) <= at))
+        return { ok: false };
+    return { ok: true, role: d.role === 'heir' ? 'heir' : 'owner', key: d.key };
 }
 function restore(target, from) {
     for (const k of Object.keys(target))
@@ -337,6 +415,9 @@ function replayIdentity(o) {
         witnesses: cb.witnesses,
         rules: cb.rules,
         ...(cb.trusted ? { trusted: cb.trusted } : {}),
+        lastActiveAt: c.made_at,
+        guardians: [],
+        settled: [],
     };
     for (let i = 0; i < createIds.length; i++)
         state.devices[createIds[i]] = { key: cb.devices[i], since: c.made_at };
@@ -348,7 +429,7 @@ function replayIdentity(o) {
         const times = [];
         for (const w of witnesses.members) {
             const wid = keyIdOf(w);
-            if (wid === excluded)
+            if (excluded.includes(wid))
                 continue;
             const mine = stmts.filter((s) => s.kind === 'first-seen' && s.seq === seq && s.signature.key === wid);
             const valid = mine.filter((s) => dualVerify(s.signature, unsignedBytes(s, 'signature'), w, WITNESS_CTX));
@@ -368,7 +449,7 @@ function replayIdentity(o) {
         let n = 0;
         for (const w of witnesses.members) {
             const wid = keyIdOf(w);
-            if (wid === excluded)
+            if (excluded.includes(wid))
                 continue;
             const ok = stmts.some((s) => s.kind === 'head' && s.seq === seq && s.digest === digest && s.signature.key === wid &&
                 ms(s.at) >= notBefore && ms(s.at) <= now + CLOCK_SKEW_MS && now - ms(s.at) <= state.rules.head_fresh_s * 1000 &&
@@ -379,6 +460,14 @@ function replayIdentity(o) {
         return n >= witnesses.threshold;
     };
     const digests = [entryDigest(c)];
+    // The silence clock starts when the identity was made: witness time if witnessed, else its own time.
+    const createSeen = seenTime(1, digests[0], state.witnesses, []);
+    if (createSeen !== undefined)
+        state.lastActiveAt = iso(createSeen);
+    /** Ends an active guardianship at `at` (the owner is back, an heir took over, recovery, or close). */
+    const endGuardianship = (at) => { for (const g of state.guardians)
+        if (g.until === undefined)
+            g.until = iso(at); };
     const before = [cloneState(state)]; // state just before entry seq (index seq-1)
     let pending;
     let accepted = 1;
@@ -398,9 +487,8 @@ function replayIdentity(o) {
             return fail('CLOSED', 'the identity was closed');
         if (e.type === 'create')
             return fail('SCHEMA', 'create can only be entry 1');
-        if (e.type === 'recover' || e.type === 'set-heir' || e.type === 'succeed')
-            return fail('SCHEMA', `${e.type} is not supported by this version (batch 2)`);
-        if (e.signatures.length !== 1)
+        const multi = MULTI_SIGNED.includes(e.type);
+        if (!multi && e.signatures.length !== 1)
             return fail('WRONG_SIGNER', 'exactly one signature expected');
         const digest = entryDigest(e);
         const msg = unsignedBytes(e, 'signatures');
@@ -411,22 +499,67 @@ function replayIdentity(o) {
         let signerPub;
         let wait = 0;
         let apply = () => { };
+        let quietS; // silence this entry needs before it (guardian-start, succeed)
+        let cosigners = []; // signers after the first, in order (spec B1)
+        let claimHeir; // succeed by an identity: checked once its seen time is known (spec B3)
+        let active = false; // signed by a current device or the spare: resets the silence clock
+        /** Trusted people co-signing: their keys, in order, each in the current trusted list, at least the threshold. */
+        const trustedCosigners = (list) => {
+            if (!state.trusted)
+                return 'there are no trusted people';
+            if (!Array.isArray(list) || list.length < 1 || list.length > MAX_LIST || !list.every(isDualPublicKey))
+                return 'trusted_keys';
+            const ids = list.map(keyIdOf);
+            if (new Set(ids).size !== ids.length || !ids.every((k) => state.trusted.members.includes(k)))
+                return 'every trusted key must be in the trusted list, once';
+            if (ids.length < state.trusted.threshold)
+                return 'not enough trusted people';
+            return ids.map((k, j) => ({ id: k, pub: list[j] }));
+        };
+        /** New keys for a takeover: fresh, unique, and not the new spare. */
+        const freshKeys = (list, spare) => {
+            if (!Array.isArray(list) || list.length < 1 || list.length > MAX_LIST || !list.every(isDualPublicKey))
+                return undefined;
+            if (typeof spare !== 'string' || !RE_KEYID.test(spare))
+                return undefined;
+            const ids = list.map(keyIdOf);
+            if (new Set(ids).size !== ids.length || ids.some((k) => everUsed.has(k)) || ids.includes(spare) || everUsed.has(spare))
+                return undefined;
+            return ids;
+        };
         if (e.type === 'veto') {
             if (!exactKeys(b, ['vetoes'], ['by']) || typeof b.vetoes !== 'string' || !RE_DIGEST.test(b.vetoes))
                 return fail('SCHEMA', 'veto body');
             if (!pending || b.vetoes !== pending.digest)
                 return fail('BROKEN_CHAIN', 'a veto must name the waiting entry just before it');
             if (b.by !== undefined) {
-                const trustedVeto = ['rotate', 'close', 'set-rules'].includes(pending.entry.type);
-                if (!isDualPublicKey(b.by) || !state.trusted || !state.trusted.members.includes(keyIdOf(b.by)) || !trustedVeto) {
-                    return fail('WRONG_SIGNER', 'a trusted person may veto only rotate, close or set-rules');
+                if (!isDualPublicKey(b.by))
+                    return fail('SCHEMA', 'veto by');
+                const byId = keyIdOf(b.by);
+                const isTrusted = !!state.trusted && state.trusted.members.includes(byId);
+                let ok = isTrusted && TRUSTED_VETO.includes(pending.entry.type);
+                if (!ok && pending.entry.type === 'succeed' && state.heirs) {
+                    // An heir earlier in the list may veto a later heir's claim (spec B2).
+                    const claimed = pending.entry.body.heir;
+                    for (let h = 0; h < claimed && !ok; h++) {
+                        const who = state.heirs.heirs[h].who;
+                        if (who === byId)
+                            ok = true;
+                        else if (RE_ID.test(who)) {
+                            const dev = heirDeviceAt(o, who, byId, now);
+                            ok = dev.ok && (dev.role === 'owner' || state.heirs.heirs[h].line);
+                        }
+                    }
                 }
+                if (!ok)
+                    return fail('WRONG_SIGNER', 'a trusted person may veto only rotate, close, set-rules, set-heirs, set-guardian, guardian-start or succeed; an earlier heir only a later heir\'s claim');
                 signerPub = b.by;
             }
             else {
                 if (!cur.includes(sig.key) || sig.key === pending.signer)
                     return fail('WRONG_SIGNER', 'veto must come from another current device');
                 signerPub = state.devices[sig.key].key;
+                active = true;
             }
         }
         else {
@@ -436,7 +569,7 @@ function replayIdentity(o) {
                 const snap = cloneState(state);
                 const usedSnap = new Set(everUsed);
                 pending.apply(pending.effectAt);
-                const t = seenTime(seq, digest, state.witnesses, sig.key);
+                const t = seenTime(seq, digest, state.witnesses, [sig.key, ...e.signatures.slice(1).map((x) => x.key)]);
                 if (t === undefined) {
                     if (i === entries.length - 1) {
                         restore(state, snap);
@@ -541,17 +674,168 @@ function replayIdentity(o) {
                         state.trusted = nb.trusted;
                 };
             }
+            else if (e.type === 'check-in') {
+                if (!exactKeys(b, []))
+                    return fail('SCHEMA', 'check-in body must be empty');
+                if (!curNow.includes(sig.key))
+                    return fail('WRONG_SIGNER', 'must be signed by a current device');
+                signerPub = state.devices[sig.key].key;
+            }
+            else if (e.type === 'set-heirs') {
+                if (!heirsOk(b))
+                    return fail('SCHEMA', 'set-heirs body');
+                if (!curNow.includes(sig.key))
+                    return fail('WRONG_SIGNER', 'must be signed by a current device');
+                signerPub = state.devices[sig.key].key;
+                wait = state.rules.set_rules_wait_s; // as set-rules: the rules in force before it decide its wait
+                const nb = b;
+                apply = () => { if (nb.heirs.length)
+                    state.heirs = nb;
+                else
+                    delete state.heirs; };
+            }
+            else if (e.type === 'set-guardian') {
+                if (!guardianSettingOk(b))
+                    return fail('SCHEMA', 'set-guardian body');
+                if (!curNow.includes(sig.key))
+                    return fail('WRONG_SIGNER', 'must be signed by a current device');
+                signerPub = state.devices[sig.key].key;
+                wait = state.rules.set_rules_wait_s;
+                const nb = b;
+                apply = () => { if (nb.guardians.length)
+                    state.guardianSetting = nb;
+                else
+                    delete state.guardianSetting; };
+            }
+            else if (e.type === 'guardian-start') {
+                if (!exactKeys(b, ['guardian', 'trusted_keys']) || !isDualPublicKey(b.guardian))
+                    return fail('SCHEMA', 'guardian-start body');
+                const gs = state.guardianSetting;
+                const gid = keyIdOf(b.guardian);
+                if (!gs || !gs.guardians.includes(gid))
+                    return fail('NOT_LISTED', 'not a named guardian');
+                if (state.guardians.some((g) => g.until === undefined))
+                    return fail('SCHEMA', 'a guardian is already active');
+                const co = trustedCosigners(b.trusted_keys);
+                if (typeof co === 'string')
+                    return fail(state.trusted ? 'WRONG_SIGNER' : 'NOT_LISTED', co);
+                if (sig.key !== gid)
+                    return fail('WRONG_SIGNER', 'the guardian signs first');
+                signerPub = b.guardian;
+                cosigners = co;
+                wait = gs.wait_s;
+                quietS = gs.quiet_s;
+                const gkey = b.guardian;
+                const scope = gs.scope;
+                apply = (at) => { state.guardians.push({ keyId: gid, key: gkey, since: iso(at), scope }); };
+            }
+            else if (e.type === 'succeed') {
+                if (!exactKeys(b, ['heir', 'claimant', 'heir_keys', 'next_spare', 'trusted_keys'], ['professional_key', 'death_record']) ||
+                    !isDualPublicKey(b.claimant) || (b.death_record !== undefined && (typeof b.death_record !== 'string' || !RE_DIGEST.test(b.death_record))) ||
+                    (b.professional_key !== undefined && !isDualPublicKey(b.professional_key)))
+                    return fail('SCHEMA', 'succeed body');
+                const hs = state.heirs;
+                if (!hs || !isInt(b.heir, 0, hs.heirs.length - 1))
+                    return fail('NOT_LISTED', 'not a named heir');
+                const heir = hs.heirs[b.heir];
+                const cid = keyIdOf(b.claimant);
+                if (RE_KEYID.test(heir.who)) {
+                    if (cid !== heir.who)
+                        return fail('NOT_LISTED', 'the claimant is not the named heir');
+                }
+                else
+                    claimHeir = heir;
+                const newIds = freshKeys(b.heir_keys, b.next_spare);
+                if (!newIds)
+                    return fail('SCHEMA', 'succeed must bring fresh keys and a fresh spare');
+                const co = trustedCosigners(b.trusted_keys);
+                if (typeof co === 'string')
+                    return fail(state.trusted ? 'WRONG_SIGNER' : 'NOT_LISTED', co);
+                const prof = hs.professional;
+                if (b.professional_key !== undefined) {
+                    if (!prof || keyIdOf(b.professional_key) !== prof.key)
+                        return fail('NOT_LISTED', 'that is not the named professional');
+                    co.push({ id: prof.key, pub: b.professional_key });
+                }
+                else if (prof?.required)
+                    return fail('WRONG_SIGNER', 'the named professional must co-sign');
+                if (sig.key !== cid)
+                    return fail('WRONG_SIGNER', 'the heir signs first');
+                signerPub = b.claimant;
+                cosigners = co;
+                wait = hs.wait_s;
+                quietS = hs.quiet_s + b.heir * hs.claim_window_s; // later heirs simply wait longer (spec B2.5)
+                const devs = b.heir_keys;
+                const ns = b.next_spare;
+                apply = (at) => {
+                    for (const k of currentDevices(state))
+                        state.devices[k].until = iso(at);
+                    newIds.forEach((k, j) => { state.devices[k] = { key: devs[j], since: iso(at), role: 'heir' }; everUsed.add(k); });
+                    state.nextSpare = ns;
+                    everUsed.add(ns);
+                    endGuardianship(at);
+                    delete state.heirs;
+                    delete state.guardianSetting;
+                    state.succeededAt = iso(at);
+                };
+            }
+            else if (e.type === 'recover') {
+                if (!exactKeys(b, ['devices', 'next_spare', 'trusted_keys'], ['settles']) ||
+                    (b.settles !== undefined && (typeof b.settles !== 'string' || !RE_DIGEST.test(b.settles))))
+                    return fail('SCHEMA', 'recover body');
+                const newIds = freshKeys(b.devices, b.next_spare);
+                if (!newIds)
+                    return fail('SCHEMA', 'recover must bring fresh keys and a fresh spare');
+                const co = trustedCosigners(b.trusted_keys);
+                if (typeof co === 'string')
+                    return fail(state.trusted ? 'WRONG_SIGNER' : 'NOT_LISTED', co);
+                if (sig.key !== co[0].id)
+                    return fail('WRONG_SIGNER', 'recover is signed by the trusted people, in the order listed');
+                signerPub = co[0].pub;
+                cosigners = co.slice(1);
+                wait = state.rules.recover_wait_s;
+                const devs = b.devices;
+                const ns = b.next_spare;
+                const settles = b.settles;
+                apply = (at) => {
+                    for (const k of currentDevices(state))
+                        state.devices[k].until = iso(at);
+                    newIds.forEach((k, j) => { state.devices[k] = { key: devs[j], since: iso(at) }; everUsed.add(k); });
+                    state.nextSpare = ns;
+                    everUsed.add(ns);
+                    endGuardianship(at);
+                    if (settles)
+                        state.settled.push(settles);
+                };
+            }
             else {
                 return fail('SCHEMA', 'unknown entry type');
             }
+            if (['add-device', 'remove-device', 'rotate', 'close', 'set-rules', 'check-in', 'set-heirs', 'set-guardian'].includes(e.type))
+                active = true;
         }
         if (!signerPub || sig.key !== keyIdOf(signerPub))
             return fail('WRONG_SIGNER', 'signature names another key');
         if (!dualVerify(sig, msg, signerPub, LOG_CTX))
             return fail('BAD_SIGNATURE', 'signature does not verify');
-        // Witnesses in force for this entry; the signer never counts for its own entry (fork 6).
+        if (multi) {
+            if (e.signatures.length !== 1 + cosigners.length)
+                return fail('WRONG_SIGNER', 'wrong number of signatures');
+            // One person, one signature: a guardian, heir or professional who is also a trusted person counts once only.
+            if (new Set([sig.key, ...cosigners.map((x) => x.id)]).size !== 1 + cosigners.length)
+                return fail('WRONG_SIGNER', 'the same key cannot sign twice');
+            for (let j = 0; j < cosigners.length; j++) {
+                const cs = e.signatures[j + 1];
+                if (cs.key !== cosigners[j].id)
+                    return fail('WRONG_SIGNER', 'co-signatures must follow the order of the keys given');
+                if (!dualVerify(cs, msg, cosigners[j].pub, LOG_CTX))
+                    return fail('BAD_SIGNATURE', 'a co-signature does not verify');
+            }
+        }
+        const signers = [sig.key, ...cosigners.map((x) => x.id)];
+        // Witnesses in force for this entry; no signer ever counts as a witness for its own entry (fork 6).
         const witnesses = state.witnesses;
-        const t = seenTime(seq, digest, witnesses, sig.key);
+        const t = seenTime(seq, digest, witnesses, signers);
         if (t === undefined) {
             if (i === entries.length - 1) {
                 tailCode = 'NOT_WITNESSED';
@@ -560,9 +844,23 @@ function replayIdentity(o) {
             }
             return fail('NOT_WITNESSED', 'not enough witnesses');
         }
+        if (quietS !== undefined && t - ms(state.lastActiveAt) < quietS * 1000) {
+            return fail('NOT_SILENT', `needs ${quietS} s of silence since the last entry signed by a device (${state.lastActiveAt})`);
+        }
+        if (claimHeir) {
+            const dev = heirDeviceAt(o, claimHeir.who, sig.key, t);
+            if (!dev.ok)
+                return fail('HEIR_LOG_REFUSED', 'the claimant is not a current device of the named heir\'s identity');
+            if (dev.role === 'heir' && !claimHeir.line)
+                return fail('NOT_LISTED', 'this heir\'s line may not claim in their place');
+        }
         before.push(cloneState(state));
         digests.push(digest);
         accepted = seq;
+        if (active) {
+            state.lastActiveAt = iso(t); // any entry signed by a device or the spare resets the silence clock
+            endGuardianship(t); // and the owner being back ends a guardianship, with no wait (fork 3)
+        }
         if (e.type === 'veto') {
             if (t < pending.effectAt) {
                 pending = undefined; // the waiting entry is void; it stays in the log and changes nothing
@@ -577,13 +875,13 @@ function replayIdentity(o) {
             apply(t);
         }
         else {
-            pending = { entry: e, digest, signer: sig.key, effectAt: t + wait * 1000, apply, witnesses };
+            pending = { entry: e, digest, signer: sig.key, signers, effectAt: t + wait * 1000, apply, witnesses };
         }
     }
     let pendingInfo;
     if (pending) {
         const lastSeq = pending.entry.seq;
-        if (lastSeq === accepted && freshHead(lastSeq, pending.digest, pending.witnesses, pending.signer, pending.effectAt)) {
+        if (lastSeq === accepted && freshHead(lastSeq, pending.digest, pending.witnesses, pending.signers, pending.effectAt)) {
             pending.apply(pending.effectAt);
         }
         else {
@@ -599,6 +897,8 @@ function replayIdentity(o) {
         const xd = entryDigest(x);
         if (xd === digests[x.seq - 1] || x.prev !== digests[x.seq - 2])
             continue;
+        if (state.settled.includes(digests[x.seq - 1]))
+            continue; // a recover settled this fork in favour of our version
         const st = before[x.seq - 1];
         const s = x.signatures[0];
         const pub = st.devices[s.key] && st.devices[s.key].until === undefined ? st.devices[s.key].key
@@ -611,7 +911,13 @@ function replayIdentity(o) {
     }
     // 3. Checker memory (fork 3, layer 1).
     if (o.memory) {
-        const m = o.memory.get(id);
+        let m = o.memory.get(id);
+        // A recover that has taken effect and names one of our entries settles a freeze this checker remembered (B2.6).
+        if (m && state.settled.some((d) => digests.includes(d))) {
+            const at = digests.indexOf(state.settled.find((d) => digests.includes(d)));
+            if (m.frozen || (m.seq > at && digests[m.seq - 1] !== m.digest))
+                m = undefined;
+        }
         if (m?.frozen)
             return out('FROZEN', { id, detail: 'this checker has seen two versions of this log' });
         if (m) {
@@ -650,6 +956,55 @@ function identityPinnedKeys(r) {
             valid_from: d.since,
             valid_until: d.until ?? FAR_FUTURE,
             revoked: false,
+        };
+    }
+    return out;
+}
+/** Each device's role (spec B1): 'owner' for the owner's own devices, 'heir' for devices added by succeed. */
+function identityRoles(r) {
+    const out = {};
+    if (!r.usable || !r.state || !r.id)
+        return out;
+    for (const [k, d] of Object.entries(r.state.devices))
+        out[(0, exports.identityAuthority)(r.id, k)] = d.role === 'heir' ? 'heir' : 'owner';
+    return out;
+}
+/** Device keys with both halves, for a ModeGate (approval-mode records need both signatures). */
+function identityDualKeys(r) {
+    const out = {};
+    if (!r.usable || !r.state || !r.id)
+        return out;
+    for (const [k, d] of Object.entries(r.state.devices)) {
+        out[(0, exports.identityAuthority)(r.id, k)] = {
+            alg: 'ML-DSA-65',
+            public_key: d.key.ml_dsa_65,
+            slh_dsa_sha2_192s: d.key.slh_dsa_sha2_192s,
+            valid_from: d.since,
+            valid_until: d.until ?? FAR_FUTURE,
+            revoked: false,
+        };
+    }
+    return out;
+}
+function identityGuardians(r) {
+    const out = {};
+    if (!r.usable || !r.state || !r.id)
+        return out;
+    for (const g of r.state.guardians) {
+        const a = (0, exports.identityAuthority)(r.id, g.keyId);
+        // The same guardian may have served more than once; the newest guardianship decides.
+        if (out[a] && ms(out[a].key.valid_from) > ms(g.since))
+            continue;
+        out[a] = {
+            key: {
+                alg: 'ML-DSA-65',
+                public_key: g.key.ml_dsa_65,
+                slh_dsa_sha2_192s: g.key.slh_dsa_sha2_192s,
+                valid_from: g.since,
+                valid_until: g.until ?? FAR_FUTURE,
+                revoked: false,
+            },
+            scope: g.scope,
         };
     }
     return out;

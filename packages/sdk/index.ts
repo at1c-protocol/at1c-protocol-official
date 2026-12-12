@@ -36,7 +36,7 @@ export type { AT1COptions, EnforceConfig, EnforceResult } from './src/client'
 // ── Approver and Gate (receipt format 3) ──────────────────────────────────────
 export { LocalKeyApprover, renderRequest, newReceiptId, receiptOnly } from './src/approver'
 export type { Approver, ApprovalRequest, ReceiptV3, ReceiptV2, Bundle, ActionClass, Prompt } from './src/approver'
-export { Gate, FileNonceStore, MemoryNonceStore, approveAndRun, NO_REVOCATIONS, fileRevocationList } from './src/gate'
+export { Gate, FileNonceStore, MemoryNonceStore, approveAndRun, NO_REVOCATIONS, fileRevocationList, guardianReceiptRule } from './src/gate'
 export type { GateOptions, GateAction, GateResult } from './src/gate'
 
 // ── Key helpers (the pre-v1 receipt functions were removed in 2.0.0) ─────────
@@ -112,6 +112,7 @@ export {
   policyLoosens,
   newRecordId,
   withPartnerKey,
+  inGuardianScope,
   MANDATE_CONTEXT,
   MANDATE_CANCEL_CONTEXT,
   GATE_POLICY_CONTEXT,
@@ -133,9 +134,10 @@ export type {
   ModeDecision,
   ModeAction,
   ModeGateOptions,
+  GuardianGrant,
 } from './src/approvalModes'
 
-// ── Identity log (spec/identity-log.md, format 1, batch 1) ────────────────────
+// ── Identity log (spec/identity-log.md, format 1, batches 1 and 2) ────────────
 export {
   dualKeygen,
   keyIdOf,
@@ -149,6 +151,18 @@ export {
   replayIdentity,
   identityPinnedKeys,
   identityAuthority,
+  identityRoles,
+  identityDualKeys,
+  identityGuardians,
+  MAX_HEIR_DEPTH,
+  DEFAULT_HEIR_QUIET_S,
+  MIN_HEIR_QUIET_S,
+  DEFAULT_CLAIM_WINDOW_S,
+  MIN_CLAIM_WINDOW_S,
+  DEFAULT_SUCCEED_WAIT_S,
+  DEFAULT_GUARDIAN_QUIET_S,
+  MIN_GUARDIAN_QUIET_S,
+  DEFAULT_GUARDIAN_WAIT_S,
   MemoryIdentityMemory,
   FileIdentityMemory,
   DEFAULT_RULES,
@@ -171,4 +185,9 @@ export type {
   ReplayOptions,
   IdentityMemory,
   IdentityMemoryRecord,
+  Heir,
+  HeirsSetting,
+  GuardianSetting,
+  GuardianScopeItem,
+  GuardianRecord,
 } from './src/identityLog'

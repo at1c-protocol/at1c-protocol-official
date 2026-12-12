@@ -30,7 +30,15 @@ export interface GateOptions {
      *  one-off approval until the human cancels the block. Pass `modeGate.isBlocked.bind(modeGate)`. A throw refuses
      *  (GATE_ERROR). */
     blocked?: (action: GateAction) => string | null;
+    /** Optional (identity log batch 2, spec B4). Asked before the receipt is checked, with the receipt's signer and
+     *  the action; false refuses (NOT_PERMITTED) without spending the receipt. Use it when guardian keys are in
+     *  `pinned`: `guardianReceiptRule` lets a guardian sign one-off approvals for everyday actions only. A throw
+     *  refuses (GATE_ERROR). */
+    allowAuthority?: (authority: string, action: GateAction) => boolean;
 }
+/** A rule for `allowAuthority`: a guardian (an authority in `guardians()`) may approve one-off only actions whose
+ *  type is everyday at this gate (`categoryOf`, e.g. `modeGate.categoryOf.bind(modeGate)`); everyone else as usual. */
+export declare function guardianReceiptRule(guardians: () => Set<string>, categoryOf: (type: string) => string): (authority: string, action: GateAction) => boolean;
 /** Explicit opt-out: this Gate has no revocation list. Use only when that is a deliberate choice. */
 export declare const NO_REVOCATIONS: () => Set<string>;
 /** Revocation list kept in a JSON file: an array of revoked receipt ids, e.g. ["at1c_..."].
@@ -50,7 +58,7 @@ export type GateResult<T> = {
     result: T;
 } | {
     status: 'refused';
-    code: VerifyCode | 'GATE_ERROR' | 'NO_ATTACHMENT' | 'NEVER';
+    code: VerifyCode | 'GATE_ERROR' | 'NO_ATTACHMENT' | 'NEVER' | 'NOT_PERMITTED';
 };
 export declare class Gate {
     private readonly o;

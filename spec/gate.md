@@ -90,5 +90,7 @@ Run these **as the agent's OS user**:
 - Cumulative harm from many small approved actions (threat T16) beyond what one gate's approval-mode caps cover (`approval-modes.md`).
 
 **Approval modes.** A gate MAY also run actions under signed approval-mode records (`approval-modes.md`). If it does, a valid *never* record MUST refuse a matching action even when a valid receipt is presented, checked before the receipt so the receipt is not spent (SDK: the Gate's `blocked` option).
+
+**Guardians.** A gate that pins guardian keys (`identity-log.md` §11.4) MUST accept a one-off receipt from a guardian only for an action whose type is *everyday* under its own policy, and MUST refuse the rest (`NOT_PERMITTED`) before checking the receipt, so the receipt is not spent (SDK: the Gate's `allowAuthority` option with `guardianReceiptRule`). A gate that does not do this MUST NOT pin guardian keys.
 - Compromise of the gate host itself.
 - No reference enforcing gate exists in this repo yet.

@@ -107,7 +107,7 @@ describe('the ID and the signatures', () => {
     expect(replayIdentity({ entries: s.entries.map(E), statements: [], now: new Date(s.now), expectedId: V.identity_id }).code).toBe('OK')
   })
 
-  it('batch 2 types are refused by this version, and free-text fields are refused', () => {
+  it('a batch 1 body under a batch 2 type is refused, and free-text fields are refused', () => {
     expect(run('add-device-effective', (x) => { (x.entries[1] as any).type = 'recover' }).code).toBe('SCHEMA')
     expect(run('add-device-effective', (x) => { (x.entries[1] as any).note = 'hello' }).code).toBe('SCHEMA')
     expect(run('add-device-effective', (x) => { x.entries[1].body.label = 'my tablet' }).code).toBe('SCHEMA')

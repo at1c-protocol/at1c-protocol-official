@@ -1,7 +1,8 @@
 // AT1C identity log, format 1 (spec/identity-log.md). Batch 1: create, add-device, remove-device, rotate (paper
 // spare), veto, close, set-rules; witnesses (first seen wins), waiting periods with veto, freeze on conflict,
-// checker memory, and the link from approval receipts to the log. Batch 2 types (recover, set-heir, succeed) are
-// part of the format but refused by this version.
+// checker memory, and the link from approval receipts to the log. Batch 2: check-in, set-heirs, set-guardian,
+// guardian-start, succeed (inheritance with a dead man's switch: silence, then the heir and trusted people, then a
+// wait anyone may veto), recover (trusted people; also settles a freeze). The duress code is not in this version.
 //
 // Every key is a dual key (ML-DSA-65 + SLH-DSA-SHA2-192s) and every signature is a dual signature: both halves must
 // verify (AND, never OR). Log entries are signed under 'AT1C/identity-log/v1', witness statements under
@@ -12,6 +13,7 @@ import * as path from 'path'
 import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js'
 import { slh_dsa_sha2_192s } from '@noble/post-quantum/slh-dsa.js'
 import { jcs, IDENTITY_LOG_CONTEXT, type KeyRecord } from './verify'
+import { scopeItemOk, type DualKeyRecord, type GuardianGrant, type Limits } from './approvalModes'
 
 export const IDENTITY_WITNESS_CONTEXT = 'AT1C/identity-witness/v1'
 export { IDENTITY_LOG_CONTEXT }
@@ -70,7 +72,54 @@ export interface TrustedSet {
 
 export type EntryType =
   | 'create' | 'add-device' | 'remove-device' | 'rotate' | 'veto' | 'close' | 'set-rules'
-  | 'recover' | 'set-heir' | 'succeed'
+  | 'check-in' | 'set-heirs' | 'set-guardian' | 'guardian-start' | 'succeed' | 'recover'
+
+/** One named heir, in order (spec B2.2). `line` lets the heir's own heir claim in their place; needs an identity. */
+export interface Heir {
+  who: string // "k:<hex>" (a single key, e.g. a charity) or "at1c-id:<hex>" (an identity)
+  line: boolean
+}
+
+export interface HeirsSetting {
+  heirs: Heir[]
+  quiet_s: number // silence before the first heir may claim (default 6 months, at least 90 days)
+  claim_window_s: number // each later heir waits this much longer (default 90 days, at least 30 days)
+  wait_s: number // the succeed wait (default 30 days)
+  paper?: string // salted fingerprint of the will or letter of wishes; the salt stays with the paper
+  professional?: { key: string; required: boolean }
+}
+
+/** What a guardian may do (spec B2.3, B4): each item is an action and its caps, as in an approval-mode record. */
+export interface GuardianScopeItem {
+  type: string
+  resources: string[]
+  limits?: Limits
+}
+
+export interface GuardianSetting {
+  guardians: string[] // key IDs
+  quiet_s: number // silence before a guardian may step in (default 14 days, at least 7 days)
+  wait_s: number // the guardian-start wait (default 7 days)
+  scope: GuardianScopeItem[] // empty = everyday actions only
+}
+
+export interface GuardianRecord {
+  keyId: string
+  key: DualPublicKey
+  since: string
+  until?: string
+  scope: GuardianScopeItem[]
+}
+
+/** Safe defaults for the heir and guardian routes (owner, 12 Dec 2026). */
+export const DEFAULT_HEIR_QUIET_S = 15552000 // 180 days
+export const MIN_HEIR_QUIET_S = 7776000 // 90 days
+export const DEFAULT_CLAIM_WINDOW_S = 7776000 // 90 days
+export const MIN_CLAIM_WINDOW_S = 2592000 // 30 days
+export const DEFAULT_SUCCEED_WAIT_S = 2592000 // 30 days
+export const DEFAULT_GUARDIAN_QUIET_S = 1209600 // 14 days
+export const MIN_GUARDIAN_QUIET_S = 604800 // 7 days
+export const DEFAULT_GUARDIAN_WAIT_S = 604800 // 7 days
 
 export interface LogEntry {
   log: string
@@ -95,12 +144,13 @@ export interface WitnessStatement {
 
 export type IdentityCode =
   | 'OK' | 'SCHEMA' | 'BAD_SIGNATURE' | 'WRONG_SIGNER' | 'BROKEN_CHAIN' | 'NOT_WITNESSED' | 'PENDING'
-  | 'FROZEN' | 'ROLLBACK' | 'CLOSED' | 'WRONG_ID'
+  | 'FROZEN' | 'ROLLBACK' | 'CLOSED' | 'WRONG_ID' | 'NOT_SILENT' | 'NOT_LISTED' | 'HEIR_LOG_REFUSED'
 
 export interface DeviceRecord {
   key: DualPublicKey
   since: string // when it took effect
   until?: string // when its removal took effect
+  role?: 'heir' // absent = the owner's own device; 'heir' = added by succeed (spec B1)
 }
 
 export interface IdentityState {
@@ -111,6 +161,15 @@ export interface IdentityState {
   rules: Rules
   trusted?: TrustedSet
   closedAt?: string
+  /** Seen time of the newest entry signed by a current device or the spare: the silence clock (spec B1). */
+  lastActiveAt: string
+  heirs?: HeirsSetting
+  guardianSetting?: GuardianSetting
+  /** Every guardianship ever active; `until` absent = active now. */
+  guardians: GuardianRecord[]
+  succeededAt?: string
+  /** Digests a recover settled a freeze in favour of (spec B2.6). */
+  settled: string[]
 }
 
 export interface ReplayResult {
@@ -338,6 +397,33 @@ function trustedOk(t: any): t is TrustedSet {
   return new Set(t.members).size === t.members.length && isInt(t.threshold, 1, t.members.length)
 }
 
+function heirsOk(b: any): b is HeirsSetting {
+  if (!isObj(b) || !exactKeys(b, ['heirs', 'quiet_s', 'claim_window_s', 'wait_s'], ['paper', 'professional'])) return false
+  if (!Array.isArray(b.heirs) || b.heirs.length > MAX_HEIRS) return false
+  const seen = new Set<string>()
+  for (const h of b.heirs) {
+    if (!isObj(h) || !exactKeys(h, ['who', 'line']) || typeof h.line !== 'boolean' || typeof h.who !== 'string') return false
+    if (!RE_KEYID.test(h.who) && !RE_ID.test(h.who)) return false
+    if (h.line && !RE_ID.test(h.who)) return false // only an identity can show its own handover
+    if (seen.has(h.who)) return false
+    seen.add(h.who)
+  }
+  if (!isInt(b.quiet_s, MIN_HEIR_QUIET_S, MAX_WAIT_S) || !isInt(b.claim_window_s, MIN_CLAIM_WINDOW_S, MAX_WAIT_S)) return false
+  if (!isInt(b.wait_s, 86400, MAX_WAIT_S)) return false
+  if (b.paper !== undefined && (typeof b.paper !== 'string' || !RE_DIGEST.test(b.paper))) return false
+  if (b.professional !== undefined && (!isObj(b.professional) || !exactKeys(b.professional, ['key', 'required']) ||
+    typeof b.professional.key !== 'string' || !RE_KEYID.test(b.professional.key) || typeof b.professional.required !== 'boolean')) return false
+  return true
+}
+
+function guardianSettingOk(b: any): b is GuardianSetting {
+  if (!isObj(b) || !exactKeys(b, ['guardians', 'quiet_s', 'wait_s', 'scope'])) return false
+  if (!Array.isArray(b.guardians) || b.guardians.length > MAX_GUARDIANS || new Set(b.guardians).size !== b.guardians.length) return false
+  if (!b.guardians.every((k: unknown) => typeof k === 'string' && RE_KEYID.test(k))) return false
+  if (!isInt(b.quiet_s, MIN_GUARDIAN_QUIET_S, MAX_WAIT_S) || !isInt(b.wait_s, 86400, MAX_WAIT_S)) return false
+  return Array.isArray(b.scope) && b.scope.length <= MAX_SCOPE && b.scope.every(scopeItemOk)
+}
+
 function entryShapeOk(e: any): e is LogEntry {
   if (!isObj(e)) return false
   const first = e.seq === 1
@@ -373,21 +459,50 @@ export interface ReplayOptions {
   memory?: IdentityMemory
   /** Entries learned from other copies. Two validly signed entries with the same number freeze the identity. */
   otherEntries?: LogEntry[]
+  /** Logs of heirs named by identity (spec B3), keyed by their ID, travelling beside this log. */
+  heirLogs?: Record<string, { entries: LogEntry[]; statements: WitnessStatement[] }>
+  /** Internal: how many heir logs deep this replay is (an heir's log may itself name heirs by identity). */
+  heirDepth?: number
 }
+
+/** Generations of heir logs a checker follows before refusing (also stops logs that name each other in a loop). */
+export const MAX_HEIR_DEPTH = 8
 
 interface Pending {
   entry: LogEntry
   digest: string
   signer: string
+  signers: string[] // every key that signed it (none of them counts as its witness)
   effectAt: number
   apply: (at: number) => void
   witnesses: WitnessSet // the witness set in force for this entry
 }
 
-const ERRORS: IdentityCode[] = ['SCHEMA', 'BAD_SIGNATURE', 'WRONG_SIGNER', 'BROKEN_CHAIN', 'FROZEN', 'ROLLBACK', 'WRONG_ID']
+const ERRORS: IdentityCode[] = ['SCHEMA', 'BAD_SIGNATURE', 'WRONG_SIGNER', 'BROKEN_CHAIN', 'FROZEN', 'ROLLBACK', 'WRONG_ID',
+  'NOT_SILENT', 'NOT_LISTED', 'HEIR_LOG_REFUSED']
+const MAX_HEIRS = 8
+const MAX_GUARDIANS = 4
+const MAX_SCOPE = 32
+/** Entry types signed by several keys: the main signer, then co-signers (spec B1). */
+const MULTI_SIGNED: EntryType[] = ['guardian-start', 'succeed', 'recover']
+/** Entry types a trusted person may veto. */
+const TRUSTED_VETO: EntryType[] = ['rotate', 'close', 'set-rules', 'set-heirs', 'set-guardian', 'guardian-start', 'succeed']
 
 function cloneState(s: IdentityState): IdentityState {
   return JSON.parse(JSON.stringify(s))
+}
+
+/** Is `keyId` a current device of the identity whose log is given (spec B3)? Returns its role, or a refusal. */
+function heirDeviceAt(o: ReplayOptions, who: string, keyId: string, at: number): { ok: true; role: 'owner' | 'heir'; key: DualPublicKey } | { ok: false } {
+  const log = o.heirLogs && Object.prototype.hasOwnProperty.call(o.heirLogs, who) ? o.heirLogs[who] : undefined
+  const depth = o.heirDepth ?? 0
+  if (!log || depth >= MAX_HEIR_DEPTH) return { ok: false }
+  // The heir's own log may have passed to *their* heir by identity, so the same heir logs travel down with it.
+  const r = replayIdentity({ entries: log.entries, statements: log.statements, now: o.now, expectedId: who, heirLogs: o.heirLogs, heirDepth: depth + 1 })
+  if (!r.usable || !r.state || r.code === 'CLOSED') return { ok: false }
+  const d = r.state.devices[keyId]
+  if (!d || ms(d.since) > at || (d.until !== undefined && ms(d.until) <= at)) return { ok: false }
+  return { ok: true, role: d.role === 'heir' ? 'heir' : 'owner', key: d.key }
 }
 
 function restore(target: IdentityState, from: IdentityState): void {
@@ -442,6 +557,9 @@ export function replayIdentity(o: ReplayOptions): ReplayResult {
     witnesses: cb.witnesses,
     rules: cb.rules,
     ...(cb.trusted ? { trusted: cb.trusted } : {}),
+    lastActiveAt: c.made_at,
+    guardians: [],
+    settled: [],
   }
   for (let i = 0; i < createIds.length; i++) state.devices[createIds[i]] = { key: cb.devices[i], since: c.made_at }
   const everUsed = new Set<string>([...createIds, cb.next_spare])
@@ -450,11 +568,11 @@ export function replayIdentity(o: ReplayOptions): ReplayResult {
   const stmts = o.statements.filter((s) => statementShapeOk(s) && s.id === id)
 
   /** First-seen time per §5.1, or undefined if fewer than threshold counting witnesses. Duplicity is excluded. */
-  const seenTime = (seq: number, digest: string, witnesses: WitnessSet, excluded: string): number | undefined => {
+  const seenTime = (seq: number, digest: string, witnesses: WitnessSet, excluded: string[]): number | undefined => {
     const times: number[] = []
     for (const w of witnesses.members) {
       const wid = keyIdOf(w)
-      if (wid === excluded) continue
+      if (excluded.includes(wid)) continue
       const mine = stmts.filter((s) => s.kind === 'first-seen' && s.seq === seq && s.signature.key === wid)
       const valid = mine.filter((s) => dualVerify(s.signature, unsignedBytes(s, 'signature'), w, WITNESS_CTX))
       if (new Set(valid.map((s) => s.digest)).size > 1) continue // a two-faced witness counts for nobody
@@ -467,11 +585,11 @@ export function replayIdentity(o: ReplayOptions): ReplayResult {
   }
 
   /** True if threshold counting witnesses say, recently, that this entry is the newest (§5.3). */
-  const freshHead = (seq: number, digest: string, witnesses: WitnessSet, excluded: string, notBefore: number): boolean => {
+  const freshHead = (seq: number, digest: string, witnesses: WitnessSet, excluded: string[], notBefore: number): boolean => {
     let n = 0
     for (const w of witnesses.members) {
       const wid = keyIdOf(w)
-      if (wid === excluded) continue
+      if (excluded.includes(wid)) continue
       const ok = stmts.some((s) => s.kind === 'head' && s.seq === seq && s.digest === digest && s.signature.key === wid &&
         ms(s.at) >= notBefore && ms(s.at) <= now + CLOCK_SKEW_MS && now - ms(s.at) <= state.rules.head_fresh_s * 1000 &&
         dualVerify(s.signature, unsignedBytes(s, 'signature'), w, WITNESS_CTX))
@@ -481,6 +599,11 @@ export function replayIdentity(o: ReplayOptions): ReplayResult {
   }
 
   const digests: string[] = [entryDigest(c)]
+  // The silence clock starts when the identity was made: witness time if witnessed, else its own time.
+  const createSeen = seenTime(1, digests[0], state.witnesses, [])
+  if (createSeen !== undefined) state.lastActiveAt = iso(createSeen)
+  /** Ends an active guardianship at `at` (the owner is back, an heir took over, recovery, or close). */
+  const endGuardianship = (at: number) => { for (const g of state.guardians) if (g.until === undefined) g.until = iso(at) }
   const before: IdentityState[] = [cloneState(state)] // state just before entry seq (index seq-1)
   let pending: Pending | undefined
   let accepted = 1
@@ -496,8 +619,8 @@ export function replayIdentity(o: ReplayOptions): ReplayResult {
     if (e.prev !== digests[i - 1]) return fail('BROKEN_CHAIN', 'does not point to the entry before it')
     if (state.closedAt !== undefined) return fail('CLOSED', 'the identity was closed')
     if (e.type === 'create') return fail('SCHEMA', 'create can only be entry 1')
-    if (e.type === 'recover' || e.type === 'set-heir' || e.type === 'succeed') return fail('SCHEMA', `${e.type} is not supported by this version (batch 2)`)
-    if (e.signatures.length !== 1) return fail('WRONG_SIGNER', 'exactly one signature expected')
+    const multi = MULTI_SIGNED.includes(e.type)
+    if (!multi && e.signatures.length !== 1) return fail('WRONG_SIGNER', 'exactly one signature expected')
     const digest = entryDigest(e)
     const msg = unsignedBytes(e, 'signatures')
     const sig = e.signatures[0]
@@ -508,19 +631,55 @@ export function replayIdentity(o: ReplayOptions): ReplayResult {
     let signerPub: DualPublicKey | undefined
     let wait = 0
     let apply: (at: number) => void = () => {}
+    let quietS: number | undefined // silence this entry needs before it (guardian-start, succeed)
+    let cosigners: { id: string; pub: DualPublicKey }[] = [] // signers after the first, in order (spec B1)
+    let claimHeir: Heir | undefined // succeed by an identity: checked once its seen time is known (spec B3)
+    let active = false // signed by a current device or the spare: resets the silence clock
+
+    /** Trusted people co-signing: their keys, in order, each in the current trusted list, at least the threshold. */
+    const trustedCosigners = (list: unknown): { id: string; pub: DualPublicKey }[] | string => {
+      if (!state.trusted) return 'there are no trusted people'
+      if (!Array.isArray(list) || list.length < 1 || list.length > MAX_LIST || !list.every(isDualPublicKey)) return 'trusted_keys'
+      const ids = list.map(keyIdOf)
+      if (new Set(ids).size !== ids.length || !ids.every((k) => state.trusted!.members.includes(k))) return 'every trusted key must be in the trusted list, once'
+      if (ids.length < state.trusted.threshold) return 'not enough trusted people'
+      return ids.map((k, j) => ({ id: k, pub: list[j] as DualPublicKey }))
+    }
+    /** New keys for a takeover: fresh, unique, and not the new spare. */
+    const freshKeys = (list: unknown, spare: unknown): string[] | undefined => {
+      if (!Array.isArray(list) || list.length < 1 || list.length > MAX_LIST || !list.every(isDualPublicKey)) return undefined
+      if (typeof spare !== 'string' || !RE_KEYID.test(spare)) return undefined
+      const ids = list.map(keyIdOf)
+      if (new Set(ids).size !== ids.length || ids.some((k) => everUsed.has(k)) || ids.includes(spare) || everUsed.has(spare)) return undefined
+      return ids
+    }
 
     if (e.type === 'veto') {
       if (!exactKeys(b, ['vetoes'], ['by']) || typeof b.vetoes !== 'string' || !RE_DIGEST.test(b.vetoes)) return fail('SCHEMA', 'veto body')
       if (!pending || b.vetoes !== pending.digest) return fail('BROKEN_CHAIN', 'a veto must name the waiting entry just before it')
       if (b.by !== undefined) {
-        const trustedVeto = ['rotate', 'close', 'set-rules'].includes(pending.entry.type)
-        if (!isDualPublicKey(b.by) || !state.trusted || !state.trusted.members.includes(keyIdOf(b.by)) || !trustedVeto) {
-          return fail('WRONG_SIGNER', 'a trusted person may veto only rotate, close or set-rules')
+        if (!isDualPublicKey(b.by)) return fail('SCHEMA', 'veto by')
+        const byId = keyIdOf(b.by)
+        const isTrusted = !!state.trusted && state.trusted.members.includes(byId)
+        let ok = isTrusted && TRUSTED_VETO.includes(pending.entry.type)
+        if (!ok && pending.entry.type === 'succeed' && state.heirs) {
+          // An heir earlier in the list may veto a later heir's claim (spec B2).
+          const claimed = pending.entry.body.heir as number
+          for (let h = 0; h < claimed && !ok; h++) {
+            const who = state.heirs.heirs[h].who
+            if (who === byId) ok = true
+            else if (RE_ID.test(who)) {
+              const dev = heirDeviceAt(o, who, byId, now)
+              ok = dev.ok && (dev.role === 'owner' || state.heirs.heirs[h].line)
+            }
+          }
         }
+        if (!ok) return fail('WRONG_SIGNER', 'a trusted person may veto only rotate, close, set-rules, set-heirs, set-guardian, guardian-start or succeed; an earlier heir only a later heir\'s claim')
         signerPub = b.by
       } else {
         if (!cur.includes(sig.key) || sig.key === pending.signer) return fail('WRONG_SIGNER', 'veto must come from another current device')
         signerPub = state.devices[sig.key].key
+        active = true
       }
     } else {
       if (pending) {
@@ -529,7 +688,7 @@ export function replayIdentity(o: ReplayOptions): ReplayResult {
         const snap = cloneState(state)
         const usedSnap = new Set(everUsed)
         pending.apply(pending.effectAt)
-        const t = seenTime(seq, digest, state.witnesses, sig.key)
+        const t = seenTime(seq, digest, state.witnesses, [sig.key, ...e.signatures.slice(1).map((x) => x.key)])
         if (t === undefined) {
           if (i === entries.length - 1) {
             restore(state, snap)
@@ -605,25 +764,142 @@ export function replayIdentity(o: ReplayOptions): ReplayResult {
           if (nb.rules) state.rules = nb.rules
           if (nb.trusted) state.trusted = nb.trusted
         }
+      } else if (e.type === 'check-in') {
+        if (!exactKeys(b, [])) return fail('SCHEMA', 'check-in body must be empty')
+        if (!curNow.includes(sig.key)) return fail('WRONG_SIGNER', 'must be signed by a current device')
+        signerPub = state.devices[sig.key].key
+      } else if (e.type === 'set-heirs') {
+        if (!heirsOk(b)) return fail('SCHEMA', 'set-heirs body')
+        if (!curNow.includes(sig.key)) return fail('WRONG_SIGNER', 'must be signed by a current device')
+        signerPub = state.devices[sig.key].key
+        wait = state.rules.set_rules_wait_s // as set-rules: the rules in force before it decide its wait
+        const nb = b as HeirsSetting
+        apply = () => { if (nb.heirs.length) state.heirs = nb; else delete state.heirs }
+      } else if (e.type === 'set-guardian') {
+        if (!guardianSettingOk(b)) return fail('SCHEMA', 'set-guardian body')
+        if (!curNow.includes(sig.key)) return fail('WRONG_SIGNER', 'must be signed by a current device')
+        signerPub = state.devices[sig.key].key
+        wait = state.rules.set_rules_wait_s
+        const nb = b as GuardianSetting
+        apply = () => { if (nb.guardians.length) state.guardianSetting = nb; else delete state.guardianSetting }
+      } else if (e.type === 'guardian-start') {
+        if (!exactKeys(b, ['guardian', 'trusted_keys']) || !isDualPublicKey(b.guardian)) return fail('SCHEMA', 'guardian-start body')
+        const gs = state.guardianSetting
+        const gid = keyIdOf(b.guardian)
+        if (!gs || !gs.guardians.includes(gid)) return fail('NOT_LISTED', 'not a named guardian')
+        if (state.guardians.some((g) => g.until === undefined)) return fail('SCHEMA', 'a guardian is already active')
+        const co = trustedCosigners(b.trusted_keys)
+        if (typeof co === 'string') return fail(state.trusted ? 'WRONG_SIGNER' : 'NOT_LISTED', co)
+        if (sig.key !== gid) return fail('WRONG_SIGNER', 'the guardian signs first')
+        signerPub = b.guardian
+        cosigners = co
+        wait = gs.wait_s
+        quietS = gs.quiet_s
+        const gkey = b.guardian as DualPublicKey
+        const scope = gs.scope
+        apply = (at) => { state.guardians.push({ keyId: gid, key: gkey, since: iso(at), scope }) }
+      } else if (e.type === 'succeed') {
+        if (!exactKeys(b, ['heir', 'claimant', 'heir_keys', 'next_spare', 'trusted_keys'], ['professional_key', 'death_record']) ||
+          !isDualPublicKey(b.claimant) || (b.death_record !== undefined && (typeof b.death_record !== 'string' || !RE_DIGEST.test(b.death_record))) ||
+          (b.professional_key !== undefined && !isDualPublicKey(b.professional_key))) return fail('SCHEMA', 'succeed body')
+        const hs = state.heirs
+        if (!hs || !isInt(b.heir, 0, hs.heirs.length - 1)) return fail('NOT_LISTED', 'not a named heir')
+        const heir = hs.heirs[b.heir]
+        const cid = keyIdOf(b.claimant)
+        if (RE_KEYID.test(heir.who)) { if (cid !== heir.who) return fail('NOT_LISTED', 'the claimant is not the named heir') }
+        else claimHeir = heir
+        const newIds = freshKeys(b.heir_keys, b.next_spare)
+        if (!newIds) return fail('SCHEMA', 'succeed must bring fresh keys and a fresh spare')
+        const co = trustedCosigners(b.trusted_keys)
+        if (typeof co === 'string') return fail(state.trusted ? 'WRONG_SIGNER' : 'NOT_LISTED', co)
+        const prof = hs.professional
+        if (b.professional_key !== undefined) {
+          if (!prof || keyIdOf(b.professional_key) !== prof.key) return fail('NOT_LISTED', 'that is not the named professional')
+          co.push({ id: prof.key, pub: b.professional_key })
+        } else if (prof?.required) return fail('WRONG_SIGNER', 'the named professional must co-sign')
+        if (sig.key !== cid) return fail('WRONG_SIGNER', 'the heir signs first')
+        signerPub = b.claimant
+        cosigners = co
+        wait = hs.wait_s
+        quietS = hs.quiet_s + b.heir * hs.claim_window_s // later heirs simply wait longer (spec B2.5)
+        const devs = b.heir_keys as DualPublicKey[]
+        const ns = b.next_spare as string
+        apply = (at) => {
+          for (const k of currentDevices(state)) state.devices[k].until = iso(at)
+          newIds.forEach((k, j) => { state.devices[k] = { key: devs[j], since: iso(at), role: 'heir' }; everUsed.add(k) })
+          state.nextSpare = ns
+          everUsed.add(ns)
+          endGuardianship(at)
+          delete state.heirs
+          delete state.guardianSetting
+          state.succeededAt = iso(at)
+        }
+      } else if (e.type === 'recover') {
+        if (!exactKeys(b, ['devices', 'next_spare', 'trusted_keys'], ['settles']) ||
+          (b.settles !== undefined && (typeof b.settles !== 'string' || !RE_DIGEST.test(b.settles)))) return fail('SCHEMA', 'recover body')
+        const newIds = freshKeys(b.devices, b.next_spare)
+        if (!newIds) return fail('SCHEMA', 'recover must bring fresh keys and a fresh spare')
+        const co = trustedCosigners(b.trusted_keys)
+        if (typeof co === 'string') return fail(state.trusted ? 'WRONG_SIGNER' : 'NOT_LISTED', co)
+        if (sig.key !== co[0].id) return fail('WRONG_SIGNER', 'recover is signed by the trusted people, in the order listed')
+        signerPub = co[0].pub
+        cosigners = co.slice(1)
+        wait = state.rules.recover_wait_s
+        const devs = b.devices as DualPublicKey[]
+        const ns = b.next_spare as string
+        const settles = b.settles as string | undefined
+        apply = (at) => {
+          for (const k of currentDevices(state)) state.devices[k].until = iso(at)
+          newIds.forEach((k, j) => { state.devices[k] = { key: devs[j], since: iso(at) }; everUsed.add(k) })
+          state.nextSpare = ns
+          everUsed.add(ns)
+          endGuardianship(at)
+          if (settles) state.settled.push(settles)
+        }
       } else {
         return fail('SCHEMA', 'unknown entry type')
       }
+      if (['add-device', 'remove-device', 'rotate', 'close', 'set-rules', 'check-in', 'set-heirs', 'set-guardian'].includes(e.type)) active = true
     }
 
     if (!signerPub || sig.key !== keyIdOf(signerPub)) return fail('WRONG_SIGNER', 'signature names another key')
     if (!dualVerify(sig, msg, signerPub, LOG_CTX)) return fail('BAD_SIGNATURE', 'signature does not verify')
+    if (multi) {
+      if (e.signatures.length !== 1 + cosigners.length) return fail('WRONG_SIGNER', 'wrong number of signatures')
+      // One person, one signature: a guardian, heir or professional who is also a trusted person counts once only.
+      if (new Set([sig.key, ...cosigners.map((x) => x.id)]).size !== 1 + cosigners.length) return fail('WRONG_SIGNER', 'the same key cannot sign twice')
+      for (let j = 0; j < cosigners.length; j++) {
+        const cs = e.signatures[j + 1]
+        if (cs.key !== cosigners[j].id) return fail('WRONG_SIGNER', 'co-signatures must follow the order of the keys given')
+        if (!dualVerify(cs, msg, cosigners[j].pub, LOG_CTX)) return fail('BAD_SIGNATURE', 'a co-signature does not verify')
+      }
+    }
+    const signers = [sig.key, ...cosigners.map((x) => x.id)]
 
-    // Witnesses in force for this entry; the signer never counts for its own entry (fork 6).
+    // Witnesses in force for this entry; no signer ever counts as a witness for its own entry (fork 6).
     const witnesses = state.witnesses
-    const t = seenTime(seq, digest, witnesses, sig.key)
+    const t = seenTime(seq, digest, witnesses, signers)
     if (t === undefined) {
       if (i === entries.length - 1) { tailCode = 'NOT_WITNESSED'; tailDetail = `entry ${seq}: not enough witnesses yet`; break }
       return fail('NOT_WITNESSED', 'not enough witnesses')
     }
 
+    if (quietS !== undefined && t - ms(state.lastActiveAt) < quietS * 1000) {
+      return fail('NOT_SILENT', `needs ${quietS} s of silence since the last entry signed by a device (${state.lastActiveAt})`)
+    }
+    if (claimHeir) {
+      const dev = heirDeviceAt(o, claimHeir.who, sig.key, t)
+      if (!dev.ok) return fail('HEIR_LOG_REFUSED', 'the claimant is not a current device of the named heir\'s identity')
+      if (dev.role === 'heir' && !claimHeir.line) return fail('NOT_LISTED', 'this heir\'s line may not claim in their place')
+    }
+
     before.push(cloneState(state))
     digests.push(digest)
     accepted = seq
+    if (active) {
+      state.lastActiveAt = iso(t) // any entry signed by a device or the spare resets the silence clock
+      endGuardianship(t) // and the owner being back ends a guardianship, with no wait (fork 3)
+    }
 
     if (e.type === 'veto') {
       if (t < pending!.effectAt) {
@@ -637,14 +913,14 @@ export function replayIdentity(o: ReplayOptions): ReplayResult {
     if (wait === 0) {
       apply(t)
     } else {
-      pending = { entry: e, digest, signer: sig.key, effectAt: t + wait * 1000, apply, witnesses }
+      pending = { entry: e, digest, signer: sig.key, signers, effectAt: t + wait * 1000, apply, witnesses }
     }
   }
 
   let pendingInfo: ReplayResult['pending']
   if (pending) {
     const lastSeq = pending.entry.seq
-    if (lastSeq === accepted && freshHead(lastSeq, pending.digest, pending.witnesses, pending.signer, pending.effectAt)) {
+    if (lastSeq === accepted && freshHead(lastSeq, pending.digest, pending.witnesses, pending.signers, pending.effectAt)) {
       pending.apply(pending.effectAt)
     } else {
       pendingInfo = { seq: pending.entry.seq, type: pending.entry.type, effect_at: iso(pending.effectAt) }
@@ -657,6 +933,7 @@ export function replayIdentity(o: ReplayOptions): ReplayResult {
     if (!entryShapeOk(x) || x.seq < 2 || x.seq > accepted || x.id !== id) continue
     const xd = entryDigest(x)
     if (xd === digests[x.seq - 1] || x.prev !== digests[x.seq - 2]) continue
+    if (state.settled.includes(digests[x.seq - 1])) continue // a recover settled this fork in favour of our version
     const st = before[x.seq - 1]
     const s = x.signatures[0]
     const pub: DualPublicKey | undefined =
@@ -671,7 +948,12 @@ export function replayIdentity(o: ReplayOptions): ReplayResult {
 
   // 3. Checker memory (fork 3, layer 1).
   if (o.memory) {
-    const m = o.memory.get(id)
+    let m = o.memory.get(id)
+    // A recover that has taken effect and names one of our entries settles a freeze this checker remembered (B2.6).
+    if (m && state.settled.some((d) => digests.includes(d))) {
+      const at = digests.indexOf(state.settled.find((d) => digests.includes(d))!)
+      if (m.frozen || (m.seq > at && digests[m.seq - 1] !== m.digest)) m = undefined
+    }
     if (m?.frozen) return out('FROZEN', { id, detail: 'this checker has seen two versions of this log' })
     if (m) {
       if (m.seq > accepted) return out('ROLLBACK', { id, detail: `this checker has already seen entry ${m.seq}` })
@@ -708,6 +990,58 @@ export function identityPinnedKeys(r: ReplayResult): Record<string, KeyRecord> {
       valid_from: d.since,
       valid_until: d.until ?? FAR_FUTURE,
       revoked: false,
+    }
+  }
+  return out
+}
+
+/** Each device's role (spec B1): 'owner' for the owner's own devices, 'heir' for devices added by succeed. */
+export function identityRoles(r: ReplayResult): Record<string, 'owner' | 'heir'> {
+  const out: Record<string, 'owner' | 'heir'> = {}
+  if (!r.usable || !r.state || !r.id) return out
+  for (const [k, d] of Object.entries(r.state.devices)) out[identityAuthority(r.id, k)] = d.role === 'heir' ? 'heir' : 'owner'
+  return out
+}
+
+/** Device keys with both halves, for a ModeGate (approval-mode records need both signatures). */
+export function identityDualKeys(r: ReplayResult): Record<string, DualKeyRecord> {
+  const out: Record<string, DualKeyRecord> = {}
+  if (!r.usable || !r.state || !r.id) return out
+  for (const [k, d] of Object.entries(r.state.devices)) {
+    out[identityAuthority(r.id, k)] = {
+      alg: 'ML-DSA-65',
+      public_key: d.key.ml_dsa_65,
+      slh_dsa_sha2_192s: d.key.slh_dsa_sha2_192s,
+      valid_from: d.since,
+      valid_until: d.until ?? FAR_FUTURE,
+      revoked: false,
+    }
+  }
+  return out
+}
+
+/** A guardianship as a gate sees it (spec B4): the guardian's key, valid only while the guardianship is active,
+ *  and what they may do. Kept apart from identityPinnedKeys on purpose: a gate that does not know about roles
+ *  never accepts a guardian. */
+export type { GuardianGrant }
+
+export function identityGuardians(r: ReplayResult): Record<string, GuardianGrant> {
+  const out: Record<string, GuardianGrant> = {}
+  if (!r.usable || !r.state || !r.id) return out
+  for (const g of r.state.guardians) {
+    const a = identityAuthority(r.id, g.keyId)
+    // The same guardian may have served more than once; the newest guardianship decides.
+    if (out[a] && ms(out[a].key.valid_from) > ms(g.since)) continue
+    out[a] = {
+      key: {
+        alg: 'ML-DSA-65',
+        public_key: g.key.ml_dsa_65,
+        slh_dsa_sha2_192s: g.key.slh_dsa_sha2_192s,
+        valid_from: g.since,
+        valid_until: g.until ?? FAR_FUTURE,
+        revoked: false,
+      },
+      scope: g.scope,
     }
   }
   return out

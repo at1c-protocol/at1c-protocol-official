@@ -147,7 +147,9 @@ The payload the gate runs is the one it checked, re-parsed from its canonical fo
 ```
 
 - A key record without `slh_dsa_sha2_192s` can still verify receipts, but never a mode record or policy.
-- Identity-log device keys (`at1c-id:…#k:…`, `identity-log.md` §7) are already dual and are accepted the same way once the gate pins them.
+- Identity-log device keys (`at1c-id:…#k:…`, `identity-log.md` §7) are already dual and are accepted the same way once the gate pins them (SDK: `identityDualKeys`).
+- **A block outlives the key that made it.** A `never` record made while its key was valid keeps blocking after the key ends (a device removed, an owner succeeded by an heir), until it is cancelled. Standing and everyday records stop when their key ends. [AT1C choice: an ending never widens]
+- **Guardians** (`identity-log.md` §11.4) are not pinned like devices. A gate given the guardian list (SDK: `ModeGate` option `guardians`) accepts from a guardian: `never` records made during the guardianship (they outlive it, as above); `standing` records only inside the scope the owner wrote, at most 90 days long, and only while the guardianship is active; cancels while active. A guardian's `everyday` records are never used. Outside the scope: `OUT_OF_SCOPE`.
 - First use: the owner's `mora-1` gets an SLH-DSA partner key, backed up like `mora-1` (paper passphrase, off-laptop copy, proven to open). [owner, 10 Dec Q3]
 
 ## 7. What the human sees and signs
@@ -169,7 +171,7 @@ Published Rule 4 asks for independent time proof before higher-risk actions. For
 
 ## 10. Result codes (mode path)
 
-Runs: `RUN_STANDING`, `RUN_EVERYDAY`. Refusals: `NEVER`, `ASK` (+ reason, §3.2), `GATE_ERROR`. Record problems (reported for diagnosis; the record is ignored and the request falls to `ASK`): `SCHEMA`, `UNKNOWN_AUTHORITY`, `KEY_NOT_VALID`, `NOT_DUAL_KEY`, `BAD_SIGNATURE`, `NOT_YET_VALID`, `EXPIRED`, `TOO_LONG`, `CANCELLED`, `AUDIENCE_MISMATCH`.
+Runs: `RUN_STANDING`, `RUN_EVERYDAY`. Refusals: `NEVER`, `ASK` (+ reason, §3.2), `GATE_ERROR`. Record problems (reported for diagnosis; the record is ignored and the request falls to `ASK`): `SCHEMA`, `UNKNOWN_AUTHORITY`, `KEY_NOT_VALID`, `NOT_DUAL_KEY`, `BAD_SIGNATURE`, `NOT_YET_VALID`, `EXPIRED`, `TOO_LONG`, `CANCELLED`, `AUDIENCE_MISMATCH`, `OUT_OF_SCOPE` (a guardian's record outside their scope).
 
 ## 11. Check against the five Core Safety Rules (`docs/protocol.md`, Chapter 6)
 

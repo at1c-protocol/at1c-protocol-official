@@ -353,7 +353,23 @@ const log = replayIdentity({ entries, statements, now: new Date(), expectedId: m
 const gate = new Gate({ audience: 'my-gate', pinned: { ...pinnedKeys, ...identityPinnedKeys(log) }, /* … */ })
 ```
 
-Signing a log entry takes a couple of seconds (SLH-DSA); checking takes milliseconds. Part 2 (recovery by trusted people, inheritance, duress code) is next.
+Signing a log entry takes a couple of seconds (SLH-DSA); checking takes milliseconds.
+
+### Part 2 (new in 4.3): still here, guardian, heirs, recovery
+
+Spec: `spec/identity-log.md` section 11. Every route needs your trusted people, runs on your witnesses' clock, and waits so you (or anyone you named) can say no.
+
+- **`check-in`**: anything a device signs resets your silence clock; this entry exists just for that.
+- **`set-guardian` / `guardian-start`**: a guardian you named can step in after 14 days of silence, with your trusted people, then a 7-day wait. Gates get guardian keys from `identityGuardians(log)`, kept apart from your device keys, and accept from them only *never* blocks, standing approvals inside the scope you wrote (`ModeGate` option `guardians`), and one-off approvals of everyday actions (`Gate` option `allowAuthority` with `guardianReceiptRule`). Sign anything and the guardianship ends.
+- **`set-heirs` / `succeed`**: heirs in order (another AT1C identity, whose line may follow, or a single key such as a charity's). The first may claim after 6 months of silence, each later heir 90 days more; then 30 days anyone can stop. An heir identity's own log travels beside yours (`heirLogs`). When it takes effect, your devices end, the heir's keys take over (role `heir`, see `identityRoles`), and your *never* blocks keep blocking.
+- **`recover`**: your trusted people give you new devices (7-day wait, any device can stop it), and can settle a frozen identity (`settles`).
+
+```ts
+import { replayIdentity, identityDualKeys, identityGuardians, ModeGate } from '@at1c/sdk'
+
+const log = replayIdentity({ entries, statements, heirLogs, now: new Date(), expectedId: myId })
+const modes = new ModeGate({ audience: 'my-gate', pinned: identityDualKeys(log), guardians: () => identityGuardians(log), /* … */ })
+```
 
 **Also coming** (designed in the specification, not yet in the SDK):
 
@@ -370,7 +386,7 @@ These are from the spec, and they are what the roadmap above works on:
 - A receipt authorises one action. Limits on repeated actions (spend caps, "N per day") are not implemented yet.
 - The nonce store is a hard dependency, and gates that share one audience name need a shared store.
 - The agent does not yet prove its own identity, so a stolen valid bundle can be presented by any caller at the gate it names.
-- Recovery by trusted people (when both the phone and the paper spare are lost) and inheritance are designed but not built yet (identity log part 2). Several devices per person and moving to a new phone with the paper spare work today (identity log part 1).
+- Silence is not death: an heir's claim rests on months of silence, your trusted people and a wait anyone can stop, not on proof of death. The will and probate decide legally. A duress code is not built yet.
 - Terminal display does not yet filter lookalike or bidirectional Unicode characters.
 
 Full list: `spec/receipt.md` section 7 and `spec/keys.md`.

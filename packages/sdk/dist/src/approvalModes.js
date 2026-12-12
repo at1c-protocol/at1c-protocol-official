@@ -38,6 +38,7 @@ exports.newRecordId = newRecordId;
 exports.modeRecordShapeOk = modeRecordShapeOk;
 exports.cancelShapeOk = cancelShapeOk;
 exports.policyShapeOk = policyShapeOk;
+exports.scopeItemOk = scopeItemOk;
 exports.renderModeRecord = renderModeRecord;
 exports.makeModeRecord = makeModeRecord;
 exports.makeCancel = makeCancel;
@@ -46,6 +47,7 @@ exports.checkModeRecord = checkModeRecord;
 exports.checkCancel = checkCancel;
 exports.checkGatePolicy = checkGatePolicy;
 exports.policyLoosens = policyLoosens;
+exports.inGuardianScope = inGuardianScope;
 exports.withPartnerKey = withPartnerKey;
 // AT1C approval modes, format 1 (spec/approval-modes.md). A human sets limits once in a signed mode record
 // (standing, everyday or never); a gate then runs matching actions without asking, checks every action against the
@@ -246,6 +248,33 @@ function policyShapeOk(p) {
             return false;
     return true;
 }
+/** Shape of one guardian scope item (identity log batch 2, spec B2.3): an action, exact resources and, optionally,
+ *  caps shaped like a standing record's limits. */
+function scopeItemOk(x) {
+    if (!isObj(x) || !exactKeys(x, ['type', 'resources'], ['limits']) || !nonEmpty(x.type))
+        return false;
+    const res = x.resources;
+    if (!Array.isArray(res) || res.length < 1 || res.length > MAX_RESOURCES || !res.every(plainName))
+        return false;
+    for (let i = 1; i < res.length; i++)
+        if (!(res[i - 1] < res[i]))
+            return false;
+    if (own(x, 'limits')) {
+        const l = x.limits;
+        if (!isObj(l) || !exactKeys(l, ['period', 'count_per_period'], ['per_action_max', 'per_period_max']))
+            return false;
+        if (l.period !== 'day' && l.period !== 'week' && l.period !== 'month')
+            return false;
+        if (!isInt(l.count_per_period, 1, 1000000))
+            return false;
+        const hasA = own(l, 'per_action_max'), hasP = own(l, 'per_period_max');
+        if (hasA !== hasP)
+            return false;
+        if (hasA && (!isInt(l.per_action_max, 1, MAX_AMOUNT) || !isInt(l.per_period_max, 1, MAX_AMOUNT)))
+            return false;
+    }
+    return true;
+}
 // ── Building and signing (the human's side) ─────────────────────────────────────────────────────────────────────
 const unitText = (n, field) => (field ? `${n} (${field})` : String(n));
 /** The fixed-form text the human is shown, built only from the record's own fields (spec section 7). Never agent text.
@@ -438,6 +467,27 @@ class ModeStateDir {
     }
 }
 exports.ModeStateDir = ModeStateDir;
+/** Is a guardian's standing record inside their scope (spec B4)? Same type, resources a subset, caps no larger,
+ *  same period. */
+function inGuardianScope(r, scope) {
+    if (r.mode !== 'standing' || !r.limits)
+        return false;
+    const l = r.limits;
+    return scope.some((it) => {
+        if (it.type !== r.action.type || !r.action.resources.every((x) => it.resources.includes(x)))
+            return false;
+        if (!it.limits)
+            return true;
+        const c = it.limits;
+        if (l.period !== c.period || l.count_per_period > c.count_per_period)
+            return false;
+        if (c.per_action_max === undefined)
+            return true;
+        return l.per_action_max !== undefined && l.per_period_max !== undefined &&
+            l.per_action_max <= c.per_action_max && l.per_period_max <= c.per_period_max;
+    });
+}
+const GUARDIAN_CAP_S = 90 * 86400;
 /** The approval-modes side of a gate (spec section 3). Holds only public keys. */
 class ModeGate {
     constructor(o) {
@@ -449,6 +499,47 @@ class ModeGate {
         this.state = new ModeStateDir(o.stateDir);
     }
     now() { return (this.o.now ?? (() => new Date()))(); }
+    guardianList() {
+        if (!this.o.guardians)
+            return {};
+        const g = this.o.guardians();
+        if (!isObj(g))
+            throw new Error('guardians() must return an object');
+        return g;
+    }
+    /** Checks a record signed by the owner (pinned) or by a guardian, with the guardian rules (spec B4). */
+    checkRecord(r, now, category, guardians) {
+        const ctx = { audience: this.o.audience, now, category };
+        if (own(this.o.pinned, r.authority) || !own(guardians, r.authority)) {
+            const code = checkModeRecord(r, { ...ctx, pinned: this.o.pinned });
+            // A block outlives the key that made it (an ending never widens): a "never" record made while its key was
+            // valid keeps blocking after that key ends (device removed, owner succeeded by an heir), until cancelled.
+            if (code === 'KEY_NOT_VALID' && r.mode === 'never' && own(this.o.pinned, r.authority)) {
+                const k = this.o.pinned[r.authority];
+                if (isObj(k) && isTime(k.valid_from) && isTime(k.valid_until) && k.revoked === false &&
+                    ms(r.issued_at) >= ms(k.valid_from) && ms(r.issued_at) < ms(k.valid_until)) {
+                    return checkModeRecord(r, { ...ctx, pinned: { [r.authority]: { ...k, valid_until: '9999-12-31T23:59:59Z' } } });
+                }
+            }
+            return code;
+        }
+        const g = guardians[r.authority];
+        if (!isObj(g) || !isObj(g.key) || !isTime(g.key.valid_from) || !isTime(g.key.valid_until))
+            return 'KEY_NOT_VALID';
+        const from = ms(g.key.valid_from), until = ms(g.key.valid_until);
+        const issued = ms(r.issued_at);
+        if (issued < from || issued >= until)
+            return 'KEY_NOT_VALID'; // made outside the guardianship
+        if (r.mode === 'never') {
+            // A block made during the guardianship stays until someone cancels it.
+            return checkModeRecord(r, { ...ctx, pinned: { [r.authority]: { ...g.key, valid_until: '9999-12-31T23:59:59Z' } } });
+        }
+        if (r.mode !== 'standing' || !Array.isArray(g.scope) || !inGuardianScope(r, g.scope))
+            return 'OUT_OF_SCOPE';
+        if (ms(r.expires_at) - issued > GUARDIAN_CAP_S * 1000)
+            return 'TOO_LONG';
+        return checkModeRecord(r, { ...ctx, pinned: { [r.authority]: g.key } }); // ends when the guardianship ends
+    }
     /** Offers a signed gate policy (spec section 4). The first policy is accepted as is (set-up). After that:
      *  an older seq is refused (rollback); tightening takes effect at once; loosening waits loosen_wait_s of the
      *  policy in force, from when this gate first saw it; a type ever marked money or personal_data can never become
@@ -517,8 +608,13 @@ class ModeGate {
     cancelledIds(now) {
         const have = new Set(this.state.readJson('cancelled.json', []));
         const before = have.size;
+        const pinned = {};
+        for (const [a, g] of Object.entries(this.guardianList()))
+            if (isObj(g))
+                pinned[a] = g.key; // active guardians may cancel
+        Object.assign(pinned, this.o.pinned); // the owner's keys win
         for (const c of this.o.cancels ? this.o.cancels() : []) {
-            if (checkCancel(c, { audience: this.o.audience, pinned: this.o.pinned, now }) === 'OK')
+            if (checkCancel(c, { audience: this.o.audience, pinned, now }) === 'OK')
                 have.add(c.cancels);
         }
         if (this.o.revoked) {
@@ -540,12 +636,13 @@ class ModeGate {
             const now = this.now();
             const cat = this.categoryOfLocked(a.type, now);
             const cancelled = this.cancelledIds(now);
+            const guardians = this.guardianList();
             for (const r of this.o.records()) {
                 if (!modeRecordShapeOk(r) || r.mode !== 'never')
                     continue;
                 if (!this.matches(r, a) || cancelled.has(r.record_id))
                     continue;
-                if (checkModeRecord(r, { audience: this.o.audience, pinned: this.o.pinned, now, category: cat }) === 'OK')
+                if (this.checkRecord(r, now, cat, guardians) === 'OK')
                     return r.record_id;
             }
             return null;
@@ -579,6 +676,7 @@ class ModeGate {
         const policy = this.settle(st, now).current;
         const category = own(policy.categories, a.type) ? policy.categories[a.type] : 'higher';
         const cancelled = this.cancelledIds(now);
+        const guardians = this.guardianList();
         const all = this.o.records();
         if (!Array.isArray(all))
             throw new Error('records() must return an array');
@@ -589,7 +687,7 @@ class ModeGate {
                 continue;
             if (r.audience !== this.o.audience)
                 continue;
-            const code = cancelled.has(r.record_id) ? 'CANCELLED' : checkModeRecord(r, { audience: this.o.audience, pinned: this.o.pinned, now, category });
+            const code = cancelled.has(r.record_id) ? 'CANCELLED' : this.checkRecord(r, now, category, guardians);
             if (code === 'EXPIRED' || code === 'CANCELLED') {
                 if (r.action.resources.includes(a.resource))
                     sawEnded = true;

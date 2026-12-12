@@ -32,7 +32,7 @@ export { AT1C, terminalPrompt, sanitiseAuthority } from './src/client';
 export type { AT1COptions, EnforceConfig, EnforceResult } from './src/client';
 export { LocalKeyApprover, renderRequest, newReceiptId, receiptOnly } from './src/approver';
 export type { Approver, ApprovalRequest, ReceiptV3, ReceiptV2, Bundle, ActionClass, Prompt } from './src/approver';
-export { Gate, FileNonceStore, MemoryNonceStore, approveAndRun, NO_REVOCATIONS, fileRevocationList } from './src/gate';
+export { Gate, FileNonceStore, MemoryNonceStore, approveAndRun, NO_REVOCATIONS, fileRevocationList, guardianReceiptRule } from './src/gate';
 export type { GateOptions, GateAction, GateResult } from './src/gate';
 export { generateKeyPair, publicKeyToHex, secretKeyToHex, hexToPublicKey, hexToSecretKey, } from './src/crypto';
 export { saveKeyPair, loadKeyPair, loadOrCreateKeyPair, getPublicKeyFromFile, } from './src/keys';
@@ -49,8 +49,8 @@ export { renderRepoFiles, showPath, isRepoPayload, MAX_REPO_FILES, MAX_REPO_LIST
 export type { RepoGateOptions, MergeRequest, RepoGateResult, RepoGateCode } from './src/repoGate';
 export { auditRepoReceipts } from './src/repoAudit';
 export type { AuditOptions, AuditReport, AuditEntry, AuditCode } from './src/repoAudit';
-export { ModeGate, ModeStateDir, makeModeRecord, makeCancel, makeGatePolicy, renderModeRecord, checkModeRecord, checkCancel, checkGatePolicy, modeRecordShapeOk, cancelShapeOk, policyShapeOk, policyLoosens, newRecordId, withPartnerKey, MANDATE_CONTEXT, MANDATE_CANCEL_CONTEXT, GATE_POLICY_CONTEXT, DUAL_ALGS, } from './src/approvalModes';
-export type { Mode, RiskCategory, Period, DualKeyRecord, DualSigner, RecordSignature, Limits, ModeRecord, CancelRecord, GatePolicy, RecordCode, AskReason, ModeDecision, ModeAction, ModeGateOptions, } from './src/approvalModes';
-export { dualKeygen, keyIdOf, isDualPublicKey, entryDigest, identityIdOf, buildCreate, buildNext, signEntry, signStatement, replayIdentity, identityPinnedKeys, identityAuthority, MemoryIdentityMemory, FileIdentityMemory, DEFAULT_RULES, IDENTITY_WITNESS_CONTEXT, } from './src/identityLog';
-export type { DualPublicKey, DualKeyPair, DualSignature, Rules, WitnessSet, TrustedSet, EntryType, LogEntry, WitnessStatement, IdentityCode, DeviceRecord, IdentityState, ReplayResult, ReplayOptions, IdentityMemory, IdentityMemoryRecord, } from './src/identityLog';
+export { ModeGate, ModeStateDir, makeModeRecord, makeCancel, makeGatePolicy, renderModeRecord, checkModeRecord, checkCancel, checkGatePolicy, modeRecordShapeOk, cancelShapeOk, policyShapeOk, policyLoosens, newRecordId, withPartnerKey, inGuardianScope, MANDATE_CONTEXT, MANDATE_CANCEL_CONTEXT, GATE_POLICY_CONTEXT, DUAL_ALGS, } from './src/approvalModes';
+export type { Mode, RiskCategory, Period, DualKeyRecord, DualSigner, RecordSignature, Limits, ModeRecord, CancelRecord, GatePolicy, RecordCode, AskReason, ModeDecision, ModeAction, ModeGateOptions, GuardianGrant, } from './src/approvalModes';
+export { dualKeygen, keyIdOf, isDualPublicKey, entryDigest, identityIdOf, buildCreate, buildNext, signEntry, signStatement, replayIdentity, identityPinnedKeys, identityAuthority, identityRoles, identityDualKeys, identityGuardians, MAX_HEIR_DEPTH, DEFAULT_HEIR_QUIET_S, MIN_HEIR_QUIET_S, DEFAULT_CLAIM_WINDOW_S, MIN_CLAIM_WINDOW_S, DEFAULT_SUCCEED_WAIT_S, DEFAULT_GUARDIAN_QUIET_S, MIN_GUARDIAN_QUIET_S, DEFAULT_GUARDIAN_WAIT_S, MemoryIdentityMemory, FileIdentityMemory, DEFAULT_RULES, IDENTITY_WITNESS_CONTEXT, } from './src/identityLog';
+export type { DualPublicKey, DualKeyPair, DualSignature, Rules, WitnessSet, TrustedSet, EntryType, LogEntry, WitnessStatement, IdentityCode, DeviceRecord, IdentityState, ReplayResult, ReplayOptions, IdentityMemory, IdentityMemoryRecord, Heir, HeirsSetting, GuardianSetting, GuardianScopeItem, GuardianRecord, } from './src/identityLog';
 //# sourceMappingURL=index.d.ts.map

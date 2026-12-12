@@ -51,6 +51,22 @@ export interface GateOptions {
    *  one-off approval until the human cancels the block. Pass `modeGate.isBlocked.bind(modeGate)`. A throw refuses
    *  (GATE_ERROR). */
   blocked?: (action: GateAction) => string | null
+  /** Optional (identity log batch 2, spec B4). Asked before the receipt is checked, with the receipt's signer and
+   *  the action; false refuses (NOT_PERMITTED) without spending the receipt. Use it when guardian keys are in
+   *  `pinned`: `guardianReceiptRule` lets a guardian sign one-off approvals for everyday actions only. A throw
+   *  refuses (GATE_ERROR). */
+  allowAuthority?: (authority: string, action: GateAction) => boolean
+}
+
+/** A rule for `allowAuthority`: a guardian (an authority in `guardians()`) may approve one-off only actions whose
+ *  type is everyday at this gate (`categoryOf`, e.g. `modeGate.categoryOf.bind(modeGate)`); everyone else as usual. */
+export function guardianReceiptRule(guardians: () => Set<string>, categoryOf: (type: string) => string):
+  (authority: string, action: GateAction) => boolean {
+  return (authority, action) => {
+    const g = guardians()
+    if (!(g instanceof Set)) throw new Error('guardians() must return a Set')
+    return !g.has(authority) || categoryOf(action.type) === 'everyday'
+  }
 }
 
 /** Explicit opt-out: this Gate has no revocation list. Use only when that is a deliberate choice. */
@@ -86,7 +102,7 @@ export interface GateAction {
 
 export type GateResult<T> =
   | { status: 'executed'; result: T }
-  | { status: 'refused'; code: VerifyCode | 'GATE_ERROR' | 'NO_ATTACHMENT' | 'NEVER' }
+  | { status: 'refused'; code: VerifyCode | 'GATE_ERROR' | 'NO_ATTACHMENT' | 'NEVER' | 'NOT_PERMITTED' }
 
 export class Gate {
   constructor(private readonly o: GateOptions) {
@@ -118,6 +134,15 @@ export class Gate {
         if (this.o.blocked(action) !== null) return { status: 'refused', code: 'NEVER' }
       } catch {
         return { status: 'refused', code: 'GATE_ERROR' } // fail closed: the block list could not be read
+      }
+    }
+    if (this.o.allowAuthority !== undefined) {
+      const who = b.receipt?.approval?.authority
+      if (typeof who !== 'string') return { status: 'refused', code: 'SCHEMA' }
+      try {
+        if (this.o.allowAuthority(who, action) !== true) return { status: 'refused', code: 'NOT_PERMITTED' }
+      } catch {
+        return { status: 'refused', code: 'GATE_ERROR' }
       }
     }
     let canonical: string

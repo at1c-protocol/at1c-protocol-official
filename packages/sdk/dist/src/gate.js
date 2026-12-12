@@ -34,6 +34,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Gate = exports.NO_REVOCATIONS = exports.FileNonceStore = exports.MemoryNonceStore = void 0;
+exports.guardianReceiptRule = guardianReceiptRule;
 exports.fileRevocationList = fileRevocationList;
 exports.approveAndRun = approveAndRun;
 // AT1C Gate (receipt format 3). Runs spec/receipt.md section 5 before any side effect (Rule 4, Verification Before Execution).
@@ -77,6 +78,16 @@ class FileNonceStore {
     }
 }
 exports.FileNonceStore = FileNonceStore;
+/** A rule for `allowAuthority`: a guardian (an authority in `guardians()`) may approve one-off only actions whose
+ *  type is everyday at this gate (`categoryOf`, e.g. `modeGate.categoryOf.bind(modeGate)`); everyone else as usual. */
+function guardianReceiptRule(guardians, categoryOf) {
+    return (authority, action) => {
+        const g = guardians();
+        if (!(g instanceof Set))
+            throw new Error('guardians() must return a Set');
+        return !g.has(authority) || categoryOf(action.type) === 'everyday';
+    };
+}
 /** Explicit opt-out: this Gate has no revocation list. Use only when that is a deliberate choice. */
 const NO_REVOCATIONS = () => new Set();
 exports.NO_REVOCATIONS = NO_REVOCATIONS;
@@ -134,6 +145,18 @@ class Gate {
             }
             catch {
                 return { status: 'refused', code: 'GATE_ERROR' }; // fail closed: the block list could not be read
+            }
+        }
+        if (this.o.allowAuthority !== undefined) {
+            const who = b.receipt?.approval?.authority;
+            if (typeof who !== 'string')
+                return { status: 'refused', code: 'SCHEMA' };
+            try {
+                if (this.o.allowAuthority(who, action) !== true)
+                    return { status: 'refused', code: 'NOT_PERMITTED' };
+            }
+            catch {
+                return { status: 'refused', code: 'GATE_ERROR' };
             }
         }
         let canonical;

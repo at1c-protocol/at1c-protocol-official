@@ -1,6 +1,6 @@
 # AT1C Identity Log Specification — format 1
 
-**Status:** Draft. Batch 1 built in `@at1c/sdk` 4.1 (`src/identityLog.ts`). Batch 2 (`recover`, `set-heir`, `succeed`, settling a freeze, a duress code) is part of the format but not built; this version refuses those entries.
+**Status:** Draft. Batch 1 built in `@at1c/sdk` 4.1; batch 2 (§11: `check-in`, `set-heirs`, `set-guardian`, `guardian-start`, `succeed`, `recover`, settling a freeze) built in 4.3 (`src/identityLog.ts`). Still to come: a duress code (stage 3).
 
 Normative words (MUST, SHOULD) follow RFC 2119. **[standard]** marks an established pattern; **[AT1C choice]** marks a judgment call specific to this protocol. Neither has been externally reviewed. Conventions follow `receipt.md`: JSON, RFC 8785 JCS, base64url without padding, `YYYY-MM-DDTHH:MM:SSZ` times, no floats.
 
@@ -88,13 +88,16 @@ No other fields are allowed.
 | `close` | 1 | a device | `{}` | 72 h | another device, **or a trusted person** |
 | `set-rules` | 1 | a device | §3.3 | 72 h | another device, **or a trusted person** |
 | `veto` | 1 | an allowed vetoer | §3.4 | none | — |
-| `recover` | 2 | trusted people (threshold) | new devices, new spare (and which version wins, to settle a freeze) | 7 days | a device |
-| `set-heir`, `succeed` | 2 | to design | to design (dead man's switch) | to design | to design |
+| `check-in` | 2 | a device | `{}` | none | — |
+| `set-heirs`, `set-guardian` | 2 | a device | §11.2 | 72 h | another device, **or a trusted person** |
+| `guardian-start` | 2 | a named guardian + trusted people | §11.2.4 | 7 days | a device, **or a trusted person** |
+| `succeed` | 2 | a named heir + trusted people (+ professional) | §11.2.5 | 30 days | a device, **a trusted person, or an earlier heir** |
+| `recover` | 2 | trusted people (threshold) | §11.2.6 | 7 days | a device |
 
 Rules for all types:
 - A key can be added only once, ever. A removed or used key never comes back; use a new key. [AT1C choice: keeps the history of each key simple]
 - The last device cannot be removed.
-- **Trusted people can only say no.** In batch 1 they can veto `rotate`, `close` and `set-rules` (the changes that hand over control or cannot be undone), and nothing else. Reason: if someone holds the person and their devices, the person cannot veto, but trusted people out of reach still can. [AT1C choice]
+- **Trusted people can only say no, except where batch 2 asks them to co-sign** (`guardian-start`, `succeed`, `recover`). They can veto `rotate`, `close`, `set-rules`, `set-heirs`, `set-guardian`, `guardian-start` and `succeed` (the changes that hand over control or cannot be undone), and nothing else. Reason: if someone holds the person and their devices, the person cannot veto, but trusted people out of reach still can. [AT1C choice]
 
 ### 3.1 `create`
 
@@ -169,11 +172,11 @@ Witnesses never judge, approve or block. They only record what they saw first, a
 
 1. Check `create`: shape, every listed device signed it, compute the ID. A checker that trusts one ID refuses a log for any other (`WRONG_ID`).
 2. For each later entry: shape; `id`, `seq`, `prev`; an allowed signer as the log stood just before it; both signature halves; enough witnesses; waits and vetoes (§5).
-3. **Freeze.** Two different, validly signed entries with the same number and the same previous entry mean someone wrote two versions of the log. The identity is `FROZEN`: it answers frozen for everything until settled by trusted people (batch 2). Until then it stays frozen (fail closed). Frozen is better than stolen.
+3. **Freeze.** Two different, validly signed entries with the same number and the same previous entry mean someone wrote two versions of the log. The identity is `FROZEN`: it answers frozen for everything until settled by trusted people (`recover` with `settles`, §11.2.6). Until then it stays frozen (fail closed). Frozen is better than stolen.
 4. **Memory.** A checker SHOULD keep, per ID, the newest entry it accepted. A later copy that does not reach that entry is refused (`ROLLBACK`); one with a different entry at that number is `FROZEN`.
 5. After `close` takes effect, every device stops counting from that moment, and nothing may follow (`CLOSED`).
 
-Result codes: `OK`, `PENDING` (newest entry still waiting), `NOT_WITNESSED` (newest entry not yet witnessed), `CLOSED`, and refusals `SCHEMA`, `BAD_SIGNATURE`, `WRONG_SIGNER`, `BROKEN_CHAIN`, `FROZEN`, `ROLLBACK`, `WRONG_ID`. An entry that is not witnessed, or is refused, anywhere but at the newest position refuses the whole log. Every refusal names its reason.
+Result codes: `OK`, `PENDING` (newest entry still waiting), `NOT_WITNESSED` (newest entry not yet witnessed), `CLOSED`, and refusals `SCHEMA`, `BAD_SIGNATURE`, `WRONG_SIGNER`, `BROKEN_CHAIN`, `FROZEN`, `ROLLBACK`, `WRONG_ID`, `NOT_SILENT`, `NOT_LISTED`, `HEIR_LOG_REFUSED` (§11.5). An entry that is not witnessed, or is refused, anywhere but at the newest position refuses the whole log. Every refusal names its reason.
 
 ## 7. Approval receipts signed by an identity
 
@@ -186,7 +189,7 @@ Result codes: `OK`, `PENDING` (newest entry still waiting), `NOT_WITNESSED` (new
 ## 8. Honest limits
 
 1. **A thief who reaches the witnesses first** is "first seen". The defence is the waiting period plus a veto from a device the owner still holds, or a trusted person.
-2. **Coercion.** If someone holds the person and their devices, waits do not help on their own. Trusted people's veto on `rotate`, `close` and `set-rules` helps, because they are out of reach. No protocol fully fixes coercion. Batch 2: a duress code (looks like approval, quietly raises an alarm).
+2. **Coercion.** If someone holds the person and their devices, waits do not help on their own. Trusted people's veto on `rotate`, `close` and `set-rules` helps, because they are out of reach. No protocol fully fixes coercion. Stage 3: a duress code (looks like approval, quietly raises an alarm).
 3. **A copy cut short before a device removal** still shows the old device as current. The checker's memory catches it once it has seen the newer log; asking the witnesses for a fresh `head` catches it at once. A stolen device can sign receipts until its removal takes effect, and longer at a checker that has not seen the newer log. Short receipt lifetimes and quick removal shrink the window.
 4. **Witnesses can collude.** A threshold of lying witnesses can bend time or be "first seen" for a thief. Choose witnesses from different parts of life; use different people for witnessing and recovery; outside time proofs remove the time part later.
 5. **Privacy.** The log shows how many devices, witnesses and trusted people someone has. Trusted people appear as key IDs only; there are no names or labels anywhere.
@@ -206,3 +209,142 @@ Result codes: `OK`, `PENDING` (newest entry still waiting), `NOT_WITNESSED` (new
 ## 10. Test vectors
 
 `spec/test-vectors/identity-log-v1.json` (made by `tools/gen-identity-vectors.mjs`; THROWAWAY keys from fixed seeds): 22 scenarios, from a plain `create` to a spare takeover, vetoes by a device and by a trusted person, set-rules, close, a two-faced log, a two-faced witness and the cut-off rule. `tools/check_identity_vectors.py` checks every key ID, digest, the ID and **both** halves of every signature independently, with the OpenSSL command line (OpenSSL 3.5 or later).
+
+`spec/test-vectors/identity-log-v1-batch2.json` (made by `tools/gen-identity-vectors-b2.mjs`): 23 batch 2 scenarios — heirs and guardian set; a guardian starting after silence, too early, vetoed, and ended by the owner's check-in; the first heir (an identity, with its own log beside) succeeding, too early, without its log, vetoed by the living owner and by a trusted person; the second heir (a single key) too early and succeeding, and vetoed by the first heir; recovery, vetoed recovery, a freeze held and then settled by recovery; and an heir's line: identity B, named with `line: true`, passed to its heir C, and C claims in B's place (refused when B was named with `line: false`, and when C's log is missing). It also carries signed approval-mode records for the guardian gate tests. The same checker checks it, plus the signer order of every multi-signed entry.
+
+---
+
+## 11. Batch 2: still here, guardian, heirs, recovery
+
+Conventions as in batch 1: dual keys and dual signatures (§1), entries (§2), witness time (§4–§5), no free text. Default lengths below are SDK constants (`DEFAULT_HEIR_QUIET_S` and the like).
+
+### 11.0 In plain words
+
+- **Still here.** Any entry you sign resets your silence clock. A tiny `check-in` entry exists just for that.
+- **Your guardian** (illness). You name them in advance and write what they may do. After 14 days of silence, they can step in with your trusted people's co-signatures, then a 7-day wait anyone can stop. The moment you sign anything, they are out.
+- **Your heirs** (death). You name them in order, optionally "pass down their line", optionally a cause last, optionally your will's salted fingerprint and a solicitor. After 6 months of silence, the first heir can claim with your trusted people's co-signatures, then 30 days anyone can stop. Each later heir waits a further 90 days. If nobody on the list claims, nothing passes.
+- **Recovery** (lost everything but your trusted people). They co-sign new devices for you, then 7 days anyone can stop. The same entry settles a frozen identity by saying which version is yours.
+
+### 11.1 Who signs, and silence
+
+- **Roles.** Every device key now has a role: `owner` (all batch 1 devices) or `heir` (added by `succeed`). Guardians are not devices; they hold a separate, temporary role (§11.4). [AT1C choice]
+- **Several signers.** `guardian-start`, `succeed` and `recover` carry more than one signature: the main signer first, then co-signers. A co-signer whose public key is not yet in the log (a trusted person, a professional) is given in the body and MUST hash to the key ID the log names, as for `veto` (§3.4). [AT1C choice]
+- **Silence** = seen time of the claiming entry minus seen time of the newest entry signed by a current device or the paper spare (any type, a device's veto included; at the start, the `create` entry). Both are witness times (§5), never the claimant's clock. [AT1C choice, owner]
+
+### 11.2 New entry types
+
+| Type | Signed by | Needs silence of | Wait (default) | Veto by |
+|---|---|---|---|---|
+| `check-in` | a current device | — | none | — |
+| `set-heirs` | a current device | — | 72 h | another device, or a trusted person |
+| `set-guardian` | a current device | — | 72 h | another device, or a trusted person |
+| `guardian-start` | a named guardian + trusted people (threshold) | guardian quiet (14 days) | 7 days | a device, or a trusted person |
+| `succeed` | a named heir + trusted people (threshold) [+ professional, if required] | heir quiet (6 months) + 90 days × the heir's place in the list | 30 days | a device, a trusted person, **or an heir earlier in the list** |
+| `recover` | trusted people (threshold) | — | 7 days | a device |
+
+- `set-heirs` and `set-guardian` follow `set-rules` (§3.3): the wait and vetoes of the rules in force **before** the entry, so nobody shortens their own wait. [AT1C choice]
+- "An heir earlier in the list may veto" a later heir's claim: they were entitled first. [AT1C choice]
+
+#### 11.2.1 `check-in`
+Body `{}`. Signed by a current device; no wait. Its only effect: resets silence; ends an active guardianship (§11.4).
+
+#### 11.2.2 `set-heirs`
+```json
+{
+  "heirs": [ { "who": "at1c-id:<hex>", "line": true }, { "who": "k:<hex>", "line": false } ],
+  "quiet_s": 15552000, "claim_window_s": 7776000, "wait_s": 2592000,
+  "paper": "sha256:<salted fingerprint>",
+  "professional": { "key": "k:<hex>", "required": false }
+}
+```
+- `heirs`: 0 to 8, in order; the same `who` at most once. An empty list removes all heirs.
+- `who`: an AT1C identity (`at1c-id:`) or a single key ID (`k:`), e.g. a charity's key. **`line: true` needs an identity** (only an identity can show its own handover).
+- `quiet_s` ≥ 90 days (default 6 months); `claim_window_s` ≥ 30 days (default 90 days); `wait_s` default 30 days. [AT1C choice, owner]
+- `paper`: optional salted fingerprint (fork 2): SHA-256 over JCS `{ "doc": "sha256:<hex>", "salt": "<32 bytes b64url>" }`. Salt kept with the paper, never here. No label says what the paper is.
+- `professional`: optional; `required: true` makes their co-signature a condition of `succeed`.
+- A new `set-heirs` replaces the whole earlier one.
+
+#### 11.2.3 `set-guardian`
+```json
+{
+  "guardians": [ "k:<hex>" ],
+  "quiet_s": 1209600, "wait_s": 604800,
+  "scope": [ { "type": "pay_invoice", "resources": ["payee:acme-energy"],
+               "limits": { "per_action_max": 30000, "period": "week", "per_period_max": 30000, "count_per_period": 4 } } ]
+}
+```
+- `guardians`: 0 to 4 key IDs. [AT1C choice]
+- `quiet_s` ≥ 7 days (default 14); `wait_s` default 7 days. [AT1C choice, owner]
+- `scope`: 0 to 32 items, each shaped like a mode record's `action` + `limits` (`approval-modes.md` §2). Empty = everyday actions only. [AT1C choice, owner]
+
+#### 11.2.4 `guardian-start`
+```json
+{ "guardian": <dual key>, "trusted_keys": [ <dual key>, … ] }
+```
+`guardian` MUST hash to a key ID in the `set-guardian` in force; its signature comes first, then the trusted people's (threshold of the current `trusted` list). Requires the guardian quiet period. Takes effect after its wait (§11.4).
+
+#### 11.2.5 `succeed`
+```json
+{
+  "heir": 0,
+  "claimant": <dual key>,
+  "heir_keys": [ <dual key>, … ],
+  "next_spare": "k:<hex>",
+  "trusted_keys": [ <dual key>, … ],
+  "professional_key": <dual key>,
+  "death_record": "sha256:<salted fingerprint>"
+}
+```
+- `heir`: the claimant's place in the list (0 = first). Requires silence ≥ `quiet_s` + `heir` × `claim_window_s`. **The ladder means later heirs simply wait longer; nobody has to prove an earlier heir died.** [AT1C choice]
+- `claimant` is the key that signs first. For a `k:` heir it MUST hash to that key ID; for an `at1c-id:` heir it MUST be a current device of that identity (§11.3). The trusted people sign next, then the professional if present.
+- `heir_keys`: 1 to 16 new dual keys; they become the device list with role `heir`. `next_spare`: the heir's new paper spare.
+- `professional_key`: present when the professional signed (required if `set-heirs` said so).
+- `death_record`: optional salted fingerprint; evidence only, never a condition. [AT1C choice, owner]
+- **When it takes effect:** every `owner` device stops counting; `heir_keys` become the devices; the spare becomes `next_spare`; any guardianship ends; the heirs and guardian lists are cleared (the heir sets their own).
+- **The owner's approval-mode records:** blocks (`never`) the owner made keep blocking until someone cancels them; the owner's `standing` and `everyday` records stop, because the owner's keys have ended. The heir signs their own. An ending never widens. [AT1C choice — differs from the 12 Dec draft, which kept the owner's records running to their end dates; open for the owner to confirm] [AT1C choice, owner]
+
+#### 11.2.6 `recover`
+```json
+{ "devices": [ <dual key>, … ], "next_spare": "k:<hex>", "trusted_keys": [ <dual key>, … ], "settles": "sha256:<digest>" }
+```
+- Signed by a threshold of trusted people: the first trusted key in `trusted_keys` signs first, then the rest in order. Wait: `recover_wait_s` of the rules (default 7 days). When it takes effect, every device is replaced by `devices` (role `owner`), the spare by `next_spare`, and any guardianship ends.
+- **Settling a freeze:** a frozen identity has two versions of entry *n*. A `recover` placed after one of them, with `settles` = that version's digest of entry *n*, that becomes accepted (witnessed, waited, not vetoed, fresh heads per the cut-off rule) **settles the freeze in favour of that version**; the other version is discarded, and a checker whose memory held the freeze lets it go. Until the `recover` takes effect, the identity stays `FROZEN`. Without `settles`, `recover` is plain recovery. [AT1C choice]
+
+### 11.3 Proving an heir by identity ("pass down their line")
+
+- When `who` is an identity, the claimant signs with a **current device of that identity**, and its log travels **beside** this log (like witness statements, not inside any entry). The checker replays it (batch 1 rules, same memory and freeze protections) and checks the signing key is a current device there at the claim's seen time.
+- With `line: false`, that device must have role `owner` (the heir themself). With `line: true`, role `heir` is also accepted: the named heir's identity has already passed to *their* heir, so that heir may claim in their place. Down the generations, each step is one checked handover. [AT1C choice, owner]
+- The same heir logs are passed down when an heir's own log is replayed, because that log may itself have passed to an heir by identity. A checker follows at most 8 generations (SDK: `MAX_HEIR_DEPTH`), which also stops logs that name each other in a loop. [AT1C choice]
+- A frozen, refused or closed heir log, or a missing one, gives no claimant (`HEIR_LOG_REFUSED`). [fail closed]
+
+### 11.4 Guardianship and what reaches a gate
+
+- **Active** from when `guardian-start` takes effect until the first accepted owner-signed entry after it (no wait), a `succeed`, a `recover`, or a `close`. [AT1C choice, owner]
+- While active, the replayed log gives gates the guardian's key and the owner's written `scope` in a **separate list** (SDK: `identityGuardians`), never among the ordinary device keys (`identityPinnedKeys`, `identityDualKeys`). A gate that does not know about guardians therefore never accepts one. A gate that does (SDK: `ModeGate` option `guardians`; `Gate` option `allowAuthority` with `guardianReceiptRule`) accepts from that key:
+  - **always (tightening):** `never` records; cancels while active (`approval-modes.md`);
+  - **standing records only inside the scope:** same action type, resources a subset, same period, every cap no larger, at most 90 days long, made while active (`OUT_OF_SCOPE` otherwise);
+  - **one-off receipts only for actions that are `everyday` under the gate's own policy** (`NOT_PERMITTED` otherwise, checked before the receipt, so it is not spent);
+  - Nothing else. [AT1C choice, owner]
+- Blocks a guardian adds stay in force after the owner returns, until the owner cancels them. Standing records a guardian made end when the guardianship ends. [AT1C choice]
+- Every receipt and record names its signing key (`at1c-id:…#k:…`); the replayed log says whether that key is an owner device, an heir device or a guardian (SDK: `identityRoles`, `identityGuardians`), so a guardian's or heir's act can never be read as the owner's own. [AT1C choice, owner]
+
+### 11.5 New result codes and honest limits
+
+- Codes: `NOT_SILENT` (claim too early), `NOT_LISTED` (claimant not a named heir/guardian, or no trusted people), `HEIR_LOG_REFUSED` (§11.3). Existing codes otherwise. Approval modes add `OUT_OF_SCOPE`; the receipt gate adds `NOT_PERMITTED`.
+- **Limits, stated:**
+  1. **Silence is not death.** Six months of silence plus trusted people plus 30 days is strong, not proof. The will and probate decide legally.
+  2. **Trusted people can collude** (and are needed for every route). Choose them from different parts of life; any device can veto.
+  3. **Who can veto `recover` with a stolen device.** Owner, 12 Dec: "a thief won't have your fingerprint; a stolen device does not give them your root." Agreed for the usual case: a device key is meant to be locked behind the phone's face or fingerprint (onboarding design: passkey unlocks the key, never signs), so a thief with a **locked** stolen phone cannot sign anything, a veto included. The rule "devices veto recovery" stays, because it is what stops trusted people colluding against a living owner. **Remaining case:** a thief who has the device **unlocked**, or malware inside it, can sign a veto (as they can sign anything, batch 1 limit 3). Then recovery waits until that device is removed. Note: the biometric lock is **planned, not built** — today's identity-log keys are software keys; until onboarding ships, keys must be kept in locked files.
+  4. **The guardian's scope is checked only by gates that read the guardian list.** The SDK keeps guardian keys out of the ordinary key lists, so a gate that ignores roles refuses guardians rather than treating them as devices. Other software must do the same.
+  5. Size: each co-signature adds about 20 KB to an entry.
+  6. **An ex-guardian can add blocks with an earlier date.** Signing times are the signer's own claim, so after the guardianship ends a former guardian could sign a `never` record dated inside it. It can only refuse, never allow; the owner cancels it. The same holds for a removed device's key.
+
+### 11.6 Check against the five Core Safety Rules
+
+| Rule | How batch 2 meets it |
+|---|---|
+| 1. No Implicit Authority | Heirs, guardians, trusted people and professionals act only because the owner named them in a signed entry; silence alone grants nothing. |
+| 2. Context Binding | Each claim names its place in the list; scope limits are exact (type, resources, caps). |
+| 3. Proof Integrity | Same chain, labels and dual signatures; co-signers' keys hash to the named key IDs. |
+| 4. Verification Before Execution | Silence and waits run on witness time; a claim takes effect only after its wait with fresh witness heads. |
+| 5. Replay Protection | Entries fixed by number and previous digest; checker memory; heir logs replayed under the same rules. |

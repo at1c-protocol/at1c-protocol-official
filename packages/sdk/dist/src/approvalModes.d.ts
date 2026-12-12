@@ -68,7 +68,7 @@ export interface GatePolicy {
     signature: RecordSignature;
 }
 /** Why a record was not used (diagnosis only; an unusable record is ignored and the request falls to ASK). */
-export type RecordCode = 'OK' | 'SCHEMA' | 'UNKNOWN_AUTHORITY' | 'KEY_NOT_VALID' | 'NOT_DUAL_KEY' | 'BAD_SIGNATURE' | 'NOT_YET_VALID' | 'EXPIRED' | 'TOO_LONG' | 'CANCELLED' | 'AUDIENCE_MISMATCH';
+export type RecordCode = 'OK' | 'SCHEMA' | 'UNKNOWN_AUTHORITY' | 'KEY_NOT_VALID' | 'NOT_DUAL_KEY' | 'BAD_SIGNATURE' | 'NOT_YET_VALID' | 'EXPIRED' | 'TOO_LONG' | 'CANCELLED' | 'AUDIENCE_MISMATCH' | 'OUT_OF_SCOPE';
 export type AskReason = 'NO_RECORD' | 'NEW_RESOURCE' | 'OVER_ACTION_CAP' | 'OVER_PERIOD_CAP' | 'OVER_COUNT' | 'RECORD_ENDED' | 'NOT_EVERYDAY' | 'AMOUNT_UNREADABLE';
 export type ModeDecision = {
     result: 'RUN_STANDING' | 'RUN_EVERYDAY';
@@ -98,6 +98,13 @@ export declare function newRecordId(now?: Date, rand?: (n: number) => Uint8Array
 export declare function modeRecordShapeOk(r: unknown): r is ModeRecord;
 export declare function cancelShapeOk(c: unknown): c is CancelRecord;
 export declare function policyShapeOk(p: unknown): p is GatePolicy;
+/** Shape of one guardian scope item (identity log batch 2, spec B2.3): an action, exact resources and, optionally,
+ *  caps shaped like a standing record's limits. */
+export declare function scopeItemOk(x: unknown): x is {
+    type: string;
+    resources: string[];
+    limits?: Limits;
+};
 /** The fixed-form text the human is shown, built only from the record's own fields (spec section 7). Never agent text.
  *  Pass the gate's policy to show which action types are everyday there and the amount field's unit. */
 export declare function renderModeRecord(r: Omit<ModeRecord, 'display_digest' | 'authority' | 'algs' | 'nonce' | 'signature'>, policy?: GatePolicy): string;
@@ -171,6 +178,19 @@ export declare class ModeStateDir {
     /** Runs fn while holding the gate's lock (a directory made with mkdir, which is atomic). */
     withLock<T>(fn: () => T): T;
 }
+/** A guardianship as a gate sees it (identity log batch 2, spec B4). `key.valid_from`/`valid_until` are when the
+ *  guardianship started and ended (far future while active). */
+export interface GuardianGrant {
+    key: DualKeyRecord;
+    scope: {
+        type: string;
+        resources: string[];
+        limits?: Limits;
+    }[];
+}
+/** Is a guardian's standing record inside their scope (spec B4)? Same type, resources a subset, caps no larger,
+ *  same period. */
+export declare function inGuardianScope(r: ModeRecord, scope: GuardianGrant['scope']): boolean;
 export interface ModeGateOptions {
     /** This gate's own name, from its own settings; never taken from the caller. */
     audience: string;
@@ -184,6 +204,11 @@ export interface ModeGateOptions {
     cancels?: () => unknown[];
     /** Receipt/record ids the operator revoked (e.g. fileRevocationList). Optional; adds to the add-only cancelled list. */
     revoked?: () => Set<string>;
+    /** Optional (identity log batch 2, spec B4): guardians, keyed by authority (identityGuardians). A guardian's
+     *  "never" records always count (and outlive the guardianship); their standing records count only inside their
+     *  scope, for at most 90 days, and only while the guardianship is active; their "everyday" records never count.
+     *  They may cancel while active. A key that is also in `pinned` is treated as the owner's. */
+    guardians?: () => Record<string, GuardianGrant>;
     now?: () => Date;
 }
 /** The approval-modes side of a gate (spec section 3). Holds only public keys. */
@@ -192,6 +217,9 @@ export declare class ModeGate {
     private readonly state;
     constructor(o: ModeGateOptions);
     private now;
+    private guardianList;
+    /** Checks a record signed by the owner (pinned) or by a guardian, with the guardian rules (spec B4). */
+    private checkRecord;
     /** Offers a signed gate policy (spec section 4). The first policy is accepted as is (set-up). After that:
      *  an older seq is refused (rollback); tightening takes effect at once; loosening waits loosen_wait_s of the
      *  policy in force, from when this gate first saw it; a type ever marked money or personal_data can never become

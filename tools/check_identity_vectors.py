@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Independent check of spec/test-vectors/identity-log-v1.json (spec/identity-log.md).
+"""Independent check of spec/test-vectors/identity-log-v1.json and identity-log-v1-batch2.json (spec/identity-log.md).
 
 Recomputes, without the SDK: every key ID, entry digest and the identity ID (own RFC 8785 JCS), and checks BOTH
 halves of every signature (ML-DSA-65 and SLH-DSA-SHA2-192s) with the OpenSSL command line, under the right label.
 It also proves the label is really applied: one signature must FAIL under a wrong label and with one byte changed.
 
     python3 tools/check_identity_vectors.py [spec/test-vectors/identity-log-v1.json]
+    python3 tools/check_identity_vectors.py spec/test-vectors/identity-log-v1-batch2.json
 
 Needs OpenSSL 3.5 or later on PATH (SLH-DSA). If this OpenSSL lacks ML-DSA, the Python `cryptography` package is
 used for that half instead, when present. Exit code 0 = every check passed; 1 = a check failed; 2 = could not check.
@@ -159,21 +160,38 @@ def main():
         # 2. Digests and the identity ID.
         create = d["entries"]["create"]
         check("at1c-id:" + sha256hex(jcs(without(create, "signatures"))) == d["identity_id"], "identity ID")
+        ids = {d["identity_id"]}
+        if "heir_identity_id" in d:  # batch 2: the heir's log starts at b_create, the heir's heir's at c_create
+            check("at1c-id:" + sha256hex(jcs(without(d["entries"]["b_create"], "signatures"))) == d["heir_identity_id"], "heir identity ID")
+            check("at1c-id:" + sha256hex(jcs(without(d["entries"]["c_create"], "signatures"))) == d["heir_line_identity_id"], "heir line identity ID")
+            ids |= {d["heir_identity_id"], d["heir_line_identity_id"]}
         digests = {n: "sha256:" + sha256hex(jcs(without(e, "signatures"))) for n, e in d["entries"].items()}
         for n, e in d["entries"].items():
             if e["seq"] > 1:
-                check(e["id"] == d["identity_id"], f"entry {n}: id")
+                check(e["id"] in ids, f"entry {n}: id")
                 parents = [m for m, x in d["entries"].items() if x["seq"] == e["seq"] - 1 and digests[m] == e["prev"]]
                 check(len(parents) >= 1, f"entry {n}: prev points to a known entry")  # same content signed by two keys = same digest
 
-        # Which public key signs: devices/witnesses/trusted from the key list; spare and "by" keys are in the body.
+        # Which public key signs. Keys carried in the entry body (spare, by; batch 2: guardian, claimant,
+        # trusted_keys, professional_key) are taken from the body itself, so the body really names its signers.
+        def body_keys(body):
+            out = [body.get(f) for f in ("spare", "by", "guardian", "claimant", "professional_key")]
+            out += body.get("trusted_keys") or []
+            return [c for c in out if isinstance(c, dict)]
+
         def pub_for(kid, body):
-            if kid in pubs:
-                return pubs[kid]
-            for cand in [body.get("spare"), body.get("by")]:
-                if isinstance(cand, dict) and "k:" + sha256hex(jcs(cand)) == kid:
+            for cand in body_keys(body):
+                if "k:" + sha256hex(jcs(cand)) == kid:
                     return cand
-            return None
+            return pubs.get(kid)
+
+        # Batch 2: entries signed by several keys list the main signer first, then the co-signers in body order.
+        for n, e in d["entries"].items():
+            b = e.get("body", {})
+            if e["type"] in ("guardian-start", "succeed", "recover"):
+                main = [b["guardian"]] if e["type"] == "guardian-start" else [b["claimant"]] if e["type"] == "succeed" else []
+                order = main + b["trusted_keys"] + ([b["professional_key"]] if "professional_key" in b else [])
+                check([s["key"] for s in e["signatures"]] == ["k:" + sha256hex(jcs(k)) for k in order], f"entry {n}: signer order")
 
         # 3. Both signature halves of every entry and every witness statement.
         todo = []

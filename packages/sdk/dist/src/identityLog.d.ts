@@ -1,4 +1,5 @@
 import { IDENTITY_LOG_CONTEXT, type KeyRecord } from './verify';
+import { type DualKeyRecord, type GuardianGrant, type Limits } from './approvalModes';
 export declare const IDENTITY_WITNESS_CONTEXT = "AT1C/identity-witness/v1";
 export { IDENTITY_LOG_CONTEXT };
 /** Public half of a dual key, both base64url without padding. */
@@ -39,7 +40,51 @@ export interface TrustedSet {
     threshold: number;
     members: string[];
 }
-export type EntryType = 'create' | 'add-device' | 'remove-device' | 'rotate' | 'veto' | 'close' | 'set-rules' | 'recover' | 'set-heir' | 'succeed';
+export type EntryType = 'create' | 'add-device' | 'remove-device' | 'rotate' | 'veto' | 'close' | 'set-rules' | 'check-in' | 'set-heirs' | 'set-guardian' | 'guardian-start' | 'succeed' | 'recover';
+/** One named heir, in order (spec B2.2). `line` lets the heir's own heir claim in their place; needs an identity. */
+export interface Heir {
+    who: string;
+    line: boolean;
+}
+export interface HeirsSetting {
+    heirs: Heir[];
+    quiet_s: number;
+    claim_window_s: number;
+    wait_s: number;
+    paper?: string;
+    professional?: {
+        key: string;
+        required: boolean;
+    };
+}
+/** What a guardian may do (spec B2.3, B4): each item is an action and its caps, as in an approval-mode record. */
+export interface GuardianScopeItem {
+    type: string;
+    resources: string[];
+    limits?: Limits;
+}
+export interface GuardianSetting {
+    guardians: string[];
+    quiet_s: number;
+    wait_s: number;
+    scope: GuardianScopeItem[];
+}
+export interface GuardianRecord {
+    keyId: string;
+    key: DualPublicKey;
+    since: string;
+    until?: string;
+    scope: GuardianScopeItem[];
+}
+/** Safe defaults for the heir and guardian routes (owner, 12 Dec 2026). */
+export declare const DEFAULT_HEIR_QUIET_S = 15552000;
+export declare const MIN_HEIR_QUIET_S = 7776000;
+export declare const DEFAULT_CLAIM_WINDOW_S = 7776000;
+export declare const MIN_CLAIM_WINDOW_S = 2592000;
+export declare const DEFAULT_SUCCEED_WAIT_S = 2592000;
+export declare const DEFAULT_GUARDIAN_QUIET_S = 1209600;
+export declare const MIN_GUARDIAN_QUIET_S = 604800;
+export declare const DEFAULT_GUARDIAN_WAIT_S = 604800;
 export interface LogEntry {
     log: string;
     id?: string;
@@ -59,11 +104,12 @@ export interface WitnessStatement {
     at: string;
     signature: DualSignature;
 }
-export type IdentityCode = 'OK' | 'SCHEMA' | 'BAD_SIGNATURE' | 'WRONG_SIGNER' | 'BROKEN_CHAIN' | 'NOT_WITNESSED' | 'PENDING' | 'FROZEN' | 'ROLLBACK' | 'CLOSED' | 'WRONG_ID';
+export type IdentityCode = 'OK' | 'SCHEMA' | 'BAD_SIGNATURE' | 'WRONG_SIGNER' | 'BROKEN_CHAIN' | 'NOT_WITNESSED' | 'PENDING' | 'FROZEN' | 'ROLLBACK' | 'CLOSED' | 'WRONG_ID' | 'NOT_SILENT' | 'NOT_LISTED' | 'HEIR_LOG_REFUSED';
 export interface DeviceRecord {
     key: DualPublicKey;
     since: string;
     until?: string;
+    role?: 'heir';
 }
 export interface IdentityState {
     id: string;
@@ -73,6 +119,15 @@ export interface IdentityState {
     rules: Rules;
     trusted?: TrustedSet;
     closedAt?: string;
+    /** Seen time of the newest entry signed by a current device or the spare: the silence clock (spec B1). */
+    lastActiveAt: string;
+    heirs?: HeirsSetting;
+    guardianSetting?: GuardianSetting;
+    /** Every guardianship ever active; `until` absent = active now. */
+    guardians: GuardianRecord[];
+    succeededAt?: string;
+    /** Digests a recover settled a freeze in favour of (spec B2.6). */
+    settled: string[];
 }
 export interface ReplayResult {
     code: IdentityCode;
@@ -163,7 +218,16 @@ export interface ReplayOptions {
     memory?: IdentityMemory;
     /** Entries learned from other copies. Two validly signed entries with the same number freeze the identity. */
     otherEntries?: LogEntry[];
+    /** Logs of heirs named by identity (spec B3), keyed by their ID, travelling beside this log. */
+    heirLogs?: Record<string, {
+        entries: LogEntry[];
+        statements: WitnessStatement[];
+    }>;
+    /** Internal: how many heir logs deep this replay is (an heir's log may itself name heirs by identity). */
+    heirDepth?: number;
 }
+/** Generations of heir logs a checker follows before refusing (also stops logs that name each other in a loop). */
+export declare const MAX_HEIR_DEPTH = 8;
 /** Replays a log from its first entry and returns which keys count now (spec/identity-log.md section 6). */
 export declare function replayIdentity(o: ReplayOptions): ReplayResult;
 /** The authority string a receipt uses for a device key of an identity: "at1c-id:<hex>#k:<hex>". */
@@ -174,4 +238,13 @@ export declare const identityAuthority: (id: string, keyId: string) => string;
  * nothing, so its receipts fail as UNKNOWN_AUTHORITY.
  */
 export declare function identityPinnedKeys(r: ReplayResult): Record<string, KeyRecord>;
+/** Each device's role (spec B1): 'owner' for the owner's own devices, 'heir' for devices added by succeed. */
+export declare function identityRoles(r: ReplayResult): Record<string, 'owner' | 'heir'>;
+/** Device keys with both halves, for a ModeGate (approval-mode records need both signatures). */
+export declare function identityDualKeys(r: ReplayResult): Record<string, DualKeyRecord>;
+/** A guardianship as a gate sees it (spec B4): the guardian's key, valid only while the guardianship is active,
+ *  and what they may do. Kept apart from identityPinnedKeys on purpose: a gate that does not know about roles
+ *  never accepts a guardian. */
+export type { GuardianGrant };
+export declare function identityGuardians(r: ReplayResult): Record<string, GuardianGrant>;
 //# sourceMappingURL=identityLog.d.ts.map

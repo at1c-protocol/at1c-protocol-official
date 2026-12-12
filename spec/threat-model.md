@@ -99,7 +99,7 @@ Status: **COVERED** (mitigated and tested), **PARTIAL**, **OPEN**.
 3. **Large-payload policy (T7).** Done for repository merges (file list; refuse over 100 files). Still to do: the same for other payload types, which today show a hash only above 2000 characters.
 4. **Key backup and compromise handling (T11, T17).** Encrypted backups; a "revoked since" time so old legitimate receipts are not all invalidated.
 5. **Agent-signed request (T15)** and **proof of possession at registration (T12).**
-6. **Attestation rule (T18)** and multi-key/recovery design.
+6. **Attestation rule (T18)** and ~~multi-key/recovery design~~ (**done:** identity log, `identity-log.md`: several devices, paper spare, recovery by trusted people, guardian and heirs).
 7. **Audit log hash chain (T14)** and cumulative limits (T16).
 8. **Physical approval act (T21).** For level 3, prefer an approval step that needs a physical touch on hardware the agent cannot reach, over an on-screen button.
 
