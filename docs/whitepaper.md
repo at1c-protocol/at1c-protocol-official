@@ -302,13 +302,14 @@ AT1C is a living specification. Current work, in draft unless stated:
 | ✅ Done | Public key published for outside checkers (`did.json`) | at1c.com |
 | ✅ Done | Approval modes: set limits once instead of approving every action. *Standing* approvals (one agent, one action, named payees, caps per action, per week and by count, an end date), *everyday* chores and *never* blocks, each a record double-signed with two kinds of post-quantum maths. The gate checks every action and keeps the count itself; anything outside the limits goes back to asking you. The gate's list of everyday actions is signed too, and widening it waits 24 hours | SDK 4.2.0 |
 | ✅ Done | Identity log (part 2): a *check-in* to show you are still here; a *guardian* you name who can step in after 14 days of silence, only within limits you wrote; *heirs* you name in order, who can take over after 6 months of silence with your trusted people, then 30 days anyone can stop (each later heir waits 90 days more; a charity can be last); *recovery* by trusted people when the phone and the spare are both lost, which also settles a frozen identity | SDK 4.3.0 |
+| ✅ Done | Duress code: a second code that approves exactly like your normal one, while a sealed note quietly tells your trusted people; any one of them can put your identity into protective mode at once (no handover, no standing payments), and only they together, with one of your devices, can end it after 24 hours | SDK 4.4.0 |
 | Next | End-user onboarding: the browser makes the user's ML-DSA-65 key on their own device, and a passkey (WebAuthn/FIDO2 with the PRF extension) unlocks it. The passkey never signs receipts. Where PRF isn't available, a fallback lock is used and recorded. | — |
 | Next | An enforcing repository gate on a real host, where the agent cannot get round it | — |
 | Later | Physical approval act for the highest-risk actions, so a pressed button proves a person (threat T21) | — |
 | Later | Alarm thresholds for agent fleets, built on approval modes | — |
 | Later | Limits shared across several gates (today each gate keeps its own count) | — |
 | Later | Optional time anchors (OpenTimestamps first; chains such as CKB or Algorand as candidates) | — |
-| Next | Duress code: a way to look like you approved while quietly raising an alarm (identity log, stage 3) | — |
+| Next | Phone approval and end-user onboarding: approve (or use your duress code) on your phone, unlocked by its face or fingerprint | — |
 | Later | Principal lifecycle: inheritance, next of kin, dead man's switch, dissolution triggers, zombie corp protection | — |
 | Later | Frozen archive verifier for each old receipt format, so old receipts stay checkable for ever, free | — |
 | Later | Optional receipt keeping service: safe long-term storage (10 years), paid. Never the only copy: receipts stay yours, and checking is always free | — |
@@ -362,6 +363,7 @@ AT1C was shaped by the Human Root of Trust paper (v1.0, February 2026) by Eduard
 
 ## Change log
 
+- **14 Dec 2026:** Duress code (SDK 4.4.0): sealed notes to trusted people on every decision, protective mode, and alarm keys in the identity log. Roadmap updated.
 - **12 Dec 2026:** Identity log part 2 (SDK 4.3.0): check-in, guardian, heirs with a dead man's switch, recovery by trusted people, and settling a frozen identity. Roadmap updated.
 - **11 Dec 2026:** Approval modes (SDK 4.2.0) replace the planned autonomy levels and budget receipts: standing, everyday and never records, double-signed, with caps the gate counts itself. Roadmap updated.
 - **1 Dec 2026:** Roadmap rewritten as stages (Done, Next, Later) with the SDK release each finished item shipped in; the same table as `docs/protocol.md`. Old version labels (v1.5, v2.0, spec v0.2) removed; post-quantum receipts, repository receipts and the audit command listed as done.

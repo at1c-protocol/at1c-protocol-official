@@ -79,8 +79,14 @@ export interface Bundle {
 /** The shareable half of a bundle: the signed receipt without the payload, the salt or the agent's description. */
 export const receiptOnly = (bundle: Bundle): ReceiptV3 => bundle.receipt
 
-/** Shows `text` to the human and returns their decision. The Approver, not the agent, produces `text`. */
-export type Prompt = (text: string) => Promise<boolean>
+/** Shows `text` to the human and returns their decision. The Approver, not the agent, produces `text`.
+ *  `'duress'` (spec/identity-log.md §12) means: approve exactly as for `true`, and mark the sealed note as an alarm.
+ *  Anything other than `true` or `'duress'` denies. */
+export type Prompt = (text: string) => Promise<boolean | 'duress'>
+
+/** Told after every decision, approved or denied, so a sealed note can be sent each time (spec §12.2). The receipt
+ *  is the same whatever `status` says. */
+export type NoteHook = (n: { status: 'ok' | 'alarm'; receipt_id: string; decision: 'approved' | 'denied'; at: Date }) => void | Promise<void>
 
 /** Anything that can turn a request into a signed receipt. Level 1, 2 and 3 all implement this. */
 export interface Approver {
@@ -163,6 +169,9 @@ export interface LocalKeyApproverOptions {
   now?: () => Date
   ttlSeconds?: number // default 300; maximum 86400
   rand?: (n: number) => Uint8Array // injectable for tests
+  /** Optional (stage 3): called after every decision, to send a sealed note. Its errors are swallowed, so the approval
+   *  looks the same whatever happens to the note; the hook must queue a note it could not send. */
+  onNote?: NoteHook
 }
 
 export class LocalKeyApprover implements Approver {
@@ -173,6 +182,7 @@ export class LocalKeyApprover implements Approver {
   private readonly now: () => Date
   private readonly ttl: number
   private readonly rand: (n: number) => Uint8Array
+  private readonly onNote?: NoteHook
 
   constructor(o: LocalKeyApproverOptions) {
     if (!o.authority) throw new Error('authority required')
@@ -187,6 +197,7 @@ export class LocalKeyApprover implements Approver {
     this.now = o.now ?? (() => new Date())
     this.ttl = ttl
     this.rand = o.rand ?? randomBytes
+    this.onNote = o.onNote
   }
 
   /** The public record a verifier pins. Safe to share. */
@@ -227,7 +238,8 @@ export class LocalKeyApprover implements Approver {
 
     // Shown from the canonical copy that is signed, never from the caller's own object a second time.
     const text = renderRequest({ ...req, payload: attachment.payload }, payloadHash)
-    const approved = await this.prompt(text)
+    const answer = await this.prompt(text)
+    const approved = answer === true || answer === 'duress'
 
     const issued = this.now()
     const action: ReceiptV3['action'] = {
@@ -259,6 +271,13 @@ export class LocalKeyApprover implements Approver {
     const receipt: ReceiptV3 = {
       ...unsigned,
       approval: { ...unsigned.approval, signature: Buffer.from(sig).toString('base64url') },
+    }
+    if (this.onNote) {
+      try {
+        await this.onNote({ status: answer === 'duress' ? 'alarm' : 'ok', receipt_id: receipt.receipt_id, decision: receipt.decision, at: issued })
+      } catch {
+        // Swallowed on purpose: a failed note must not change what the person in front of the screen sees.
+      }
     }
     return { receipt, attachment }
   }

@@ -69,7 +69,7 @@ export interface GatePolicy {
 }
 /** Why a record was not used (diagnosis only; an unusable record is ignored and the request falls to ASK). */
 export type RecordCode = 'OK' | 'SCHEMA' | 'UNKNOWN_AUTHORITY' | 'KEY_NOT_VALID' | 'NOT_DUAL_KEY' | 'BAD_SIGNATURE' | 'NOT_YET_VALID' | 'EXPIRED' | 'TOO_LONG' | 'CANCELLED' | 'AUDIENCE_MISMATCH' | 'OUT_OF_SCOPE';
-export type AskReason = 'NO_RECORD' | 'NEW_RESOURCE' | 'OVER_ACTION_CAP' | 'OVER_PERIOD_CAP' | 'OVER_COUNT' | 'RECORD_ENDED' | 'NOT_EVERYDAY' | 'AMOUNT_UNREADABLE';
+export type AskReason = 'NO_RECORD' | 'NEW_RESOURCE' | 'OVER_ACTION_CAP' | 'OVER_PERIOD_CAP' | 'OVER_COUNT' | 'RECORD_ENDED' | 'NOT_EVERYDAY' | 'AMOUNT_UNREADABLE' | 'PROTECTED';
 export type ModeDecision = {
     result: 'RUN_STANDING' | 'RUN_EVERYDAY';
     record_id: string;
@@ -209,6 +209,10 @@ export interface ModeGateOptions {
      *  scope, for at most 90 days, and only while the guardianship is active; their "everyday" records never count.
      *  They may cancel while active. A key that is also in `pinned` is treated as the owner's. */
     guardians?: () => Record<string, GuardianGrant>;
+    /** Optional (identity log stage 3, spec §12.4): authorities whose standing and everyday records are paused, e.g.
+     *  `identityPausedAuthorities(log)` while an identity is protected. Their "never" records still block. A paused
+     *  record gives ASK with reason PROTECTED. A throw refuses (the decision throws). */
+    paused?: () => Set<string>;
     now?: () => Date;
 }
 /** The approval-modes side of a gate (spec section 3). Holds only public keys. */

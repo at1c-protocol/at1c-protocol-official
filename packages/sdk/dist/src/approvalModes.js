@@ -703,6 +703,14 @@ class ModeGate {
         const never = usable.find((r) => r.mode === 'never');
         if (never)
             return { result: 'NEVER', record_id: never.record_id, category };
+        // 2. Protective mode: records from a paused identity do not run (spec §12.4).
+        const pausedSet = this.o.paused ? this.o.paused() : new Set();
+        if (!(pausedSet instanceof Set))
+            throw new Error('paused() must return a Set');
+        const pausedHit = usable.some((r) => r.mode !== 'never' && pausedSet.has(r.authority));
+        for (let i = usable.length - 1; i >= 0; i--)
+            if (usable[i].mode !== 'never' && pausedSet.has(usable[i].authority))
+                usable.splice(i, 1);
         // 3. Everyday.
         const everyday = usable.filter((r) => r.mode === 'everyday');
         if (everyday.length && category === 'everyday') {
@@ -746,7 +754,9 @@ class ModeGate {
         }
         // 5. Ask, with one reason.
         if (!reason) {
-            if (everyday.length && category !== 'everyday')
+            if (pausedHit)
+                reason = 'PROTECTED';
+            else if (everyday.length && category !== 'everyday')
                 reason = 'NOT_EVERYDAY';
             else if (sawEnded && !usable.length)
                 reason = 'RECORD_ENDED';

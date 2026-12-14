@@ -101,6 +101,7 @@ class LocalKeyApprover {
         this.now = o.now ?? (() => new Date());
         this.ttl = ttl;
         this.rand = o.rand ?? crypto_1.randomBytes;
+        this.onNote = o.onNote;
     }
     /** The public record a verifier pins. Safe to share. */
     publicRecord(valid_from, valid_until) {
@@ -148,7 +149,8 @@ class LocalKeyApprover {
         const payloadHash = (0, verify_1.attachmentHashOf)(attachment, '3');
         // Shown from the canonical copy that is signed, never from the caller's own object a second time.
         const text = renderRequest({ ...req, payload: attachment.payload }, payloadHash);
-        const approved = await this.prompt(text);
+        const answer = await this.prompt(text);
+        const approved = answer === true || answer === 'duress';
         const issued = this.now();
         const action = {
             type: req.type,
@@ -180,6 +182,14 @@ class LocalKeyApprover {
             ...unsigned,
             approval: { ...unsigned.approval, signature: Buffer.from(sig).toString('base64url') },
         };
+        if (this.onNote) {
+            try {
+                await this.onNote({ status: answer === 'duress' ? 'alarm' : 'ok', receipt_id: receipt.receipt_id, decision: receipt.decision, at: issued });
+            }
+            catch {
+                // Swallowed on purpose: a failed note must not change what the person in front of the screen sees.
+            }
+        }
         return { receipt, attachment };
     }
 }

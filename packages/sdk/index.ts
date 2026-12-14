@@ -35,7 +35,7 @@ export type { AT1COptions, EnforceConfig, EnforceResult } from './src/client'
 
 // ── Approver and Gate (receipt format 3) ──────────────────────────────────────
 export { LocalKeyApprover, renderRequest, newReceiptId, receiptOnly } from './src/approver'
-export type { Approver, ApprovalRequest, ReceiptV3, ReceiptV2, Bundle, ActionClass, Prompt } from './src/approver'
+export type { Approver, ApprovalRequest, ReceiptV3, ReceiptV2, Bundle, ActionClass, Prompt, NoteHook } from './src/approver'
 export { Gate, FileNonceStore, MemoryNonceStore, approveAndRun, NO_REVOCATIONS, fileRevocationList, guardianReceiptRule } from './src/gate'
 export type { GateOptions, GateAction, GateResult } from './src/gate'
 
@@ -155,6 +155,12 @@ export {
   identityDualKeys,
   identityGuardians,
   MAX_HEIR_DEPTH,
+  identityProtected,
+  identityAlarmKeys,
+  identityPausedAuthorities,
+  alarmKeyProof,
+  ALARM_KEY_CONTEXT,
+  STAND_DOWN_WAIT_S,
   DEFAULT_HEIR_QUIET_S,
   MIN_HEIR_QUIET_S,
   DEFAULT_CLAIM_WINDOW_S,
@@ -190,4 +196,9 @@ export type {
   GuardianSetting,
   GuardianScopeItem,
   GuardianRecord,
+  AlarmKey,
 } from './src/identityLog'
+
+// ── Duress notes (spec/identity-log.md §12) ────────────────────────────────────
+export { DURESS_NOTE_CONTEXT, NOTE_SIZE, alarmKeygen, makeNote, sealNote, openNote, FileNoteMailbox } from './src/duressNote'
+export type { DuressNote, SealedNote, NoteStatus, OpenResult } from './src/duressNote'

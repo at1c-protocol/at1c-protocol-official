@@ -1,6 +1,6 @@
 # AT1C Identity Log Specification — format 1
 
-**Status:** Draft. Batch 1 built in `@at1c/sdk` 4.1; batch 2 (§11: `check-in`, `set-heirs`, `set-guardian`, `guardian-start`, `succeed`, `recover`, settling a freeze) built in 4.3 (`src/identityLog.ts`). Still to come: a duress code (stage 3).
+**Status:** Draft. Batch 1 built in `@at1c/sdk` 4.1; batch 2 (§11: `check-in`, `set-heirs`, `set-guardian`, `guardian-start`, `succeed`, `recover`, settling a freeze) built in 4.3 (`src/identityLog.ts`); stage 3, the duress code (§12: `set-alarm-keys`, `protect`, `stand-down`, sealed notes), built in 4.4 (`src/identityLog.ts`, `src/duressNote.ts`). The code-entry screen comes with phone approval.
 
 Normative words (MUST, SHOULD) follow RFC 2119. **[standard]** marks an established pattern; **[AT1C choice]** marks a judgment call specific to this protocol. Neither has been externally reviewed. Conventions follow `receipt.md`: JSON, RFC 8785 JCS, base64url without padding, `YYYY-MM-DDTHH:MM:SSZ` times, no floats.
 
@@ -38,6 +38,8 @@ Both halves are required by this specification, not by any field in the entry, s
 |---|---|
 | Log entry | `AT1C/identity-log/v1` |
 | Witness statement | `AT1C/identity-witness/v1` |
+| Alarm-key proof (§12.3) | `AT1C/alarm-key/v1` |
+| Duress note, inside its seal (§12.2) | `AT1C/duress-note/v1` |
 | (Approval receipt, for comparison) | `AT1C/receipt/v3` |
 
 A signature made under one label never verifies under another. [standard: domain separation]
@@ -66,7 +68,7 @@ A signature made under one label never verifies under another. [standard: domain
 | `type` | §3. |
 | `made_at` | The signer's own clock. Shown to people. **Never used for waiting periods** (§5). For `create`, it is when its devices count from. |
 | `body` | Per type. Public keys and key IDs only. Never a secret. **No free text** (hidden-channel rule, as in receipt format 3). |
-| `signatures` | `create`: one per listed device, by every listed device and nobody else. Every other entry: exactly one. |
+| `signatures` | `create`: one per listed device, by every listed device and nobody else. `guardian-start`, `succeed`, `recover`, `stand-down`: the main signer, then co-signers in body order (§11.1, §12.4). Every other entry: exactly one. |
 
 No other fields are allowed.
 
@@ -93,6 +95,9 @@ No other fields are allowed.
 | `guardian-start` | 2 | a named guardian + trusted people | §11.2.4 | 7 days | a device, **or a trusted person** |
 | `succeed` | 2 | a named heir + trusted people (+ professional) | §11.2.5 | 30 days | a device, **a trusted person, or an earlier heir** |
 | `recover` | 2 | trusted people (threshold) | §11.2.6 | 7 days | a device |
+| `set-alarm-keys` | 3 | a device | §12.3 | 72 h | another device, **or a trusted person** |
+| `protect` | 3 | **one** trusted person | `{ "by": <dual key> }` | none | — |
+| `stand-down` | 3 | a device + trusted people | `{ "trusted_keys": [<dual key>, …] }` | 24 h | another device, **or any one trusted person** |
 
 Rules for all types:
 - A key can be added only once, ever. A removed or used key never comes back; use a new key. [AT1C choice: keeps the history of each key simple]
@@ -189,7 +194,7 @@ Result codes: `OK`, `PENDING` (newest entry still waiting), `NOT_WITNESSED` (new
 ## 8. Honest limits
 
 1. **A thief who reaches the witnesses first** is "first seen". The defence is the waiting period plus a veto from a device the owner still holds, or a trusted person.
-2. **Coercion.** If someone holds the person and their devices, waits do not help on their own. Trusted people's veto on `rotate`, `close` and `set-rules` helps, because they are out of reach. No protocol fully fixes coercion. Stage 3: a duress code (looks like approval, quietly raises an alarm).
+2. **Coercion.** If someone holds the person and their devices, waits do not help on their own. Trusted people's veto on `rotate`, `close` and `set-rules` helps, because they are out of reach. No protocol fully fixes coercion. Stage 3 (§12): a duress code that looks like approval and quietly raises an alarm.
 3. **A copy cut short before a device removal** still shows the old device as current. The checker's memory catches it once it has seen the newer log; asking the witnesses for a fresh `head` catches it at once. A stolen device can sign receipts until its removal takes effect, and longer at a checker that has not seen the newer log. Short receipt lifetimes and quick removal shrink the window.
 4. **Witnesses can collude.** A threshold of lying witnesses can bend time or be "first seen" for a thief. Choose witnesses from different parts of life; use different people for witnessing and recovery; outside time proofs remove the time part later.
 5. **Privacy.** The log shows how many devices, witnesses and trusted people someone has. Trusted people appear as key IDs only; there are no names or labels anywhere.
@@ -211,6 +216,8 @@ Result codes: `OK`, `PENDING` (newest entry still waiting), `NOT_WITNESSED` (new
 `spec/test-vectors/identity-log-v1.json` (made by `tools/gen-identity-vectors.mjs`; THROWAWAY keys from fixed seeds): 22 scenarios, from a plain `create` to a spare takeover, vetoes by a device and by a trusted person, set-rules, close, a two-faced log, a two-faced witness and the cut-off rule. `tools/check_identity_vectors.py` checks every key ID, digest, the ID and **both** halves of every signature independently, with the OpenSSL command line (OpenSSL 3.5 or later).
 
 `spec/test-vectors/identity-log-v1-batch2.json` (made by `tools/gen-identity-vectors-b2.mjs`): 23 batch 2 scenarios — heirs and guardian set; a guardian starting after silence, too early, vetoed, and ended by the owner's check-in; the first heir (an identity, with its own log beside) succeeding, too early, without its log, vetoed by the living owner and by a trusted person; the second heir (a single key) too early and succeeding, and vetoed by the first heir; recovery, vetoed recovery, a freeze held and then settled by recovery; and an heir's line: identity B, named with `line: true`, passed to its heir C, and C claims in B's place (refused when B was named with `line: false`, and when C's log is missing). It also carries signed approval-mode records for the guardian gate tests. The same checker checks it, plus the signer order of every multi-signed entry.
+
+`spec/test-vectors/identity-log-v1-duress.json` (made by `tools/gen-identity-vectors-b3.mjs`): 11 stage 3 scenarios — alarm keys set and waiting; protected at once; a new device refused while protected, a device removal and a check-in allowed; stand-down waiting, effective, and vetoed by one trusted person; protect cancelling a forced change that was still waiting; stand-down refused when nothing is protected. Also six sealed notes (one "ok" and one "alarm", each sealed to three trusted people), with the THROWAWAY alarm-key seeds. `tools/check_identity_vectors.py` checks the log and the alarm-key proofs; `tools/check_duress_vectors.py` opens every note with Python's own ML-KEM, HKDF and AES-GCM and checks the note signatures.
 
 ---
 
@@ -348,3 +355,84 @@ Body `{}`. Signed by a current device; no wait. Its only effect: resets silence;
 | 3. Proof Integrity | Same chain, labels and dual signatures; co-signers' keys hash to the named key IDs. |
 | 4. Verification Before Execution | Silence and waits run on witness time; a claim takes effect only after its wait with fresh witness heads. |
 | 5. Replay Protection | Entries fixed by number and previous digest; checker memory; heir logs replayed under the same rules. |
+
+---
+
+## 12. Stage 3: the duress code
+
+Owner decisions 12 Dec 2026 (forks 1–5, all A; details D1–D5 approved). Conventions as before.
+
+### 12.0 In plain words
+
+- You have two codes. Your **normal** code approves. Your **duress** code approves **in exactly the same way**: same receipt, same screen, and the action runs. Your physical safety comes first.
+- Every approval, and every denial, also sends a small **sealed note** of a fixed size to each of your trusted people. It says "ok" or "alarm", and only that person can open it. Witnesses carry notes; they cannot read them.
+- On an alarm, **any one trusted person** can put your identity into **protective mode** at once. This stops lasting damage (no handover of your identity, no standing or everyday approvals running) and leaves the moment alone: one-off approvals still work, so the attacker sees nothing unusual.
+- **Getting out** of protective mode needs your trusted people together plus one of your devices, after 24 hours, and any one trusted person can still say no.
+
+### 12.1 The two codes
+
+- Both codes unlock the **same** signing key, so the receipt cannot differ: same key, same format, same timing. The only difference is one bit inside the sealed note.
+- The device keeps only salted, slow hashes of both codes, never the codes. The code-entry screen comes with phone approval. [AT1C choice]
+- SDK: the approver's `prompt` may answer `'duress'`. It approves exactly as `true` does. Anything other than `true` or `'duress'` denies. After every decision the approver calls its `onNote` hook with `{ status: 'ok' | 'alarm', receipt_id, decision, at }`; the hook's errors are swallowed, so a failed note never changes what is on the screen.
+
+### 12.2 The sealed note
+
+Inside the seal, a note of **exactly 6,144 bytes** of JCS (`NOTE_SIZE`):
+
+```json
+{ "note": "AT1C/duress-note/v1", "id": "at1c-id:…", "device": "k:…", "status": "ok" | "alarm",
+  "receipt_id": "at1c_…", "at": "<whole seconds>", "pad": "AAAA…",
+  "signature": { "key": "k:…", "ml_dsa_65": "<3309 bytes>" } }
+```
+
+- Signed by the device's ML-DSA-65 half, under `AT1C/duress-note/v1`, over the note without `signature`. A stranger cannot make an "ok" to hide an alarm.
+- `pad` (only `A`) makes "ok" and "alarm" notes the same length.
+- **Sealing**, one copy per trusted person, to **all** of them, for every approval and every denial (so *whether* a note goes out says nothing):
+  1. ML-KEM-768 (FIPS 203) encapsulation to the person's alarm key gives a ciphertext `kem` (1,088 bytes) and a shared secret;
+  2. HKDF-SHA-256 (RFC 5869), salt = `kem`, info = `AT1C/duress-note/v1|<id>|<to>`, gives a 32-byte key;
+  3. AES-256-GCM with a fresh 12-byte nonce locks the note; the additional data is JCS of `{ "sealed", "id", "to" }`.
+
+  This is the usual KEM + key derivation + AEAD pattern (as in HPKE, RFC 9180) [standard pattern]; the post-quantum KEM is our choice. Every sealed note is the same size.
+- What travels: `{ "sealed": "AT1C/duress-note/v1", "id", "to": "k:…", "kem", "nonce", "box" }`.
+- **Opening** checks, in order: addressed to me; unlocks; exactly 6,144 bytes of canonical JCS; the fields above and nothing else; signed by a key that was a device of this identity at the note's time, per the replayed log. Refusals: `NOT_FOR_ME`, `CANNOT_OPEN`, `SCHEMA`, `UNKNOWN_DEVICE`, `BAD_SIGNATURE`, `WRONG_ID`.
+
+### 12.3 Alarm keys: `set-alarm-keys`
+
+```json
+{ "keys": [ { "trusted_key": <dual key>, "ml_kem_768": "<1184 bytes>", "proof": <dual signature> } ] }
+```
+
+- Each key belongs to someone on the trusted list, once. Each `proof` is that person's dual signature, under `AT1C/alarm-key/v1`, over JCS of `{ "id": <identity>, "ml_kem_768": <key> }`. It shows the person holds the key, for this identity only, so alarms cannot be quietly redirected (SDK: `alarmKeyProof`).
+- Signed by a device; waits like `set-rules` (72 h); vetoed by another device or a trusted person. Who hears an alarm is as sensitive as the rules.
+- Someone later removed from the trusted list no longer receives notes (SDK: `identityAlarmKeys` keeps only current members).
+
+### 12.4 Protective mode: `protect` and `stand-down`
+
+- **`protect`**: signed by **one** trusted person, named in `by`; takes effect at once. It also **cancels whatever entry is waiting**, as a veto would: an attacker's forced change in its wait is void. [AT1C choice] Protecting again while protected changes nothing.
+- **`stand-down`**: only while protected. Signed first by a current device, then by the trusted people in `trusted_keys` (at least the threshold). Waits 24 hours (`STAND_DOWN_WAIT_S`). Any one trusted person may veto it, and so may another device; a new `protect` also cancels it.
+- **While protected**, the log refuses (`PROTECTED`): `add-device`, `rotate`, `set-rules`, `set-heirs`, `set-guardian`, `set-alarm-keys`, `close`, `guardian-start`, `succeed`. It allows: `check-in`, `veto`, `remove-device` (it only tightens), `recover` (trusted people moving you to safe devices), `protect`, `stand-down`.
+- **At gates**: the identity's standing and everyday records are paused (SDK: `ModeGate` option `paused`, with `identityPausedAuthorities(log)`); the answer is `ASK` with reason `PROTECTED`. *Never* blocks keep blocking. **One-off receipts still work**, so the person under duress is not put at more risk in the moment.
+
+### 12.5 The witness post office
+
+Witnesses accept sealed notes and hand them to the person they are addressed to. **No witness service exists yet**; witnesses today are a role in this spec. The SDK gives the sealing and opening and a simple file mailbox (`FileNoteMailbox`: a private folder per trusted person). An always-on witness is a separate build.
+
+### 12.6 Honest limits
+
+1. **No protocol fully fixes coercion.** An attacker who knows about duress codes may demand "the real one". Two codes that act identically are the best we can do; never tell anyone which is which.
+2. **Delay.** Offline, no alarm goes until the device is back online, and an alarm is only as fast as the trusted people who read it.
+3. **Nuisance.** A trusted person who turns against you can switch protective mode on. It takes nothing; the others can stand it down.
+4. **A watched device.** Malware on the device sees the duress bit before sealing (batch 1 limit 3).
+5. **Timing is visible.** Witnesses see that *some* decision happened, and when; not which kind.
+6. **A paused standing record shows.** If the attacker is still there and relies on a standing record after protective mode began, they see `ASK`. This is the price of stopping forced standing payments (fork 5).
+7. **Cancelling a waiting `recover`.** `protect` cancels any waiting entry, a trusted recovery included; the trusted people make it again (allowed while protected).
+
+### 12.7 Check against the five Core Safety Rules
+
+| Rule | How it is met |
+|---|---|
+| 1. No Implicit Authority | Only people you named can read an alarm or protect you; protective mode only removes power. |
+| 2. Context Binding | Each note names the identity, device and receipt and is sealed to one person; alarm-key proofs name the identity. |
+| 3. Proof Integrity | Notes are signed inside the seal; alarm keys carry proof of possession; entries are dual-signed. |
+| 4. Verification Before Execution | Gates check protective mode from the replayed log before using any standing record. |
+| 5. Replay Protection | Notes carry the receipt ID and time; log entries are fixed by number and previous digest. |

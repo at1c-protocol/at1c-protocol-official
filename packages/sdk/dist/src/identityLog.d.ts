@@ -40,7 +40,16 @@ export interface TrustedSet {
     threshold: number;
     members: string[];
 }
-export type EntryType = 'create' | 'add-device' | 'remove-device' | 'rotate' | 'veto' | 'close' | 'set-rules' | 'check-in' | 'set-heirs' | 'set-guardian' | 'guardian-start' | 'succeed' | 'recover';
+export type EntryType = 'create' | 'add-device' | 'remove-device' | 'rotate' | 'veto' | 'close' | 'set-rules' | 'check-in' | 'set-heirs' | 'set-guardian' | 'guardian-start' | 'succeed' | 'recover' | 'set-alarm-keys' | 'protect' | 'stand-down';
+/** A trusted person's key for opening sealed duress notes (spec §12.3): ML-KEM-768, proven by their dual key. */
+export interface AlarmKey {
+    trusted: string;
+    ml_kem_768: string;
+}
+/** Label for the trusted person's proof that they hold an alarm key. */
+export declare const ALARM_KEY_CONTEXT = "AT1C/alarm-key/v1";
+/** How long a stand-down waits (spec §12.4): 24 hours of witness time. */
+export declare const STAND_DOWN_WAIT_S = 86400;
 /** One named heir, in order (spec B2.2). `line` lets the heir's own heir claim in their place; needs an identity. */
 export interface Heir {
     who: string;
@@ -104,7 +113,7 @@ export interface WitnessStatement {
     at: string;
     signature: DualSignature;
 }
-export type IdentityCode = 'OK' | 'SCHEMA' | 'BAD_SIGNATURE' | 'WRONG_SIGNER' | 'BROKEN_CHAIN' | 'NOT_WITNESSED' | 'PENDING' | 'FROZEN' | 'ROLLBACK' | 'CLOSED' | 'WRONG_ID' | 'NOT_SILENT' | 'NOT_LISTED' | 'HEIR_LOG_REFUSED';
+export type IdentityCode = 'OK' | 'SCHEMA' | 'BAD_SIGNATURE' | 'WRONG_SIGNER' | 'BROKEN_CHAIN' | 'NOT_WITNESSED' | 'PENDING' | 'FROZEN' | 'ROLLBACK' | 'CLOSED' | 'WRONG_ID' | 'NOT_SILENT' | 'NOT_LISTED' | 'HEIR_LOG_REFUSED' | 'PROTECTED';
 export interface DeviceRecord {
     key: DualPublicKey;
     since: string;
@@ -128,6 +137,11 @@ export interface IdentityState {
     succeededAt?: string;
     /** Digests a recover settled a freeze in favour of (spec B2.6). */
     settled: string[];
+    /** Trusted people's keys for sealed duress notes (spec §12.3). */
+    alarmKeys: AlarmKey[];
+    /** Protective mode (spec §12.4): when it began and which trusted person switched it on. */
+    protectedAt?: string;
+    protectedBy?: string;
 }
 export interface ReplayResult {
     code: IdentityCode;
@@ -171,7 +185,9 @@ export declare function buildCreate(o: {
 }): Omit<LogEntry, 'signatures'>;
 /** Unsigned entry that follows `prev`. */
 export declare function buildNext(prev: LogEntry, type: EntryType, body: any, madeAt: Date): Omit<LogEntry, 'signatures'>;
-/** Adds dual signatures (one per signer) under the identity-log label. */
+/** A trusted person proves that an alarm key (ML-KEM-768 public key, base64url) is theirs, for one identity. Slow:
+ *  SLH-DSA signing. Goes into a set-alarm-keys entry as { trusted_key, ml_kem_768, proof }. */
+export declare function alarmKeyProof(identityId: string, mlKem768: string, trusted: DualKeyPair): DualSignature;
 export declare function signEntry(entry: Omit<LogEntry, 'signatures'>, signers: DualKeyPair[]): LogEntry;
 /** A witness statement, signed under the identity-witness label. */
 export declare function signStatement(s: {
@@ -247,4 +263,11 @@ export declare function identityDualKeys(r: ReplayResult): Record<string, DualKe
  *  never accepts a guardian. */
 export type { GuardianGrant };
 export declare function identityGuardians(r: ReplayResult): Record<string, GuardianGrant>;
+/** Is the identity in protective mode (spec §12.4)? */
+export declare function identityProtected(r: ReplayResult): boolean;
+/** The trusted people's alarm keys for sealing duress notes (spec §12.3), only for people still on the trusted list. */
+export declare function identityAlarmKeys(r: ReplayResult): AlarmKey[];
+/** For a ModeGate's `paused` option (spec §12.4): while the identity is protected, every authority of it (devices,
+ *  past and present, and guardians), so its standing and everyday records are paused. Empty when not protected. */
+export declare function identityPausedAuthorities(r: ReplayResult): Set<string>;
 //# sourceMappingURL=identityLog.d.ts.map

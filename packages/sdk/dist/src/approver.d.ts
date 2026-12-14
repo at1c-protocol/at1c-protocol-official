@@ -76,8 +76,18 @@ export interface Bundle {
 }
 /** The shareable half of a bundle: the signed receipt without the payload, the salt or the agent's description. */
 export declare const receiptOnly: (bundle: Bundle) => ReceiptV3;
-/** Shows `text` to the human and returns their decision. The Approver, not the agent, produces `text`. */
-export type Prompt = (text: string) => Promise<boolean>;
+/** Shows `text` to the human and returns their decision. The Approver, not the agent, produces `text`.
+ *  `'duress'` (spec/identity-log.md §12) means: approve exactly as for `true`, and mark the sealed note as an alarm.
+ *  Anything other than `true` or `'duress'` denies. */
+export type Prompt = (text: string) => Promise<boolean | 'duress'>;
+/** Told after every decision, approved or denied, so a sealed note can be sent each time (spec §12.2). The receipt
+ *  is the same whatever `status` says. */
+export type NoteHook = (n: {
+    status: 'ok' | 'alarm';
+    receipt_id: string;
+    decision: 'approved' | 'denied';
+    at: Date;
+}) => void | Promise<void>;
 /** Anything that can turn a request into a signed receipt. Level 1, 2 and 3 all implement this. */
 export interface Approver {
     readonly authority: string;
@@ -99,6 +109,9 @@ export interface LocalKeyApproverOptions {
     now?: () => Date;
     ttlSeconds?: number;
     rand?: (n: number) => Uint8Array;
+    /** Optional (stage 3): called after every decision, to send a sealed note. Its errors are swallowed, so the approval
+     *  looks the same whatever happens to the note; the hook must queue a note it could not send. */
+    onNote?: NoteHook;
 }
 export declare class LocalKeyApprover implements Approver {
     readonly authority: string;
@@ -108,6 +121,7 @@ export declare class LocalKeyApprover implements Approver {
     private readonly now;
     private readonly ttl;
     private readonly rand;
+    private readonly onNote?;
     constructor(o: LocalKeyApproverOptions);
     /** The public record a verifier pins. Safe to share. */
     publicRecord(valid_from: string, valid_until: string): KeyRecord;

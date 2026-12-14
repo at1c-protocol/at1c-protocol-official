@@ -95,7 +95,7 @@ export type RecordCode =
 
 export type AskReason =
   | 'NO_RECORD' | 'NEW_RESOURCE' | 'OVER_ACTION_CAP' | 'OVER_PERIOD_CAP' | 'OVER_COUNT'
-  | 'RECORD_ENDED' | 'NOT_EVERYDAY' | 'AMOUNT_UNREADABLE'
+  | 'RECORD_ENDED' | 'NOT_EVERYDAY' | 'AMOUNT_UNREADABLE' | 'PROTECTED'
 
 export type ModeDecision =
   | { result: 'RUN_STANDING' | 'RUN_EVERYDAY'; record_id: string; category: RiskCategory; amount?: number }
@@ -517,6 +517,10 @@ export interface ModeGateOptions {
    *  scope, for at most 90 days, and only while the guardianship is active; their "everyday" records never count.
    *  They may cancel while active. A key that is also in `pinned` is treated as the owner's. */
   guardians?: () => Record<string, GuardianGrant>
+  /** Optional (identity log stage 3, spec §12.4): authorities whose standing and everyday records are paused, e.g.
+   *  `identityPausedAuthorities(log)` while an identity is protected. Their "never" records still block. A paused
+   *  record gives ASK with reason PROTECTED. A throw refuses (the decision throws). */
+  paused?: () => Set<string>
   now?: () => Date
 }
 
@@ -713,6 +717,12 @@ export class ModeGate {
     const never = usable.find((r) => r.mode === 'never')
     if (never) return { result: 'NEVER', record_id: never.record_id, category }
 
+    // 2. Protective mode: records from a paused identity do not run (spec §12.4).
+    const pausedSet = this.o.paused ? this.o.paused() : new Set<string>()
+    if (!(pausedSet instanceof Set)) throw new Error('paused() must return a Set')
+    const pausedHit = usable.some((r) => r.mode !== 'never' && pausedSet.has(r.authority))
+    for (let i = usable.length - 1; i >= 0; i--) if (usable[i].mode !== 'never' && pausedSet.has(usable[i].authority)) usable.splice(i, 1)
+
     // 3. Everyday.
     const everyday = usable.filter((r) => r.mode === 'everyday')
     if (everyday.length && category === 'everyday') {
@@ -746,7 +756,8 @@ export class ModeGate {
 
     // 5. Ask, with one reason.
     if (!reason) {
-      if (everyday.length && category !== 'everyday') reason = 'NOT_EVERYDAY'
+      if (pausedHit) reason = 'PROTECTED'
+      else if (everyday.length && category !== 'everyday') reason = 'NOT_EVERYDAY'
       else if (sawEnded && !usable.length) reason = 'RECORD_ENDED'
       else if (sawSameAgentType && !usable.length) reason = 'NEW_RESOURCE'
       else reason = 'NO_RECORD'

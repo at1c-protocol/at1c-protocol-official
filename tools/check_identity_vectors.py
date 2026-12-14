@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Independent check of spec/test-vectors/identity-log-v1.json and identity-log-v1-batch2.json (spec/identity-log.md).
+"""Independent check of spec/test-vectors/identity-log-v1.json, identity-log-v1-batch2.json and identity-log-v1-duress.json
+(spec/identity-log.md). For the duress file it also checks the trusted people's alarm-key proofs; the sealed notes
+are checked by tools/check_duress_vectors.py.
 
 Recomputes, without the SDK: every key ID, entry digest and the identity ID (own RFC 8785 JCS), and checks BOTH
 halves of every signature (ML-DSA-65 and SLH-DSA-SHA2-192s) with the OpenSSL command line, under the right label.
@@ -7,6 +9,7 @@ It also proves the label is really applied: one signature must FAIL under a wron
 
     python3 tools/check_identity_vectors.py [spec/test-vectors/identity-log-v1.json]
     python3 tools/check_identity_vectors.py spec/test-vectors/identity-log-v1-batch2.json
+    python3 tools/check_identity_vectors.py spec/test-vectors/identity-log-v1-duress.json
 
 Needs OpenSSL 3.5 or later on PATH (SLH-DSA). If this OpenSSL lacks ML-DSA, the Python `cryptography` package is
 used for that half instead, when present. Exit code 0 = every check passed; 1 = a check failed; 2 = could not check.
@@ -192,6 +195,8 @@ def main():
                 main = [b["guardian"]] if e["type"] == "guardian-start" else [b["claimant"]] if e["type"] == "succeed" else []
                 order = main + b["trusted_keys"] + ([b["professional_key"]] if "professional_key" in b else [])
                 check([s["key"] for s in e["signatures"]] == ["k:" + sha256hex(jcs(k)) for k in order], f"entry {n}: signer order")
+            if e["type"] == "stand-down":  # stage 3: a device first, then the trusted people in body order
+                check([s["key"] for s in e["signatures"][1:]] == ["k:" + sha256hex(jcs(k)) for k in b["trusted_keys"]], f"entry {n}: signer order")
 
         # 3. Both signature halves of every entry and every witness statement.
         todo = []
@@ -204,6 +209,15 @@ def main():
             check(st["witness"] == d["witness_context"], f"statement {n}: label field")
             check(st["digest"] in digests.values(), f"statement {n}: names a known entry")
             todo.append((f"statement {n}", st["signature"], msg, wit_ctx, pubs.get(st["signature"]["key"])))
+        # Stage 3: each trusted person's proof that the alarm key is theirs, for this identity only.
+        for n, e in d["entries"].items():
+            if e["type"] == "set-alarm-keys":
+                for j, item in enumerate(e["body"]["keys"]):
+                    tk = item["trusted_key"]
+                    check(item["proof"]["key"] == "k:" + sha256hex(jcs(tk)), f"entry {n}: alarm key {j}: proof names its key")
+                    check(len(unb64u(item["ml_kem_768"])) == 1184, f"entry {n}: alarm key {j}: ML-KEM-768 length")
+                    msg = jcs({"id": e["id"], "ml_kem_768": item["ml_kem_768"]}).encode()
+                    todo.append((f"entry {n}: alarm key {j} proof", item["proof"], msg, d["alarm_key_context"].encode(), tk))
 
         checked = {a: 0 for a in OIDS}
         for what, sig, msg, ctx, pub in todo:

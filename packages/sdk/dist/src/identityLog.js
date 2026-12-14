@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.identityAuthority = exports.MAX_HEIR_DEPTH = exports.FileIdentityMemory = exports.MemoryIdentityMemory = exports.DEFAULT_GUARDIAN_WAIT_S = exports.MIN_GUARDIAN_QUIET_S = exports.DEFAULT_GUARDIAN_QUIET_S = exports.DEFAULT_SUCCEED_WAIT_S = exports.MIN_CLAIM_WINDOW_S = exports.DEFAULT_CLAIM_WINDOW_S = exports.MIN_HEIR_QUIET_S = exports.DEFAULT_HEIR_QUIET_S = exports.DEFAULT_RULES = exports.IDENTITY_LOG_CONTEXT = exports.IDENTITY_WITNESS_CONTEXT = void 0;
+exports.identityAuthority = exports.MAX_HEIR_DEPTH = exports.FileIdentityMemory = exports.MemoryIdentityMemory = exports.DEFAULT_GUARDIAN_WAIT_S = exports.MIN_GUARDIAN_QUIET_S = exports.DEFAULT_GUARDIAN_QUIET_S = exports.DEFAULT_SUCCEED_WAIT_S = exports.MIN_CLAIM_WINDOW_S = exports.DEFAULT_CLAIM_WINDOW_S = exports.MIN_HEIR_QUIET_S = exports.DEFAULT_HEIR_QUIET_S = exports.STAND_DOWN_WAIT_S = exports.ALARM_KEY_CONTEXT = exports.DEFAULT_RULES = exports.IDENTITY_LOG_CONTEXT = exports.IDENTITY_WITNESS_CONTEXT = void 0;
 exports.keyIdOf = keyIdOf;
 exports.isDualPublicKey = isDualPublicKey;
 exports.dualKeygen = dualKeygen;
@@ -41,6 +41,7 @@ exports.entryDigest = entryDigest;
 exports.identityIdOf = identityIdOf;
 exports.buildCreate = buildCreate;
 exports.buildNext = buildNext;
+exports.alarmKeyProof = alarmKeyProof;
 exports.signEntry = signEntry;
 exports.signStatement = signStatement;
 exports.replayIdentity = replayIdentity;
@@ -48,11 +49,16 @@ exports.identityPinnedKeys = identityPinnedKeys;
 exports.identityRoles = identityRoles;
 exports.identityDualKeys = identityDualKeys;
 exports.identityGuardians = identityGuardians;
+exports.identityProtected = identityProtected;
+exports.identityAlarmKeys = identityAlarmKeys;
+exports.identityPausedAuthorities = identityPausedAuthorities;
 // AT1C identity log, format 1 (spec/identity-log.md). Batch 1: create, add-device, remove-device, rotate (paper
 // spare), veto, close, set-rules; witnesses (first seen wins), waiting periods with veto, freeze on conflict,
 // checker memory, and the link from approval receipts to the log. Batch 2: check-in, set-heirs, set-guardian,
 // guardian-start, succeed (inheritance with a dead man's switch: silence, then the heir and trusted people, then a
-// wait anyone may veto), recover (trusted people; also settles a freeze). The duress code is not in this version.
+// wait anyone may veto), recover (trusted people; also settles a freeze). Stage 3 (spec §12, duress): set-alarm-keys,
+// protect (one trusted person, at once), stand-down (trusted people and a device, after 24 h); sealed notes live in
+// duressNote.ts.
 //
 // Every key is a dual key (ML-DSA-65 + SLH-DSA-SHA2-192s) and every signature is a dual signature: both halves must
 // verify (AND, never OR). Log entries are signed under 'AT1C/identity-log/v1', witness statements under
@@ -76,6 +82,10 @@ exports.DEFAULT_RULES = {
     recover_wait_s: 604800,
     head_fresh_s: 3600,
 };
+/** Label for the trusted person's proof that they hold an alarm key. */
+exports.ALARM_KEY_CONTEXT = 'AT1C/alarm-key/v1';
+/** How long a stand-down waits (spec §12.4): 24 hours of witness time. */
+exports.STAND_DOWN_WAIT_S = 86400;
 /** Safe defaults for the heir and guardian routes (owner, 12 Dec 2026). */
 exports.DEFAULT_HEIR_QUIET_S = 15552000; // 180 days
 exports.MIN_HEIR_QUIET_S = 7776000; // 90 days
@@ -190,6 +200,19 @@ function buildNext(prev, type, body, madeAt) {
     return { log: verify_1.IDENTITY_LOG_CONTEXT, id, seq: prev.seq + 1, prev: entryDigest(prev), type, made_at: iso(madeAt.getTime()), body };
 }
 /** Adds dual signatures (one per signer) under the identity-log label. */
+/** What a trusted person signs to prove an alarm key is theirs, for this identity only (spec §12.3). */
+function alarmKeyProofBytes(identityId, mlKem768) {
+    return new TextEncoder().encode((0, verify_1.jcs)({ id: identityId, ml_kem_768: mlKem768 }));
+}
+/** A trusted person proves that an alarm key (ML-KEM-768 public key, base64url) is theirs, for one identity. Slow:
+ *  SLH-DSA signing. Goes into a set-alarm-keys entry as { trusted_key, ml_kem_768, proof }. */
+function alarmKeyProof(identityId, mlKem768, trusted) {
+    if (!RE_ID.test(identityId))
+        throw new Error('identity ID');
+    if (!b64uLen(mlKem768, ML_KEM_768_PUBLIC_BYTES))
+        throw new Error('an alarm key must be an ML-KEM-768 public key');
+    return dualSign(alarmKeyProofBytes(identityId, mlKem768), trusted, ALARM_KEY_CTX);
+}
 function signEntry(entry, signers) {
     const msg = unsignedBytes(entry, 'signatures');
     return { ...entry, signatures: signers.map((k) => dualSign(msg, k, LOG_CTX)) };
@@ -332,14 +355,20 @@ function statementShapeOk(s) {
 /** Generations of heir logs a checker follows before refusing (also stops logs that name each other in a loop). */
 exports.MAX_HEIR_DEPTH = 8;
 const ERRORS = ['SCHEMA', 'BAD_SIGNATURE', 'WRONG_SIGNER', 'BROKEN_CHAIN', 'FROZEN', 'ROLLBACK', 'WRONG_ID',
-    'NOT_SILENT', 'NOT_LISTED', 'HEIR_LOG_REFUSED'];
+    'NOT_SILENT', 'NOT_LISTED', 'HEIR_LOG_REFUSED', 'PROTECTED'];
 const MAX_HEIRS = 8;
 const MAX_GUARDIANS = 4;
 const MAX_SCOPE = 32;
 /** Entry types signed by several keys: the main signer, then co-signers (spec B1). */
-const MULTI_SIGNED = ['guardian-start', 'succeed', 'recover'];
+const MULTI_SIGNED = ['guardian-start', 'succeed', 'recover', 'stand-down'];
+/** Refused while the identity is protected (spec §12.4): everything that hands over control or loosens. */
+const PROTECT_BLOCKS = ['add-device', 'rotate', 'set-rules', 'set-heirs', 'set-guardian', 'set-alarm-keys', 'close',
+    'guardian-start', 'succeed'];
+const ALARM_KEY_CTX = new TextEncoder().encode(exports.ALARM_KEY_CONTEXT);
+const ML_KEM_768_PUBLIC_BYTES = 1184;
 /** Entry types a trusted person may veto. */
-const TRUSTED_VETO = ['rotate', 'close', 'set-rules', 'set-heirs', 'set-guardian', 'guardian-start', 'succeed'];
+const TRUSTED_VETO = ['rotate', 'close', 'set-rules', 'set-heirs', 'set-guardian', 'guardian-start', 'succeed',
+    'set-alarm-keys', 'stand-down'];
 function cloneState(s) {
     return JSON.parse(JSON.stringify(s));
 }
@@ -418,6 +447,7 @@ function replayIdentity(o) {
         lastActiveAt: c.made_at,
         guardians: [],
         settled: [],
+        alarmKeys: [],
     };
     for (let i = 0; i < createIds.length; i++)
         state.devices[createIds[i]] = { key: cb.devices[i], since: c.made_at };
@@ -581,9 +611,18 @@ function replayIdentity(o) {
                     }
                     return fail('NOT_WITNESSED', 'not enough witnesses');
                 }
-                if (t < pending.effectAt)
-                    return fail('BROKEN_CHAIN', 'only a veto may follow an entry that is still waiting');
+                if (t < pending.effectAt) {
+                    // protect (spec §12.4) cancels whatever is waiting, like a veto; nothing else may come before the wait ends.
+                    if (e.type !== 'protect')
+                        return fail('BROKEN_CHAIN', 'only a veto or protect may follow an entry that is still waiting');
+                    restore(state, snap);
+                    everUsed.clear();
+                    usedSnap.forEach((k) => everUsed.add(k));
+                }
                 pending = undefined;
+            }
+            if (state.protectedAt !== undefined && PROTECT_BLOCKS.includes(e.type)) {
+                return fail('PROTECTED', `${e.type} is refused while the identity is protected (since ${state.protectedAt})`);
             }
             const curNow = currentDevices(state);
             if (e.type === 'add-device') {
@@ -808,6 +847,63 @@ function replayIdentity(o) {
                         state.settled.push(settles);
                 };
             }
+            else if (e.type === 'set-alarm-keys') {
+                if (!exactKeys(b, ['keys']) || !Array.isArray(b.keys) || b.keys.length > MAX_LIST)
+                    return fail('SCHEMA', 'set-alarm-keys body');
+                if (!curNow.includes(sig.key))
+                    return fail('WRONG_SIGNER', 'must be signed by a current device');
+                const keys = [];
+                for (const k of b.keys) {
+                    if (!isObj(k) || !exactKeys(k, ['trusted_key', 'ml_kem_768', 'proof']) || !isDualPublicKey(k.trusted_key) ||
+                        typeof k.ml_kem_768 !== 'string' || !isDualSignature(k.proof))
+                        return fail('SCHEMA', 'set-alarm-keys item');
+                    if (!b64uLen(k.ml_kem_768, ML_KEM_768_PUBLIC_BYTES))
+                        return fail('SCHEMA', 'an alarm key must be an ML-KEM-768 public key');
+                    const tid = keyIdOf(k.trusted_key);
+                    if (!state.trusted || !state.trusted.members.includes(tid))
+                        return fail('NOT_LISTED', 'an alarm key must belong to a trusted person');
+                    if (keys.some((x) => x.trusted === tid))
+                        return fail('SCHEMA', 'one alarm key per trusted person');
+                    // The trusted person signs their own alarm key for this identity, so an alarm cannot be redirected.
+                    if (k.proof.key !== tid || !dualVerify(k.proof, alarmKeyProofBytes(id, k.ml_kem_768), k.trusted_key, ALARM_KEY_CTX)) {
+                        return fail('BAD_SIGNATURE', 'the trusted person\'s proof for their alarm key does not verify');
+                    }
+                    keys.push({ trusted: tid, ml_kem_768: k.ml_kem_768 });
+                }
+                signerPub = state.devices[sig.key].key;
+                wait = state.rules.set_rules_wait_s; // as set-rules: who hears an alarm is as sensitive as the rules
+                apply = () => { state.alarmKeys = keys; };
+            }
+            else if (e.type === 'protect') {
+                if (!exactKeys(b, ['by']) || !isDualPublicKey(b.by))
+                    return fail('SCHEMA', 'protect body');
+                const byId = keyIdOf(b.by);
+                if (!state.trusted || !state.trusted.members.includes(byId))
+                    return fail('NOT_LISTED', 'only a trusted person may protect');
+                if (sig.key !== byId)
+                    return fail('WRONG_SIGNER', 'protect is signed by the trusted person it names');
+                signerPub = b.by;
+                apply = (at) => { if (state.protectedAt === undefined) {
+                    state.protectedAt = iso(at);
+                    state.protectedBy = byId;
+                } };
+            }
+            else if (e.type === 'stand-down') {
+                if (!exactKeys(b, ['trusted_keys']))
+                    return fail('SCHEMA', 'stand-down body');
+                if (state.protectedAt === undefined)
+                    return fail('SCHEMA', 'the identity is not protected');
+                if (!curNow.includes(sig.key))
+                    return fail('WRONG_SIGNER', 'a current device signs first');
+                const co = trustedCosigners(b.trusted_keys);
+                if (typeof co === 'string')
+                    return fail(state.trusted ? 'WRONG_SIGNER' : 'NOT_LISTED', co);
+                signerPub = state.devices[sig.key].key;
+                cosigners = co;
+                wait = exports.STAND_DOWN_WAIT_S;
+                active = true;
+                apply = () => { delete state.protectedAt; delete state.protectedBy; };
+            }
             else {
                 return fail('SCHEMA', 'unknown entry type');
             }
@@ -1007,6 +1103,29 @@ function identityGuardians(r) {
             scope: g.scope,
         };
     }
+    return out;
+}
+/** Is the identity in protective mode (spec §12.4)? */
+function identityProtected(r) {
+    return !!(r.usable && r.state && r.state.protectedAt !== undefined);
+}
+/** The trusted people's alarm keys for sealing duress notes (spec §12.3), only for people still on the trusted list. */
+function identityAlarmKeys(r) {
+    if (!r.usable || !r.state || !r.state.trusted)
+        return [];
+    const members = r.state.trusted.members;
+    return r.state.alarmKeys.filter((k) => members.includes(k.trusted));
+}
+/** For a ModeGate's `paused` option (spec §12.4): while the identity is protected, every authority of it (devices,
+ *  past and present, and guardians), so its standing and everyday records are paused. Empty when not protected. */
+function identityPausedAuthorities(r) {
+    const out = new Set();
+    if (!identityProtected(r) || !r.id)
+        return out;
+    for (const k of Object.keys(r.state.devices))
+        out.add((0, exports.identityAuthority)(r.id, k));
+    for (const g of r.state.guardians)
+        out.add((0, exports.identityAuthority)(r.id, g.keyId));
     return out;
 }
 //# sourceMappingURL=identityLog.js.map

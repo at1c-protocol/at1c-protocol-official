@@ -386,6 +386,26 @@ These are from the spec, and they are what the roadmap above works on:
 - A receipt authorises one action. Limits on repeated actions (spend caps, "N per day") are not implemented yet.
 - The nonce store is a hard dependency, and gates that share one audience name need a shared store.
 - The agent does not yet prove its own identity, so a stolen valid bundle can be presented by any caller at the gate it names.
+### Stage 3 (new in 4.4): the duress code
+
+Spec: `spec/identity-log.md` section 12.
+
+- Your approver's `prompt` may answer `'duress'`: it approves exactly like `true`. The `onNote` hook is told after every decision (`status: 'ok' | 'alarm'`), so you can send a sealed note each time.
+- `makeNote` + `sealNote(note, identityAlarmKeys(log))`: a fixed-size note, signed by the device, sealed to each trusted person with ML-KEM-768 + HKDF-SHA-256 + AES-256-GCM. `openNote` opens and checks it. `FileNoteMailbox` is a simple post office.
+- Log entries `set-alarm-keys` (each trusted person proves their key with `alarmKeyProof`), `protect` (one trusted person, at once; cancels anything waiting) and `stand-down` (a device and the trusted people, after 24 hours).
+- While protected: the log refuses handovers and loosening (`PROTECTED`), and a `ModeGate` given `paused: () => identityPausedAuthorities(log)` stops the identity's standing and everyday records (`ASK`, reason `PROTECTED`). One-off approvals still work.
+
+```ts
+import { LocalKeyApprover, makeNote, sealNote, identityAlarmKeys } from '@at1c/sdk'
+
+const approver = new LocalKeyApprover({
+  authority, seed, prompt,                       // prompt answers true, false or 'duress'
+  onNote: ({ status, receipt_id, at }) =>
+    sealNote(makeNote({ id: myId, device: myDualKey, status, receipt_id, at }), identityAlarmKeys(log))
+      .forEach((n) => mailbox.post(n)),
+})
+```
+
 - Silence is not death: an heir's claim rests on months of silence, your trusted people and a wait anyone can stop, not on proof of death. The will and probate decide legally. A duress code is not built yet.
 - Terminal display does not yet filter lookalike or bidirectional Unicode characters.
 

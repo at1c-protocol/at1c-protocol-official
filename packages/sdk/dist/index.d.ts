@@ -31,7 +31,7 @@
 export { AT1C, terminalPrompt, sanitiseAuthority } from './src/client';
 export type { AT1COptions, EnforceConfig, EnforceResult } from './src/client';
 export { LocalKeyApprover, renderRequest, newReceiptId, receiptOnly } from './src/approver';
-export type { Approver, ApprovalRequest, ReceiptV3, ReceiptV2, Bundle, ActionClass, Prompt } from './src/approver';
+export type { Approver, ApprovalRequest, ReceiptV3, ReceiptV2, Bundle, ActionClass, Prompt, NoteHook } from './src/approver';
 export { Gate, FileNonceStore, MemoryNonceStore, approveAndRun, NO_REVOCATIONS, fileRevocationList, guardianReceiptRule } from './src/gate';
 export type { GateOptions, GateAction, GateResult } from './src/gate';
 export { generateKeyPair, publicKeyToHex, secretKeyToHex, hexToPublicKey, hexToSecretKey, } from './src/crypto';
@@ -51,6 +51,8 @@ export { auditRepoReceipts } from './src/repoAudit';
 export type { AuditOptions, AuditReport, AuditEntry, AuditCode } from './src/repoAudit';
 export { ModeGate, ModeStateDir, makeModeRecord, makeCancel, makeGatePolicy, renderModeRecord, checkModeRecord, checkCancel, checkGatePolicy, modeRecordShapeOk, cancelShapeOk, policyShapeOk, policyLoosens, newRecordId, withPartnerKey, inGuardianScope, MANDATE_CONTEXT, MANDATE_CANCEL_CONTEXT, GATE_POLICY_CONTEXT, DUAL_ALGS, } from './src/approvalModes';
 export type { Mode, RiskCategory, Period, DualKeyRecord, DualSigner, RecordSignature, Limits, ModeRecord, CancelRecord, GatePolicy, RecordCode, AskReason, ModeDecision, ModeAction, ModeGateOptions, GuardianGrant, } from './src/approvalModes';
-export { dualKeygen, keyIdOf, isDualPublicKey, entryDigest, identityIdOf, buildCreate, buildNext, signEntry, signStatement, replayIdentity, identityPinnedKeys, identityAuthority, identityRoles, identityDualKeys, identityGuardians, MAX_HEIR_DEPTH, DEFAULT_HEIR_QUIET_S, MIN_HEIR_QUIET_S, DEFAULT_CLAIM_WINDOW_S, MIN_CLAIM_WINDOW_S, DEFAULT_SUCCEED_WAIT_S, DEFAULT_GUARDIAN_QUIET_S, MIN_GUARDIAN_QUIET_S, DEFAULT_GUARDIAN_WAIT_S, MemoryIdentityMemory, FileIdentityMemory, DEFAULT_RULES, IDENTITY_WITNESS_CONTEXT, } from './src/identityLog';
-export type { DualPublicKey, DualKeyPair, DualSignature, Rules, WitnessSet, TrustedSet, EntryType, LogEntry, WitnessStatement, IdentityCode, DeviceRecord, IdentityState, ReplayResult, ReplayOptions, IdentityMemory, IdentityMemoryRecord, Heir, HeirsSetting, GuardianSetting, GuardianScopeItem, GuardianRecord, } from './src/identityLog';
+export { dualKeygen, keyIdOf, isDualPublicKey, entryDigest, identityIdOf, buildCreate, buildNext, signEntry, signStatement, replayIdentity, identityPinnedKeys, identityAuthority, identityRoles, identityDualKeys, identityGuardians, MAX_HEIR_DEPTH, identityProtected, identityAlarmKeys, identityPausedAuthorities, alarmKeyProof, ALARM_KEY_CONTEXT, STAND_DOWN_WAIT_S, DEFAULT_HEIR_QUIET_S, MIN_HEIR_QUIET_S, DEFAULT_CLAIM_WINDOW_S, MIN_CLAIM_WINDOW_S, DEFAULT_SUCCEED_WAIT_S, DEFAULT_GUARDIAN_QUIET_S, MIN_GUARDIAN_QUIET_S, DEFAULT_GUARDIAN_WAIT_S, MemoryIdentityMemory, FileIdentityMemory, DEFAULT_RULES, IDENTITY_WITNESS_CONTEXT, } from './src/identityLog';
+export type { DualPublicKey, DualKeyPair, DualSignature, Rules, WitnessSet, TrustedSet, EntryType, LogEntry, WitnessStatement, IdentityCode, DeviceRecord, IdentityState, ReplayResult, ReplayOptions, IdentityMemory, IdentityMemoryRecord, Heir, HeirsSetting, GuardianSetting, GuardianScopeItem, GuardianRecord, AlarmKey, } from './src/identityLog';
+export { DURESS_NOTE_CONTEXT, NOTE_SIZE, alarmKeygen, makeNote, sealNote, openNote, FileNoteMailbox } from './src/duressNote';
+export type { DuressNote, SealedNote, NoteStatus, OpenResult } from './src/duressNote';
 //# sourceMappingURL=index.d.ts.map
