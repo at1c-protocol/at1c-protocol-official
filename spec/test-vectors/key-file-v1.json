@@ -1,0 +1,23 @@
+{
+  "note": "THROWAWAY values for testing. Never use this phrase, key or these codes.",
+  "phrase": "river candle maple seven button cloud",
+  "key_file": {
+    "file": "AT1C/key-file/v1",
+    "kdf": {
+      "name": "scrypt",
+      "n": 131072,
+      "r": 8,
+      "p": 1,
+      "salt": "mlKi0-r6VAsf56rqgO2eJZB1nJITGovYrmeoNA7ryQ0"
+    },
+    "cipher": "AES-256-GCM",
+    "nonce": "RjwNRAa5MI4Pk8vf",
+    "box": "hrTkPjfIENLFn9zWbN1g_OLjNCrieMZMqEaR3hTS_Qnx7A3tVNmRF1lUQLqAr_Xoc0FgsFeC9hClxEl-ckqLF4Do5L4BiGor7U80mzKNloswsTyHQjqCoxdLa8PkamjR8AECXxF9e4B9yEtOUr3SPMAPrE3-IwL3EegA3WnB2mT-pevhhQfNliLCUKX9aiYP5zt4wdgC4hkL7SfYaV5wxt_JZjihrqib_FZbg2mE4E9-Hu9IQB6oZZNFjsMTpZoSX_H9jm_4N2cUU6EnYUk1SstldYw3-zIiBAJ2l_8drm-AlVwsPsT2IfsFZVpbvUmGWRxddlibmM_0LSjoMAxquy0i8aiLi9kyJYlqdkc0GNea9nsiIhPAB_62xA4lSAXg8hfCJqb7uFL0KNX-OFaYfisLv-3rHssdz7jKDb9KJroPYVKClaJ-kcIDnFEmZt42yA_xdqVBPyv0Tmoy01xQZETfOxVqrp-wPphKs3eHgka2KJN3uAXd0LnBudVKmiaPkGTi6GVR-NDmbyyF0T_jiMyRPKye6v-vIaAaiHoFTRANbdu_pAIV5zI54Qh7ntE2DPVVamxtz5EFgqrhGLci_HW4Xt6EhS6hdDXBnYA5m--rQo3ZwN8KaNNnUKnsUAEqp3mOWLa5izCdy8KM40LQ0zfLJ5e_PwzaeTjffxWllsqXgUVMrTw729UFhY4hF61S9W8vtniSMe9DAWUq7VDmaQSRyNMzub14pzXIST_TEZZCZiLzkHYZIIStv8Q-WVtPKT0cM6SKB9Tu41QutaoIo0sfSrZA_QZdY17_Uu6AniYtk2mf7jGM0lQXI4RDxcSs0rVLihw-_s_XhyLt6RgKC5hiTWI4L94vyHeg6L_nKkwCnvRpeyqV1ZGDCJf6j7t28BF0guWnxP_cqM40zkOzxjAD8OkxU3a5unjpqdZIjmls4DNt8Nd6ZdTc1r5hBVJEHnacEOdTF9gjZzcRdy9kikHl2btVFPtGTThuCymzrvj6v5dHomX3sSezD-Ye0HDo70AlHH3bzIFQjwHm2AYwDfp6Gc912caboz0ggszmR6yb3LpxqkzrGhj8LXb59Y0yvXKw4BT-v4k81nlJsg7cLdGaG6Im3eC2nwIYCa2KXOUzfTZfo8PuM0hEGbpi1HbgGOOk7TjdDFOQVXxOleuvDvDb4ai67bkjToSm0rdVQvMu8gY0oJ72-XtIiEqqqW00ogS-f5KfS1v3vHDDFJnUKJpj46A4v_AjLva9unjbHFgjwuBEolHtv1fEkFIjaVRjrVGRotqn1c1PKk4r3LW3tst4tMdQ12vIy_H9DCxjDjjBG47-ijPlMtxx5tvMG8LGb1agUw9S6kifL1qerwfWesmsgGG5v0EqQ83Q_aABzss"
+  },
+  "expect": {
+    "authority": "practice#1",
+    "seed_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "normal_code": "246810",
+    "duress_code": "135790"
+  }
+}

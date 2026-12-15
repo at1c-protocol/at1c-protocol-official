@@ -55,4 +55,6 @@ export { dualKeygen, keyIdOf, isDualPublicKey, entryDigest, identityIdOf, buildC
 export type { DualPublicKey, DualKeyPair, DualSignature, Rules, WitnessSet, TrustedSet, EntryType, LogEntry, WitnessStatement, IdentityCode, DeviceRecord, IdentityState, ReplayResult, ReplayOptions, IdentityMemory, IdentityMemoryRecord, Heir, HeirsSetting, GuardianSetting, GuardianScopeItem, GuardianRecord, AlarmKey, } from './src/identityLog';
 export { DURESS_NOTE_CONTEXT, NOTE_SIZE, alarmKeygen, makeNote, sealNote, openNote, FileNoteMailbox } from './src/duressNote';
 export type { DuressNote, SealedNote, NoteStatus, OpenResult } from './src/duressNote';
+export { KEY_FILE_LABEL, PHRASE_WORDS, CODE_DIGITS, MAX_WRONG_CODES, IDLE_LOCK_MS, newLongPhrase, codeProblem, codesTooClose, lockKey, unlockKey, writeKeyFile, openKeyFile, UnlockedKey, } from './src/keyFile';
+export type { KeyFile, KeyFileContents, KeyFileCode, OpenKeyFileResult, CodeAnswer, Clock } from './src/keyFile';
 //# sourceMappingURL=index.d.ts.map

@@ -202,3 +202,21 @@ export type {
 // ── Duress notes (spec/identity-log.md §12) ────────────────────────────────────
 export { DURESS_NOTE_CONTEXT, NOTE_SIZE, alarmKeygen, makeNote, sealNote, openNote, FileNoteMailbox } from './src/duressNote'
 export type { DuressNote, SealedNote, NoteStatus, OpenResult } from './src/duressNote'
+
+// ── Locked key file (spec/key-file.md) ────────────────────────────────────────
+export {
+  KEY_FILE_LABEL,
+  PHRASE_WORDS,
+  CODE_DIGITS,
+  MAX_WRONG_CODES,
+  IDLE_LOCK_MS,
+  newLongPhrase,
+  codeProblem,
+  codesTooClose,
+  lockKey,
+  unlockKey,
+  writeKeyFile,
+  openKeyFile,
+  UnlockedKey,
+} from './src/keyFile'
+export type { KeyFile, KeyFileContents, KeyFileCode, OpenKeyFileResult, CodeAnswer, Clock } from './src/keyFile'
