@@ -1,13 +1,14 @@
 # AT1C Locked Key File: format 1 (DRAFT)
 
-**Status:** Draft, 15 December 2026. Built in `packages/sdk/src/keyFile.ts`. Companion to `keys.md`. **[standard]** marks an established pattern; **[AT1C choice]** marks a judgment call specific to this project. Not externally reviewed.
+**Status:** Draft, 15 December 2026; resting added 16 December 2026. Built in `packages/sdk/src/keyFile.ts`. Companion to `keys.md`. **[standard]** marks an established pattern; **[AT1C choice]** marks a judgment call specific to this project. Not externally reviewed.
 
 ## 0. In plain words
 
 - Your key sits in a file that is locked with a **long phrase** of six words, picked by the computer.
-- You type the phrase once, when you start. After that, each approval needs your **6-digit code**.
+- You type the phrase once, when the program starts. After that, each approval needs only your **6-digit code**.
 - Someone who copies the file gets nothing useful without the phrase. They cannot even start guessing the code, because the code is locked inside too.
-- Three wrong codes in a row, or five minutes unused, locks it again.
+- Left unused for five minutes, it rests. Your code wakes it.
+- Three wrong codes in a row lock it, and then you need the long phrase again.
 
 ## 1. The file
 
@@ -39,8 +40,18 @@ Six words picked at random from 7,772 (the EFF large list without its four hyphe
 ## 4. The short code
 
 - Six digits. Runs and repeats (`123456`, `000000`) are turned down.
-- Three wrong codes in a row lock the key. A right code starts the count again.
-- Five minutes unused locks it. Both a wall clock and a steady clock are used, so it also locks if the laptop slept or its clock was turned back. Only the human's actions restart the five minutes.
+- An opened key is in one of three states:
+
+| State | What it can do | How to move on |
+|---|---|---|
+| `open` | Each approval needs a code | Five minutes unused: `resting` |
+| `resting` | Nothing. It signs nothing and takes no approvals | A right code: `open` |
+| `locked` | Nothing. The key has been wiped from here | Open the file again with the long phrase |
+
+- Three wrong codes in a row lock the key. The count carries on through resting and waking. A right code starts it again.
+- **Waking approves nothing.** A code typed to wake the key is never taken as a yes; the next approval needs its own code. [AT1C choice]
+- Both a wall clock and a steady clock are used, so the key also rests if the laptop slept or its clock was turned back. Only the human's actions restart the five minutes.
+- A program should lock the key when it closes.
 
 ## 5. The duress code
 
@@ -49,9 +60,10 @@ The format has room for it: it must differ from the normal code in at least thre
 ## 6. Limits
 
 1. A program running as the same user can read the phrase as it is typed, or the key from memory while the file is open. Run agents as a separate user (`gate.md` section 7).
-2. Memory is overwritten on locking as far as the language allows. Closing the program is safer than locking it.
-3. A forgotten phrase cannot be recovered. Recovery is the identity log's job: paper spare, other devices, trusted people.
-4. "Wrong phrase" and "damaged file" give the same answer, because they cannot be told apart.
+2. **A resting key is still in memory.** Resting stops someone who sits down at your computer. It does not stop someone who can read the computer's memory, also while it sleeps. This is the price of not asking for the phrase every five minutes. To remove the key from memory, close the program.
+3. Memory is overwritten on locking as far as the language allows. Closing the program is safer than locking it.
+4. A forgotten phrase cannot be recovered. Recovery is the identity log's job: paper spare, other devices, trusted people.
+5. "Wrong phrase" and "damaged file" give the same answer, because they cannot be told apart.
 
 ## 7. Test vector
 

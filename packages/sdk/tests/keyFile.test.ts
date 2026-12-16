@@ -5,7 +5,7 @@ import * as os from 'os'
 import * as path from 'path'
 import {
   lockKey, unlockKey, writeKeyFile, openKeyFile, newLongPhrase, codeProblem, codesTooClose, UnlockedKey,
-  IDLE_LOCK_MS, KEY_FILE_LABEL, type KeyFileContents, type OpenKeyFileResult,
+  IDLE_REST_MS, KEY_FILE_LABEL, type KeyFileContents, type OpenKeyFileResult,
 } from '../src/keyFile'
 import { WORDS } from '../src/wordlist'
 
@@ -128,29 +128,64 @@ describe('short codes', () => {
 })
 
 describe('locking itself', () => {
-  it('locks after five minutes unused, and touching it restarts the five minutes', () => {
+  it('rests after five minutes unused, and touching it restarts the five minutes', () => {
     const { t, clock } = fakeClock()
     const k = new UnlockedKey(contents(), clock)
     const pass = (ms: number): void => { t.wall += ms; t.steady += ms }
-    pass(IDLE_LOCK_MS - 1)
-    expect(k.isLocked()).toBe(false)
+    pass(IDLE_REST_MS - 1)
+    expect(k.state()).toBe('open')
     k.touch()
-    pass(IDLE_LOCK_MS - 1)
-    expect(k.isLocked()).toBe(false)
+    pass(IDLE_REST_MS - 1)
+    expect(k.state()).toBe('open')
     pass(1)
-    expect(k.isLocked()).toBe(true)
+    expect(k.state()).toBe('resting')
     k.touch()
-    expect(k.isLocked()).toBe(true)
+    expect(k.state()).toBe('resting')
   })
-  it('locks if the laptop slept, or if its clock was turned back', () => {
+  it('rests if the laptop slept or its clock was turned back, and putting the clock right does not wake it', () => {
     const a = fakeClock()
     const slept = new UnlockedKey(contents(), a.clock)
-    a.t.wall += IDLE_LOCK_MS
-    expect(slept.isLocked()).toBe(true)
+    a.t.wall += IDLE_REST_MS
+    expect(slept.state()).toBe('resting')
+    a.t.wall -= IDLE_REST_MS
+    expect(slept.state()).toBe('resting')
     const b = fakeClock()
     const back = new UnlockedKey(contents(), b.clock)
     b.t.wall -= 1
-    expect(back.isLocked()).toBe(true)
+    expect(back.state()).toBe('resting')
+  })
+  it('lends nothing while resting, and a code typed then is not a yes', () => {
+    const k = new UnlockedKey(contents())
+    k.rest()
+    expect(() => k.useSeed(() => 1)).toThrow('resting')
+    expect(k.checkCode('246810')).toEqual({ result: 'resting' })
+    expect(k.checkCode('999999')).toEqual({ result: 'resting' })
+    expect(k.state()).toBe('resting')
+  })
+  it('wakes with either code, without the long phrase, and starts a fresh five minutes', () => {
+    for (const [code, result] of [['246810', 'ok'], ['135790', 'duress']]) {
+      const { t, clock } = fakeClock()
+      const k = new UnlockedKey(contents(), clock)
+      t.wall += 10 * IDLE_REST_MS
+      t.steady += 10 * IDLE_REST_MS
+      expect(k.wake(code)).toEqual({ result })
+      expect(k.state()).toBe('open')
+      expect(k.useSeed((s) => s.length)).toBe(32)
+      t.wall += IDLE_REST_MS
+      expect(k.state()).toBe('resting')
+    }
+  })
+  it('counts wrong codes across resting and waking, then locks for good', () => {
+    const k = new UnlockedKey(contents())
+    expect(k.checkCode('999999')).toEqual({ result: 'wrong', tries_left: 2 })
+    k.rest()
+    expect(k.wake('999999')).toEqual({ result: 'wrong', tries_left: 1 })
+    expect(k.state()).toBe('resting')
+    expect(k.wake('999999')).toEqual({ result: 'locked' })
+    expect(k.wake('246810')).toEqual({ result: 'locked' })
+    k.rest()
+    expect(k.state()).toBe('locked')
+    expect(() => k.useSeed(() => 1)).toThrow('locked')
   })
   it('wipes the borrowed seed afterwards', () => {
     let kept: Uint8Array = new Uint8Array(1)

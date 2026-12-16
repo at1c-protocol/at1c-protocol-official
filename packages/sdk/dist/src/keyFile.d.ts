@@ -2,7 +2,8 @@ export declare const KEY_FILE_LABEL = "AT1C/key-file/v1";
 export declare const PHRASE_WORDS = 6;
 export declare const CODE_DIGITS = 6;
 export declare const MAX_WRONG_CODES = 3;
-export declare const IDLE_LOCK_MS: number;
+/** Left unused this long, an open key rests until a short code is typed. */
+export declare const IDLE_REST_MS: number;
 export interface KeyFile {
     file: typeof KEY_FILE_LABEL;
     kdf: {
@@ -53,33 +54,50 @@ export interface Clock {
     wall: () => number;
     steady: () => number;
 }
+/** open: ready. resting: left unused, a short code carries on. locked: the key is gone from here, the long phrase is
+ *  needed again. */
+export type KeyState = 'open' | 'resting' | 'locked';
 export type CodeAnswer = {
     result: 'ok' | 'duress';
 } | {
     result: 'wrong';
     tries_left: number;
 } | {
+    result: 'resting';
+} | {
     result: 'locked';
 };
-/** An opened key. Locks itself after three wrong codes in a row, or five minutes unused. Once locked it stays locked:
- *  open the file again with the long phrase. */
+/** An opened key. It rests after five minutes unused, and a short code wakes it. It locks after three wrong codes in a
+ *  row, counted across resting and waking. Once locked it stays locked: open the file again with the long phrase. */
 export declare class UnlockedKey {
     readonly authority: string;
     private seed;
     private normal;
     private duress;
     private wrong;
+    private isResting;
     private wallAt;
     private steadyAt;
     private readonly clock;
     constructor(c: KeyFileContents, clock?: Clock);
-    /** True if locked. Also locks it if it has been left unused, or if the computer's clock was turned back. */
-    isLocked(): boolean;
-    /** Call when the human does something, to restart the five minutes. Never call it because an agent did something. */
+    /** Where the key stands now. Also sends it to rest if it has been left unused, or if the computer's clock was turned
+     *  back. Resting is remembered, so moving the clock again does not undo it. */
+    state(): KeyState;
+    /** Call when the human does something, to restart the five minutes. Never call it because an agent did something.
+     *  Does nothing while resting: only a code wakes the key. */
     touch(): void;
-    /** Checks a short code. Both codes are always compared, so the time taken does not show which one was typed. */
+    /** Rest at once, for example when the human presses "lock the screen". */
+    rest(): void;
+    /** Checks a short code for ONE approval. While resting it checks nothing and answers `resting`, so a code typed to
+     *  wake the key is never taken as a yes. */
     checkCode(code: string): CodeAnswer;
-    /** Lends the seed to `fn` and wipes the copy afterwards. Throws if locked. */
+    /** Wakes a resting key with a short code. This approves nothing: the next approval needs its own code. If the key is
+     *  already open the code is still checked. */
+    wake(code: string): CodeAnswer;
+    /** Both codes are always compared, so the time taken does not show which one was typed. */
+    private compare;
+    private restartTimer;
+    /** Lends the seed to `fn` and wipes the copy afterwards. Throws if resting or locked. */
     useSeed<T>(fn: (seed: Uint8Array) => T): T;
     /** Locks at once and overwrites what this object holds. The system may still hold other copies in memory, so closing
      *  the program is safer than locking it. */

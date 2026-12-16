@@ -1,6 +1,7 @@
 // The locked key file (spec/key-file.md, format 1): a person's approval key, locked with a long phrase.
 //
-// A long phrase opens the file once. After that a short code is needed for each approval. Both short codes (normal and
+// A long phrase opens the file once, when the program starts. After that a short code is needed for each approval, and to
+// carry on after five minutes unused. Both short codes (normal and
 // duress) live INSIDE the locked part, so someone who copies the file cannot start guessing a six-digit code without
 // first breaking the long phrase.
 //
@@ -16,7 +17,8 @@ export const KEY_FILE_LABEL = 'AT1C/key-file/v1'
 export const PHRASE_WORDS = 6
 export const CODE_DIGITS = 6
 export const MAX_WRONG_CODES = 3
-export const IDLE_LOCK_MS = 5 * 60 * 1000
+/** Left unused this long, an open key rests until a short code is typed. */
+export const IDLE_REST_MS = 5 * 60 * 1000
 
 // Fixed for format 1 and checked on opening. A file asking for anything else is refused, so a swapped file can neither
 // weaken the lock nor make the program use huge amounts of memory.
@@ -215,19 +217,25 @@ export interface Clock {
 }
 const realClock: Clock = { wall: () => Date.now(), steady: () => Number(process.hrtime.bigint() / 1000000n) }
 
+/** open: ready. resting: left unused, a short code carries on. locked: the key is gone from here, the long phrase is
+ *  needed again. */
+export type KeyState = 'open' | 'resting' | 'locked'
+
 export type CodeAnswer =
   | { result: 'ok' | 'duress' }
   | { result: 'wrong'; tries_left: number }
+  | { result: 'resting' }
   | { result: 'locked' }
 
-/** An opened key. Locks itself after three wrong codes in a row, or five minutes unused. Once locked it stays locked:
- *  open the file again with the long phrase. */
+/** An opened key. It rests after five minutes unused, and a short code wakes it. It locks after three wrong codes in a
+ *  row, counted across resting and waking. Once locked it stays locked: open the file again with the long phrase. */
 export class UnlockedKey {
   readonly authority: string
   private seed: Uint8Array | undefined
   private normal: Buffer
   private duress: Buffer | undefined
   private wrong = 0
+  private isResting = false
   private wallAt: number
   private steadyAt: number
   private readonly clock: Clock
@@ -243,24 +251,47 @@ export class UnlockedKey {
     this.steadyAt = clock.steady()
   }
 
-  /** True if locked. Also locks it if it has been left unused, or if the computer's clock was turned back. */
-  isLocked(): boolean {
-    if (this.seed === undefined) return true
+  /** Where the key stands now. Also sends it to rest if it has been left unused, or if the computer's clock was turned
+   *  back. Resting is remembered, so moving the clock again does not undo it. */
+  state(): KeyState {
+    if (this.seed === undefined) return 'locked'
     const wall = this.clock.wall() - this.wallAt
-    if (wall < 0 || wall >= IDLE_LOCK_MS || this.clock.steady() - this.steadyAt >= IDLE_LOCK_MS) this.lock()
-    return this.seed === undefined
+    if (wall < 0 || wall >= IDLE_REST_MS || this.clock.steady() - this.steadyAt >= IDLE_REST_MS) this.isResting = true
+    return this.isResting ? 'resting' : 'open'
   }
 
-  /** Call when the human does something, to restart the five minutes. Never call it because an agent did something. */
+  /** Call when the human does something, to restart the five minutes. Never call it because an agent did something.
+   *  Does nothing while resting: only a code wakes the key. */
   touch(): void {
-    if (this.isLocked()) return
-    this.wallAt = this.clock.wall()
-    this.steadyAt = this.clock.steady()
+    if (this.state() === 'open') this.restartTimer()
   }
 
-  /** Checks a short code. Both codes are always compared, so the time taken does not show which one was typed. */
+  /** Rest at once, for example when the human presses "lock the screen". */
+  rest(): void {
+    this.isResting = true
+  }
+
+  /** Checks a short code for ONE approval. While resting it checks nothing and answers `resting`, so a code typed to
+   *  wake the key is never taken as a yes. */
   checkCode(code: string): CodeAnswer {
-    if (this.isLocked()) return { result: 'locked' }
+    const s = this.state()
+    return s === 'open' ? this.compare(code) : { result: s }
+  }
+
+  /** Wakes a resting key with a short code. This approves nothing: the next approval needs its own code. If the key is
+   *  already open the code is still checked. */
+  wake(code: string): CodeAnswer {
+    if (this.state() === 'locked') return { result: 'locked' }
+    const answer = this.compare(code)
+    if (answer.result === 'ok' || answer.result === 'duress') {
+      this.isResting = false
+      this.restartTimer()
+    }
+    return answer
+  }
+
+  /** Both codes are always compared, so the time taken does not show which one was typed. */
+  private compare(code: string): CodeAnswer {
     const typed = Buffer.alloc(CODE_DIGITS)
     const shapeGood = typeof code === 'string' && /^[0-9]{6}$/.test(code)
     if (shapeGood) typed.write(code, 'utf8')
@@ -280,9 +311,15 @@ export class UnlockedKey {
     return { result: 'wrong', tries_left: MAX_WRONG_CODES - this.wrong }
   }
 
-  /** Lends the seed to `fn` and wipes the copy afterwards. Throws if locked. */
+  private restartTimer(): void {
+    this.wallAt = this.clock.wall()
+    this.steadyAt = this.clock.steady()
+  }
+
+  /** Lends the seed to `fn` and wipes the copy afterwards. Throws if resting or locked. */
   useSeed<T>(fn: (seed: Uint8Array) => T): T {
-    if (this.isLocked() || this.seed === undefined) throw new Error('locked')
+    const s = this.state()
+    if (s !== 'open' || this.seed === undefined) throw new Error(s)
     const copy = Uint8Array.from(this.seed)
     try {
       return fn(copy)

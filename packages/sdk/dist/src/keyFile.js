@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.UnlockedKey = exports.IDLE_LOCK_MS = exports.MAX_WRONG_CODES = exports.CODE_DIGITS = exports.PHRASE_WORDS = exports.KEY_FILE_LABEL = void 0;
+exports.UnlockedKey = exports.IDLE_REST_MS = exports.MAX_WRONG_CODES = exports.CODE_DIGITS = exports.PHRASE_WORDS = exports.KEY_FILE_LABEL = void 0;
 exports.newLongPhrase = newLongPhrase;
 exports.codeProblem = codeProblem;
 exports.codesTooClose = codesTooClose;
@@ -43,7 +43,8 @@ exports.writeKeyFile = writeKeyFile;
 exports.openKeyFile = openKeyFile;
 // The locked key file (spec/key-file.md, format 1): a person's approval key, locked with a long phrase.
 //
-// A long phrase opens the file once. After that a short code is needed for each approval. Both short codes (normal and
+// A long phrase opens the file once, when the program starts. After that a short code is needed for each approval, and to
+// carry on after five minutes unused. Both short codes (normal and
 // duress) live INSIDE the locked part, so someone who copies the file cannot start guessing a six-digit code without
 // first breaking the long phrase.
 //
@@ -58,7 +59,8 @@ exports.KEY_FILE_LABEL = 'AT1C/key-file/v1';
 exports.PHRASE_WORDS = 6;
 exports.CODE_DIGITS = 6;
 exports.MAX_WRONG_CODES = 3;
-exports.IDLE_LOCK_MS = 5 * 60 * 1000;
+/** Left unused this long, an open key rests until a short code is typed. */
+exports.IDLE_REST_MS = 5 * 60 * 1000;
 // Fixed for format 1 and checked on opening. A file asking for anything else is refused, so a swapped file can neither
 // weaken the lock nor make the program use huge amounts of memory.
 const KDF = { name: 'scrypt', n: 131072, r: 8, p: 1 };
@@ -240,11 +242,12 @@ function openKeyFile(file, phrase, clock) {
     return unlockKey(j, phrase, clock);
 }
 const realClock = { wall: () => Date.now(), steady: () => Number(process.hrtime.bigint() / 1000000n) };
-/** An opened key. Locks itself after three wrong codes in a row, or five minutes unused. Once locked it stays locked:
- *  open the file again with the long phrase. */
+/** An opened key. It rests after five minutes unused, and a short code wakes it. It locks after three wrong codes in a
+ *  row, counted across resting and waking. Once locked it stays locked: open the file again with the long phrase. */
 class UnlockedKey {
     constructor(c, clock = realClock) {
         this.wrong = 0;
+        this.isResting = false;
         checkContents(c);
         this.authority = c.authority;
         this.seed = Uint8Array.from(c.seed);
@@ -254,26 +257,46 @@ class UnlockedKey {
         this.wallAt = clock.wall();
         this.steadyAt = clock.steady();
     }
-    /** True if locked. Also locks it if it has been left unused, or if the computer's clock was turned back. */
-    isLocked() {
+    /** Where the key stands now. Also sends it to rest if it has been left unused, or if the computer's clock was turned
+     *  back. Resting is remembered, so moving the clock again does not undo it. */
+    state() {
         if (this.seed === undefined)
-            return true;
+            return 'locked';
         const wall = this.clock.wall() - this.wallAt;
-        if (wall < 0 || wall >= exports.IDLE_LOCK_MS || this.clock.steady() - this.steadyAt >= exports.IDLE_LOCK_MS)
-            this.lock();
-        return this.seed === undefined;
+        if (wall < 0 || wall >= exports.IDLE_REST_MS || this.clock.steady() - this.steadyAt >= exports.IDLE_REST_MS)
+            this.isResting = true;
+        return this.isResting ? 'resting' : 'open';
     }
-    /** Call when the human does something, to restart the five minutes. Never call it because an agent did something. */
+    /** Call when the human does something, to restart the five minutes. Never call it because an agent did something.
+     *  Does nothing while resting: only a code wakes the key. */
     touch() {
-        if (this.isLocked())
-            return;
-        this.wallAt = this.clock.wall();
-        this.steadyAt = this.clock.steady();
+        if (this.state() === 'open')
+            this.restartTimer();
     }
-    /** Checks a short code. Both codes are always compared, so the time taken does not show which one was typed. */
+    /** Rest at once, for example when the human presses "lock the screen". */
+    rest() {
+        this.isResting = true;
+    }
+    /** Checks a short code for ONE approval. While resting it checks nothing and answers `resting`, so a code typed to
+     *  wake the key is never taken as a yes. */
     checkCode(code) {
-        if (this.isLocked())
+        const s = this.state();
+        return s === 'open' ? this.compare(code) : { result: s };
+    }
+    /** Wakes a resting key with a short code. This approves nothing: the next approval needs its own code. If the key is
+     *  already open the code is still checked. */
+    wake(code) {
+        if (this.state() === 'locked')
             return { result: 'locked' };
+        const answer = this.compare(code);
+        if (answer.result === 'ok' || answer.result === 'duress') {
+            this.isResting = false;
+            this.restartTimer();
+        }
+        return answer;
+    }
+    /** Both codes are always compared, so the time taken does not show which one was typed. */
+    compare(code) {
         const typed = Buffer.alloc(exports.CODE_DIGITS);
         const shapeGood = typeof code === 'string' && /^[0-9]{6}$/.test(code);
         if (shapeGood)
@@ -293,10 +316,15 @@ class UnlockedKey {
         }
         return { result: 'wrong', tries_left: exports.MAX_WRONG_CODES - this.wrong };
     }
-    /** Lends the seed to `fn` and wipes the copy afterwards. Throws if locked. */
+    restartTimer() {
+        this.wallAt = this.clock.wall();
+        this.steadyAt = this.clock.steady();
+    }
+    /** Lends the seed to `fn` and wipes the copy afterwards. Throws if resting or locked. */
     useSeed(fn) {
-        if (this.isLocked() || this.seed === undefined)
-            throw new Error('locked');
+        const s = this.state();
+        if (s !== 'open' || this.seed === undefined)
+            throw new Error(s);
         const copy = Uint8Array.from(this.seed);
         try {
             return fn(copy);

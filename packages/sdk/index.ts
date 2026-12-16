@@ -209,7 +209,7 @@ export {
   PHRASE_WORDS,
   CODE_DIGITS,
   MAX_WRONG_CODES,
-  IDLE_LOCK_MS,
+  IDLE_REST_MS,
   newLongPhrase,
   codeProblem,
   codesTooClose,
@@ -219,4 +219,4 @@ export {
   openKeyFile,
   UnlockedKey,
 } from './src/keyFile'
-export type { KeyFile, KeyFileContents, KeyFileCode, OpenKeyFileResult, CodeAnswer, Clock } from './src/keyFile'
+export type { KeyFile, KeyFileContents, KeyFileCode, OpenKeyFileResult, CodeAnswer, KeyState, Clock } from './src/keyFile'

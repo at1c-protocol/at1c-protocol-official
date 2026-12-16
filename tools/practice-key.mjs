@@ -1,7 +1,7 @@
 // Try the locked key file (spec/key-file.md) with a PRACTICE key. It never touches a real key.
 // Usage:
 //   node tools/practice-key.mjs make    make a practice key, locked with a new long phrase
-//   node tools/practice-key.mjs open    open it with the long phrase, then try your code
+//   node tools/practice-key.mjs open    open it with the long phrase, then practise with your code only
 // The file is ~/at1c-practice/practice-key.json. Build the SDK first (npm run build in packages/sdk).
 import fs from 'node:fs'
 import os from 'node:os'
@@ -17,7 +17,7 @@ const stop = (m) => { console.error('\n' + m); process.exit(1) }
 
 let sdk
 try { sdk = require(path.join(here, '..', 'packages', 'sdk', 'dist', 'index.js')) } catch (e) { stop('Could not load the SDK. Build it first: cd packages/sdk && npm run build\n' + e.message) }
-if (!sdk.openKeyFile) stop('This SDK build has no locked key file. Build it again: cd packages/sdk && npm run build')
+if (!sdk.UnlockedKey?.prototype.wake) stop('This SDK build is too old for this tool. Build it again: cd packages/sdk && npm run build')
 if (!process.stdin.isTTY) stop('Run this in a terminal, not through a pipe.')
 
 // The terminal stops showing what is typed from here until the program ends, so even fast typing never appears.
@@ -74,15 +74,36 @@ async function open() {
   }
   const r = sdk.openKeyFile(FILE, await askHidden('Long phrase: '))
   if (!r.ok) stop(answers[r.code])
-  console.log('OPENED. It locks again after three wrong codes, or five minutes unused.\n')
-  for (;;) {
-    const a = r.key.checkCode(await askHidden('Your 6-digit code: '))
-    if (a.result === 'locked') stop('LOCKED. You would need your long phrase again.')
-    if (a.result === 'wrong') { console.log(`That code is not right. Tries left: ${a.tries_left}`); continue }
-    console.log('\nCODE ACCEPTED. In the real program, this is where your approval would be signed.')
-    r.key.lock()
-    return
+  console.log('OPENED. You will not need the long phrase again in this practice, unless you type three wrong codes.')
+
+  /** Keeps asking until a code is accepted. Three wrong codes in a row end the practice. */
+  async function askCode(question, check) {
+    for (;;) {
+      const a = check(await askHidden(question))
+      if (a.result === 'ok' || a.result === 'duress') return true
+      if (a.result === 'locked') stop('LOCKED after three wrong codes. You would need your long phrase again.')
+      if (a.result === 'resting') { console.log('You were away for five minutes, so it is resting.'); return false }
+      console.log(`That code is not right. Tries left: ${a.tries_left}`)
+    }
   }
+  async function sayYes() {
+    while (!(await askCode('Your 6-digit code, to say yes: ', (c) => r.key.checkCode(c)))) await wakeUp()
+    console.log('CODE ACCEPTED. In the real program, this is where your approval would be signed.')
+  }
+  async function wakeUp() {
+    await askCode('Your 6-digit code, to carry on: ', (c) => r.key.wake(c))
+    console.log('AWAKE. Nothing was approved by that.')
+  }
+
+  console.log('\n1 of 3. Say yes to a pretend request.')
+  await sayYes()
+  console.log('\n2 of 3. Now we pretend five minutes have passed. The key is resting.')
+  r.key.rest()
+  await wakeUp()
+  console.log('\n3 of 3. Say yes to another pretend request.')
+  await sayYes()
+  r.key.lock()
+  console.log('\nPRACTICE FINISHED. You typed the long phrase once, and only your code after that.')
 }
 
 if (process.argv[2] === 'make') await make()
