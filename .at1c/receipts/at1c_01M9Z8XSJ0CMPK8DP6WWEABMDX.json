@@ -1,0 +1,98 @@
+{
+  "receipt": {
+    "version": "3",
+    "receipt_id": "at1c_01M9Z8XSJ0CMPK8DP6WWEABMDX",
+    "decision": "approved",
+    "issued_at": "2026-12-16T11:13:44Z",
+    "expires_at": "2026-12-16T11:18:44Z",
+    "audience": "at1c-protocol-official",
+    "actor": {
+      "agent_id": "agent",
+      "public_key": ""
+    },
+    "action": {
+      "type": "repo.merge",
+      "class": "compensable",
+      "resource": "at1c-protocol-official:main",
+      "payload_hash": "sha256:3ea9430c9735ff18bbb2e62dd39cbb3f3f885083503ddeeaeb8820c077054ac3"
+    },
+    "display_digest": "sha256:07d3f5bcb8f2726c267df267bc29eea8eceaeb56bf68537c18d5b5dcfd74f63e",
+    "approval": {
+      "authority": "did:web:at1c.com#mora-1",
+      "alg": "ML-DSA-65",
+      "signature": "6r878gVbFjMPWr-T3e20SJj17bHc5C2kjCYLh6Z1mLCHmF_zBcHTrUxO25pDEB1zTeDUSCNV7IUtZ9qY-6OpeZDmAoLYmBvIG7N5Elpuelwx2mWYFgEQNHg1ZKhLaN_3gMb9b5xK2-VxHRvheZmrQix8XaenRfZp5dd15zjOOxKVJHBZV-iNIlL5f69pHsB4Hd5SpJ7_6wOo1vUJezTIAvfjw7L2BDsjhdCVjkPM-Tw21EASXFJuoYZbHaXWU0TbMVDU289K3p4POS4ovWADXdZApJKocwxcrEWpDgfdH3w6AwVoNrsjdK67X4VngsMWKYAJ2tTleO3W2D4R3aCitl3OXJr64m5VTTIoxxf5oqOQjSkYLNoKzg-sPqXKQAiXkEXSvBZ370DCM8Dyw4JHLx68r9W3WiSgqMsI73NU_-Xb1I0MSfIEBS9el79CX3MG9mSvebAl1YrwuhWKNPtFLTdia6XS-Dhu-U0Ymmbt__goW-Uq_Aqv49WnU_Gd7AnYuJIv7j4zOJHK4cWHJ73d0V_4deVZVP5sDtEI0rJ6n775Bzeo4G5mQ1D4HTms7_TlYD8jTYY-7u6gfrc3Rsg1JJb9zF-B377GS25O8CkynIAFWYJ06ed-mp-TSnvg7m6Qh79qFGNl-GoQOP42dwQrYkRCciUDfrTmbFJnFaB1o3qOJ1rBx_gS4_vzpHSXuXQ0nXCBgGFBbfvr5t5qzN2g1TewI8JI0oytFbpEYPhqJk8G4KJytsOrwMBcu8omGmMKHz015k8hqapLz2zaOyEms63Tcu6L-B2HGNcyozvU39J_b3R64_v1y3uDHHttyTs3zJGws8V4L3WjkeUSqrl28Dj5CG7ggXWEzAVArBOxza_bKhBSuEReFoV-YKPVrJaqPK56z_g3at3-8WHIfb3LBaxoCXYOIircA1PkkP7WTTJNjjPAaykCDV-7UZM4vCGIv4c63S3ett0KJBOIrg1oEEnNV6HlhgH2urHDkrjI9B2Aqc3U34_h2DjFjwdEkmgG0M0rHMK0OHgYKMiU4gloONhO0c9aAVmeDU9IGCPpp7nBKFJjfRysK3Ros-Zh2ALrc1x4rGyr6xPsvaN8-A5pIszCNQYhQW_gv-4hyIvsy52rhEq9wwwo34FMAf803JV58P0hJJaW1qWdGStkdKHu9yut2or2Tujr7HOqCUtPAfgpUqUyJBgy9W9aV7nMjcrUPJd9GzLnrlr_UN8YvxmdNR7LRE4AgWa6099MJvKg1a576SCyv2pT8YIaJoEBObQs4-K_JAlXvYTScNIjzcb0rXV9hw5nj1tMBjoLtVgr8kuR0O-A0Lj0eCTI3dW8O_yt-BHLWk-hF1JySxcvkaMlU3yUdXZSVpL9u6YRZ7idQJzJ3v6Bh9cfiQ8TQYT7Z3cSdn4iD4FLoijmxHSo_n3uPcnRYtwSVD_HpLnhGtdvVEVZB7B2Z1Foos-UXjAMpYlMjjvwsznhjGUYOTC9QX6gwESYdKjmmT_BjSB8KTydsqPH6KJinG2u8nLbYpfIVKqpd626C0S3RK2GcUzDY8mpH7FCKAKUaAM_q7iHqBwAaXp3MSXgG2lVdEHU7IfBuJhBzuHf5YkjUCTaQc8HaEMyMyOIbnXpb3W4QN7sgJp1gkP_ynndZCNDsXHn5E-hp4K99b0LMfGD83Ir4Qdomp2k9FPgbAnELJH-yK1LBIljKViHary5TYTO7O0JS3U_1SJ6KdMRIcgaHaZixL68VoVQElpjmKMX8lOmimGy5eBPprMdQ7bKvOL73m9SEN3OpqZ7z9Pg0UiU0_Yyf_irPuEMDk3bvPeA3TbAGTkjDmLz9ZYj4jcSBlx0tCK-LOwqXiHyKxJoTdu8SLuw-V_jQ6GcKmVoAy4h2Nx5IhoCrQn2jlKnGNU2J9p0nLrbNjuUCFgm5fV-08J0d1NVk8w7I4eEAGZtTifgRpAxWe-GCrHXcJQqL5UyjDjnJP-f9a-9h-Laz-n6UfSVC_kz-FG0fbS4wiV_DFc7ec5auCthOHST2p6BFSiXttCM9DFcMd18Ycz3hQzYBQPmNAEy0VXHQIzsuhom-r9OFr-2Ufh_WLFjFmW73QrxS8PirLRz76C_JrIbWMa5AiEOWJ5qJpAMC49viBL-HvIjuSSK_YdaQ1A-FhwUrSJmrW59ynAn_tUIDLH7XkPZI_ZG0xSUmUafG6EnRihANphrDtoBWvBnbWhthdl0v7iF4bQW9pcfrrbNJqyteyyNw4OPQ1Rp7pe3NyYTyRgW0QNhHG6OLvAlWAAkEu-tP28iJfuudnrVr2h_QDQKa0zxiG90AmzvOsC-GnqtD9iDNAIr09DtIbnbwd-QRyJzfhPccT_4GGCiryzyGj9tz0W3O1dLXFS0-HDer-VvUnd9ZXwFqql_2gt6nv1Xm8IJzW8lwTUGKAD75O0WBhZwdDWYUnSKA1-JRwSU4C4Vqxi0acCTW8Rhp9jpKHxFTv5F4Yz6iak84PmQ1ZcR_HCEUfIieqc369q-13ifUmDuPCbOXIHYdVDlBpWGUpHRlk0H8b-KaT9ijeqsMJY-Qeg-GJr2IcG647Q4OKEIzUvdJn609KsyA4oJOm8DSHjd7bINHDj1RBsir6Lr4tpDottrdMdDUnAw2HSh9E0fT8I9kcPt9vfeaPdNCrMevvvXAK8Ghnl8qXG69wGA12bMpVARp8oDL0i-yxWsTSa5ZxDoN77yIYV4GyZHBnrUntOkeXU1uKBLVnz9coJAmLo87SouW06CtvbB7fq4Y-Y85bXQgKCF-i9Bf2UvGSypHynSg7NZ8Q_2vjgz3GMCa1hXKWdmcuSwVuB-jMlAdLMjvpBN4TD13LHLsvCJTxDpOIiyHz3YjWSenKvDDH2EfC3BAzPue3AdbwaMT7YO5s7lgQzM2C42NZdxHofzHDWo4ntXVY6jiS_o0y_vKf-ZpuT6eimqt7RPXhJa3hjqjvuZaX_KVbTILFTRVmnnpUWJiAydMmumnF6ddLfNAli8QYR0bjQpQeVBbZx4Xchp174HAj5ds_Lb8Atc_L9GtXU6ZAe46IEXJkeeF3KA0dUBFqnGxK54gGB7xdMcvEvNQjf4zdSKNcQksjSMDJE9HAxYCzxBuOB7Q6jwiQHOZNjM8ACaIHSCwJICi7HsDFLjq0ScBssTKDsqXLt-t08fiheKKKS0XJR7s8E_DIRNHcj61lOeCa0hskWrZaAAFyg9RYOFnynSeuaubNA6H1QqN-VQkNKNq5y4KdB4e9AxOIaEr4nn7uvf0-sdXBoPqJRd7L2YJ9PHjAwSaKHRqpNWBTk1_7Iqb3E0gpLB5qUmxD8nYgK5HhhZPDtEPGEJdCJn7uvppp3tepU63gScRTTOXVPKizfv_twL2vEtfjGpmn5txC0LjwCj9f5Gf9ROpUUlCE6Ly69A_yunKmGmHf8ei226FPdAftFvqr8xe2_ZHzzBj4nzIcwmeqhTcti6IqxtASdqSFaqwQiOCTU7xyfh0WF5RmvBfP8J-G4gnnAQVyHOlq49I76sQMxRHNDsRRAIbkZELf03fPVdX9nmAIEwBu5RNSlPz5mnA9l9yYCU5CiXCm3XF2e0BMHCs6Je4m53t0xLLra1X45W9KgYzLCACq_EAf72fjEEyrJu-JcNYVzsF_Kt9mdhFlOFfKDT83bErlNl2CNcsu-FjP-MI5ZtMS6sM8T05IjRB5Mgr36-K87jf0Nl8_QnmSPKd4l1JB5BYLbXZmQjt_YzwlOZOehgaQp7B1O0c5yQr3uiEGusnL81sg1d2lRpLajDigzUdnk8LqMmh9ZnQ4CK7DwE6pnn284CJ1MHsFSYgOCr3lDsl8x_MDNOmJDPzW26znk5mG3dVc0ietd0IbcFcmFp86wooOnjPzN_g9s2_7DspHsS_SLxYShQafRj6drpbuuLbHMSYHQwsl7aXbC1zj2GHIEAVsP1NrNW5X7sIuiOXA4nexChnRUH3fVTZCrjEylkvaiiHxOAHjIWwI4mHFJChpT1lGKDh4YoYQZOhBmfqmFpRz4C_eur-_JDF7R5OdVyBV_ojw7DzfSkzdbE_MmWdVWRexL4QF2hkldivuFUWhe8l1mipstLKcVFmsKeJ_bXw9uN9pmmk41SIu_A8K4u0N3v_3T7IRbI7vhoc-iIuSIq7rwJXPvzGQpTD27joO8o-shf8MaOKLTPBXoU3EA63xfqx3UCY2GFrvAyitFcI_UErxSlqeIKBl-IfJFf-JIqbOx-bjEBWaW8PlAS2njPVNkr_ovBFnmWh4AkwA0zEMCXrmnifiY82lDPGYQOxX3TyGMokV70Ju7W4dmTSoeZxox6hotFHMFHRfVXdaWx2-bsGTAyV2Bye5yz4_WbrMTL-fpkb32MnJ7JUVtoeoGIqbm60wgJGXuaq9zkAAAAAAAABxIYHykx"
+    },
+    "nonce": "-4N5P_4xydSMaiDQu_EZCjk1aBa4VIvTAGmiToCuI50"
+  },
+  "attachment": {
+    "payload": {
+      "base": "2e0c5a63aa465af08d12e80e40f532edb56a3653",
+      "deleted": [],
+      "files": [
+        {
+          "mode": "100644",
+          "path": "packages/sdk/dist/index.d.ts",
+          "sha256": "d301a1fc87d03b04ea447c4859e3920f9d50c55ca9df5193cb4670ddc1569344"
+        },
+        {
+          "mode": "100644",
+          "path": "packages/sdk/dist/index.d.ts.map",
+          "sha256": "7ec87ea2e3188d13db19d8f9f1d5155ccd15fdb193a1c22ba64ee72b81681a34"
+        },
+        {
+          "mode": "100644",
+          "path": "packages/sdk/dist/index.js",
+          "sha256": "be9b8221ab56972a8086ac202ed97b8c3af252daef85145fe7e5b562c6f6cb77"
+        },
+        {
+          "mode": "100644",
+          "path": "packages/sdk/dist/src/keyFile.d.ts",
+          "sha256": "b8d1f32b9fdc775f5486abca25fa572fbd5ff9dcd2dddf6193698fff9868241b"
+        },
+        {
+          "mode": "100644",
+          "path": "packages/sdk/dist/src/keyFile.d.ts.map",
+          "sha256": "dd07e362566b9574f986ef52e514fbaf147c75df0ba54e133d6388cfb589ce42"
+        },
+        {
+          "mode": "100644",
+          "path": "packages/sdk/dist/src/keyFile.js",
+          "sha256": "868f8e6cf73771e3dab6e973f0a6d7b46667e43df6adccce04ad4e8d9a1a6179"
+        },
+        {
+          "mode": "100644",
+          "path": "packages/sdk/dist/src/keyFile.js.map",
+          "sha256": "3049eebf41f0177e20c61ad3fffc6e2bc37c5db72f717c8c8e4f74c9015be809"
+        },
+        {
+          "mode": "100644",
+          "path": "packages/sdk/index.ts",
+          "sha256": "be832b1249e63eb1d7dbc7c865ab9b2b91fd77c3364aebcf7ccc8c0a65eb2b99"
+        },
+        {
+          "mode": "100644",
+          "path": "packages/sdk/src/keyFile.ts",
+          "sha256": "1adb9f5e466a8870377fbb46b34a46ff4e08ea25384a733dadc5f18941bccaf1"
+        },
+        {
+          "mode": "100644",
+          "path": "packages/sdk/tests/keyFile.test.ts",
+          "sha256": "79ea11fe568bfb9dd23679783f0aef19d6ea9ea25292c0702dd15644966fdff1"
+        },
+        {
+          "mode": "100644",
+          "path": "spec/key-file.md",
+          "sha256": "06520ee44a4782b04fa6e83208c9a9b4dffa55e7f69f013ddf44b2e049338b4b"
+        },
+        {
+          "mode": "100644",
+          "path": "tools/practice-key.mjs",
+          "sha256": "31c7ee79b62470d3f99c2737f6fe68d3e98bdec26e0aa9b8a92f0518ee85e6ee"
+        }
+      ],
+      "kind": "at1c.repo.files.v1"
+    },
+    "salt": "mCfxKGcPtshg1XwLVlYpYI0LeZ5HWarUeuijsUmi_N0",
+    "description": "12 files added or changed, 0 removed"
+  }
+}
