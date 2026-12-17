@@ -1,0 +1,26 @@
+#!/bin/bash
+# Checks who can reach the AT1C helper. Run from your own user:  bash tools/helper/check.sh
+# It uses sudo only to act as the "agent" user, who should be turned away everywhere.
+set -u
+[ "$(id -u)" != 0 ] || { echo "STOP: run it as yourself, without sudo." >&2; exit 1; }
+[ -S /run/at1c/human.sock ] || { echo "STOP: the helper is not installed." >&2; exit 1; }
+id agent >/dev/null 2>&1 || { echo "STOP: there is no agent user here." >&2; exit 1; }
+sudo -v || exit 1
+cd /
+fails=0
+say() { if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1 (got: $2)"; fails=$((fails + 1)); fi; }
+knock='const c=require("net").connect("/run/at1c/human.sock");c.on("error",e=>{console.log(e.code);process.exit()});c.on("data",()=>{console.log("ANSWERED");process.exit()});c.write("{\"do\":\"status\"}\n")'
+look() { "$@" ls /var/lib/at1c >/dev/null 2>&1 && echo OPEN || echo CLOSED; }
+
+say "you can reach the helper" "$(node -e "$knock")" ANSWERED
+say "the agent is turned away" "$(sudo -u agent node -e "$knock")" EACCES
+say "the agent cannot look in the helper's folder" "$(look sudo -u agent)" CLOSED
+say "you cannot look in it either, without sudo" "$(look env)" CLOSED
+w=no; for f in /run/at1c /usr/lib/at1c /usr/lib/at1c/helper.cjs /etc/systemd/system/at1c-helper.service; do
+  if [ -w "$f" ] || sudo -u agent test -w "$f"; then w="$f"; fi
+done
+say "neither of you can change the helper or fake its counter" "$w" no
+say "the helper runs as its own user" "$(ps -o user= -p "$(systemctl show -p MainPID --value at1c-helper.service)" | tr -d ' ')" at1c
+for p in PrivateNetwork ProtectHome NoNewPrivileges; do say "the system reports $p is on" "$(systemctl show -p $p --value at1c-helper.service)" yes; done
+echo "failures $fails"
+[ "$fails" = 0 ]

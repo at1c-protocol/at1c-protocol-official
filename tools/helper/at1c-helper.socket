@@ -1,0 +1,14 @@
+[Unit]
+Description=AT1C helper: the human's counter (practice)
+
+[Socket]
+ListenStream=/run/at1c/human.sock
+# Filled in by install.sh: the one user who may reach the helper. The kernel enforces it.
+SocketUser=@HUMAN@
+SocketGroup=root
+SocketMode=0600
+DirectoryMode=0755
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target
