@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AT1C in Plain Words: Your Identity, Your Say</title>
-<meta name="description" content="How AT1C works, in plain words: you hold your own keys, every important approval is a signed receipt anyone can check, and nobody can take your identity away.">
+<title>AT1C in Plain Words: One Life, Three Identities</title>
+<meta name="description" content="AT1C in plain words: the Real You, the Private You and the You That Lives On. You hold the keys, your AI agents ask first, and every answer leaves a signed receipt.">
 <style>
   /* Matches AT1C_Founding_Document.html (30 Nov 2026) */
   :root {
@@ -120,229 +120,75 @@
 
 <main>
 
-<h1>AT1C in Plain Words: Your Identity, Your Say</h1>
-<p class="lead">AT1C lets you prove who you are, and what you allowed your AI agents to do, without asking any company's permission.</p>
+<h1>One life. Three identities. All yours.</h1>
+<p class="lead">Your bank has a piece of you. So does your doctor, your phone company, and every website you ever joined. Everyone holds a piece of you except you. AT1C puts you back together, and puts you in charge.</p>
 
 <!-- ============ 1 ============ -->
-<h2 id="why">Why this matters</h2>
-<p>Today most of us live in a fishbowl. Our name online is an account someone else owns. Our way back in, when we forget a password, runs through an email box someone else runs. A change of terms, a closed account or a lost domain can lock us out, even when we did everything right.</p>
-<p>AI agents make this sharper. An agent can now send money, change files and talk to other systems for you. The question is no longer only "who are you?" It is also "did you really allow this?"</p>
-<p>AT1C answers both with one idea: <strong>you hold your own keys, and every important approval is a signed receipt anyone can check.</strong></p>
-<ul>
-  <li><strong>You hold the key.</strong> Not a platform, not AT1C. Nobody can sign in your name without it.</li>
-  <li><strong>Every approval is a receipt.</strong> It names the agent, the action and the exact details, and it cannot be changed afterwards without showing.</li>
-  <li><strong>Anyone can check it.</strong> No account, no login, no phone call to a company.</li>
-  <li><strong>Nobody can take your identity away.</strong> Your identity is made from your own keys and your own record, not issued by a registry.</li>
-  <li><strong>Built to last.</strong> Receipts use post-quantum signatures (ML-DSA-65, the US standard FIPS 204), chosen to stay safe as computers improve.</li>
-</ul>
+<h2 id="real">1. The Real You</h2>
+<p><em>For your bank, your doctor, your passport, your home.</em></p>
+<p>This is you, by name. When someone needs to know who you are, you decide what they see. The bank sees what a bank needs. The doctor sees what a doctor needs. Nobody gets the whole of you just because they asked for a part.</p>
+<p>Every time you agree to something, you keep the proof.</p>
 
 <!-- ============ 2 ============ -->
-<h2 id="how">How AT1C works: four steps</h2>
-<p class="point">An agent can ask, but only your signed approval lets it act, and the doorway checks that approval before anything happens.</p>
-
-<figure>
-<div class="scroll">
-<svg viewBox="0 0 760 300" role="img" aria-label="Only your signed approval lets an agent act">
-  <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path class="head" d="M0 0L10 5L0 10z"/>
-    </marker>
-  </defs>
-  <text class="title" x="24" y="32">Only your signed approval lets an agent act</text>
-  <g>
-    <path class="line" d="M185 96H215" marker-end="url(#arrow)"/>
-    <path class="line" d="M365 96H395" marker-end="url(#arrow)"/>
-    <path class="line" d="M470 124V182" marker-end="url(#arrow)"/>
-    <path class="line" d="M542 226H575" marker-end="url(#arrow)"/>
-    <path class="line" d="M398 226H365" marker-end="url(#arrow)"/>
-  </g>
-  <rect class="box" x="35" y="68" width="150" height="56" rx="8"/>
-  <text class="name" x="110" y="92" text-anchor="middle">Agent asks</text>
-  <text class="sub" x="110" y="110" text-anchor="middle">one exact action</text>
-  <rect class="box" x="215" y="68" width="150" height="56" rx="8"/>
-  <text class="name" x="290" y="92" text-anchor="middle">You decide</text>
-  <text class="sub" x="290" y="110" text-anchor="middle">plain words, approve/deny</text>
-  <rect class="box" x="395" y="68" width="150" height="56" rx="8"/>
-  <text class="name" x="470" y="92" text-anchor="middle">Signed receipt</text>
-  <text class="sub" x="470" y="110" text-anchor="middle">sealed, short-lived</text>
-  <text class="lbl" x="482" y="158">the gate checks key, time, name, reuse</text>
-  <polygon class="box" points="398,226 470,182 542,226 470,270"/>
-  <text class="name" x="470" y="230" text-anchor="middle">Checks pass?</text>
-  <rect class="box" x="215" y="198" width="150" height="56" rx="8"/>
-  <text class="name" x="290" y="222" text-anchor="middle">Nothing runs</text>
-  <text class="sub" x="290" y="240" text-anchor="middle">and you get a reason</text>
-  <rect class="box main" x="575" y="198" width="150" height="56" rx="8"/>
-  <text class="name" x="650" y="222" text-anchor="middle">Action runs</text>
-  <text class="sub" x="650" y="240" text-anchor="middle">only what you signed</text>
-  <text class="lbl" x="558" y="216" text-anchor="middle">yes</text>
-  <text class="lbl" x="382" y="216" text-anchor="middle">no</text>
-</svg>
-</div>
-<figcaption>One failed check of any kind stops the action; only a receipt that passes every check lets it run.</figcaption>
-</figure>
-
-<ol>
-  <li><strong>Request.</strong> The agent asks to do one thing: "pay this invoice", "change this file". It cannot do it alone. The real power (the bank login, the file access) sits behind a doorway called the <strong>gate</strong>, and the agent never holds it.</li>
-  <li><strong>Approve.</strong> You see plain words: which gate, which agent, which action, which exact details. You approve or deny. A denial is signed too, so it can never be passed off as an approval.</li>
-  <li><strong>Proof.</strong> Your approval becomes a <strong>receipt</strong>, signed with your key. It lives for minutes, a day at most. The private details are sealed inside a fingerprint, so a stranger who sees the receipt learns nothing they could guess.</li>
-  <li><strong>Verify.</strong> The gate checks the receipt before acting. Is it your key? Untouched? Still in time? Meant for this gate? For exactly this action? Never used before? Not cancelled? One "no" and the action does not run.</li>
-</ol>
-
-<div class="proof">It is already real. On 16 November 2026 a receipt signed with the founder's own key approved a real code change to the AT1C repository. The live checking server answered "valid", and the public change matches the fingerprint inside the receipt.</div>
+<h2 id="private">2. The Private You</h2>
+<p><em>For everywhere your name is nobody's business.</em></p>
+<p>Speak. Join. Build. Buy. Use a name you choose, or no name at all. This identity stands on its own, and only you know it is yours.</p>
+<p class="point">Privacy is not having something to hide. It is having something that belongs to you.</p>
 
 <!-- ============ 3 ============ -->
-<h2 id="tiers">Fewer prompts, same control: approval tiers</h2>
-<p class="point">You should not have to tap "Approve" a hundred times a day: you set your limits once in a signed receipt, the gate holds the agent to them, and you are asked only when something falls outside. <span class="badge soon">Being designed</span></p>
-<p>Asking about everything wears people down, and tired people tap Approve without reading. That is the real danger, so AT1C aims to ask less and make each question count. AT1C's first safety rule already allows it: nothing happens without your explicit approval, unless you authorised it in advance within a clear scope.</p>
-
-<div class="table-wrap">
-<table>
-  <thead><tr><th>Tier</th><th>When you are asked</th><th>Suits</th><th>What keeps it safe</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Ask every time</strong></td><td>Before each action</td><td>Money, personal data, anything you cannot undo; the default for anything new</td><td>Nothing runs without your approval</td></tr>
-    <tr><td><strong>Standing approval</strong></td><td>Once, to set the limits</td><td>Repeated jobs, such as "pay this supplier up to £20 a time and £100 a week, for 30 days"</td><td>Signed by you; names the agent, the action, the gate, the caps and an end date; cancel any time</td></tr>
-    <tr><td><strong>Everyday</strong></td><td>Once, when you switch it on</td><td>Undoable chores the gate lists as everyday, such as reading a calendar or sorting files</td><td>Still checked, still capped, still cancellable; never covers money or personal data</td></tr>
-    <tr><td><strong>Never</strong></td><td>Once, to set the block</td><td>Things you never want, such as "this agent may never delete files"</td><td>The gate refuses without bothering you, and the refusal is recorded</td></tr>
-  </tbody>
-</table>
-</div>
-
-<p><strong>How it stays secure with teired consent:</strong></p>
+<h2 id="lives-on">3. The You That Lives On</h2>
+<p><em>For the people you love, when you are not there to explain.</em></p>
+<p>Most of us will leave a puzzle behind: a drawer of papers, a locked phone, a dozen accounts nobody can open, and a family trying to guess what we wanted.</p>
+<p>Leave them a <strong>life folder</strong> instead. Private while you live. Ready when it is needed.</p>
 <ul>
-  <li><strong>Step up only when needed.</strong> Inside your limits, the agent just works. Step outside them (a bigger amount, a new payee, a new kind of action) and you are asked, with extra checks for higher risk, such as approving on your phone.</li>
-  <li><strong>Patterns can suggest, never decide.</strong> If you approve the same thing every week, your app may offer: "Make this a standing approval for 30 days?" You still choose and sign. Repetition alone never becomes permission, because an agent that has learned your habits could copy them.</li>
-  <li><strong>The gate keeps count, not the agent.</strong> Caps and running totals are checked where the action happens, so a confused or hijacked agent cannot talk its way past them.</li>
-  <li><strong>Everything expires.</strong> A standing approval ends on the date you chose, and you can cancel it at once.</li>
-  <li><strong>Fewer prompts, not fewer checks.</strong> Every action is still checked by the gate against the limits you signed.</li>
-  <li><strong>Every question says why.</strong> When you are asked, the screen tells you the reason: "new payee", "over your weekly cap", "first time this agent has asked".</li>
+  <li><strong>Your home and your papers:</strong> deeds, policies, where the will is kept.</li>
+  <li><strong>What you own:</strong> accounts, savings, digital money, the things with a story.</li>
+  <li><strong>What you made:</strong> art, music, writing, photographs.</li>
+  <li><strong>What you know:</strong> your data, your memories, your words to them.</li>
+  <li><strong>Your AI agents:</strong> who takes them over, and which ones stop.</li>
 </ul>
+<p>Beside each thing, you choose: <strong>pass it on</strong>, <strong>let them see it</strong>, or <strong>let it end with me</strong>.</p>
+<p>You name your executor. You name your next of kin. You name your heirs, in the order you want, and a cause you care about if the line ends.</p>
+<p>It speaks for you at the moments you cannot:</p>
+<ul>
+  <li><strong>When you are ill.</strong> Someone you trust steps in, only as far as you said, and steps back the moment you return.</li>
+  <li><strong>When you are gone.</strong> The right people find the right things, with proof that it was your wish.</li>
+  <li><strong>When a business ends.</strong> Its AI agents do not wander on with nobody in charge. They are handed over, or they stop.</li>
+</ul>
+<div class="proof"><p>Your will says what should happen. AT1C helps it happen: the plan, the people and the proof.</p></div>
 
 <!-- ============ 4 ============ -->
-<h2 id="identity">An identity nobody can take</h2>
-<p class="point">Your AT1C identity is a short diary of signed entries that you keep, and your ID is the fingerprint of the first page: nobody issues it, so nobody can cancel it. <span class="badge soon">Designed, not built</span></p>
-<p>Think of it like the deeds to a house, written by you and witnessed by people you choose.</p>
-<ul>
-  <li><strong>Page one</strong> names your first key, a fingerprint of a paper spare key kept somewhere safe, the people you trust, and how long a takeover must wait.</li>
-  <li><strong>Every change is a new page.</strong> A new phone, a lost phone, an heir: each one is a <strong>succession receipt</strong>, signed by a key that page one (or a later page) already allowed.</li>
-  <li><strong>Pages are chained.</strong> Each page carries its number and the fingerprint of the page before. Nothing can be slipped in, torn out or replayed.</li>
-  <li><strong>Takeovers wait, and you can say no.</strong> If someone uses your spare key or your trusted people, the change waits. Any device you still hold can sign a veto. Silence never counts as approval.</li>
-  <li><strong>Witnesses only note what they saw first.</strong> Your own devices and trusted people sign "I saw page 4 like this". If two different page 4s ever appear, the identity freezes until you settle it. Frozen is better than stolen.</li>
-</ul>
-<p><strong>Your ways back, chosen by you in advance:</strong> another device you own; your paper spare; two of three trusted people; and, at the end of life, your heir.</p>
-<p>The one hard edge: if you lose every key, your spare and every trusted person, there is no back door. No company can let you in, because no company can let anyone else in either. That is the price of nobody being able to take you away.</p>
-<p><strong>No domain, no chain, no company required.</strong> The diary is a plain file. Keep it on your phone, on paper as a QR code, on ten mirrors. A website or a blockchain can hold a copy, but only ever as a copy, never as the root. Lose a domain and you lose a copy, not yourself.</p>
+<h2 id="together">One of you holds it all together</h2>
+<p>Three identities, one human. You hold the keys. You choose which side of you steps forward, and nothing joins them up unless you do.</p>
+<p>Your AI agents work the same way. They ask. You answer. They get on with it, inside the limits you set. Each answer leaves a signed receipt, so no one can ever say you agreed to something you did not.</p>
+<p class="point">One human. One approval. One proof.</p>
 
 <!-- ============ 5 ============ -->
-<h2 id="rules">Rules that never become a platform</h2>
-<p class="point">Even "decentralised" systems drift into gatekeeping when one set of rules decides who counts, so AT1C keeps five principles that stop rules turning into walls.</p>
-<p>In some open networks, newcomers are quietly pushed down because nobody vouches for them yet, and refusals are hidden from everyone but the person refused. Nobody planned a platform; the rules became one.</p>
-<ol>
-  <li><strong>Who you are is separate from who accepts you.</strong> The rules about your identity live only on your own page one. A shop, bank or service decides what it accepts, never whether you exist. Someone can say no to you; nobody can delete you.</li>
-  <li><strong>Every no comes with a reason.</strong> AT1C already works this way for approvals: a refusal names its cause (wrong key, expired, wrong gate, altered details). The same goes for witnesses and checkers. You get a reason you can take elsewhere, not silence.</li>
-  <li><strong>Rules are written down and pinned.</strong> A checker publishes what it requires. Money and personal data are always treated as higher risk, and a checker may add to that list but never take away. A change to the rules should itself be signed.</li>
-  <li><strong>Witnesses stay neutral.</strong> A witness only records what it saw first. It cannot judge you, veto you or hold you hostage. If one refuses, you use another you named in advance.</li>
-  <li><strong>Leaving is always free.</strong> Walk away from any checker, witness or app and you keep your identity and your whole history.</li>
-</ol>
-<p>One honest limit: AT1C cannot force anyone to accept you. What it guarantees is that nobody can unmake you, and that every "no" is out in the open.</p>
+<h2 id="built">Built so nobody can take it from you</h2>
+<ul>
+  <li><strong>No company in the middle.</strong> You make your identity yourself. Nobody issues it, so nobody can cancel it.</li>
+  <li><strong>No app store. No permission.</strong> It is built to run on your own computer.</li>
+  <li><strong>Ready for the quantum age.</strong> Protected by post-quantum signatures from day one. Your identity is signed twice, with two different kinds of maths.</li>
+  <li><strong>Open to everyone.</strong> Free and open source, under the MIT licence. Owned by no one.</li>
+</ul>
 
 <!-- ============ 6 ============ -->
-<h2 id="settings">Settings and what each gives you</h2>
-<p class="point">The biggest choice is where your key lives: the further it sits from your agents, the harder it is for a hijacked agent to sign in your name.</p>
-<div class="table-wrap">
-<table>
-  <thead><tr><th>Setting</th><th>What it gives you</th><th>Good for</th><th>Status</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Level 1:</strong> key on the same computer and account as the agent</td><td>Catches mistakes and bugs; every action still needs a receipt</td><td>Trying AT1C, personal projects</td><td><span class="badge today">Works today</span></td></tr>
-    <tr><td><strong>Level 2:</strong> key in a separate account on that computer</td><td>The agent cannot read the key, so it cannot approve itself</td><td>Day-to-day work with agents</td><td><span class="badge soon">Coming</span></td></tr>
-    <tr><td><strong>Level 3:</strong> key on a separate device, such as your phone</td><td>Approval needs the device in your hand</td><td>Money, personal data, anything you cannot undo</td><td><span class="badge soon">Coming</span></td></tr>
-    <tr><td><strong>Hardware co-sign</strong> (optional): a security key or phone chip signs too</td><td>A second signature that malware on your computer cannot make</td><td>High-value actions</td><td><span class="badge soon">Designed</span></td></tr>
-    <tr><td><strong>Receipt lifetime</strong></td><td>How long an approval stays usable: 5 minutes by default, 24 hours at most</td><td>Short for payments, longer for slow jobs</td><td><span class="badge today">Works today</span></td></tr>
-    <tr><td><strong>Gate name</strong></td><td>A receipt works only at the one gate it names</td><td>Stopping an approval being reused elsewhere</td><td><span class="badge today">Works today</span></td></tr>
-    <tr><td><strong>Cancel list</strong></td><td>A gate refuses any receipt you have cancelled</td><td>Changing your mind before the action runs</td><td><span class="badge today">Works today</span></td></tr>
-    <tr><td><strong>Risk categories</strong></td><td>Each gate decides what counts as higher risk; anything it has not listed is treated as the strictest</td><td>Different rules for chores and for money</td><td><span class="badge soon">Rule published, tools coming</span></td></tr>
-    <tr><td><strong>Proof of time</strong> for higher-risk actions</td><td>An independent clock confirms when you approved, so it cannot be backdated</td><td>Payments, releasing personal data</td><td><span class="badge soon">Rule published, coming</span></td></tr>
-    <tr><td><strong>Ways back</strong> (spare key, trusted people, heir)</td><td>You recover or hand on your identity without any company</td><td>Everyone, set up once</td><td><span class="badge soon">Designed</span></td></tr>
-  </tbody>
-</table>
-</div>
-<p>You do not have to understand these to start. Safe defaults apply until you open "Advanced". The aim is that you only ever see three moments: set up, approve, and move to a new phone.</p>
+<h2 id="where">Where we are</h2>
+<ul>
+  <li><span class="badge today">Working, for developers</span><br>Signed approvals: your AI agents ask, and nothing runs without your yes</li>
+  <li><span class="badge today">Working, for developers</span><br>Spending limits you set once: caps, end dates, and things that are never allowed</li>
+  <li><span class="badge today">Working, for developers</span><br>An identity you own, signed twice, that you can move to a new computer</li>
+  <li><span class="badge today">Working, for developers</span><br>A guardian for when you are ill, heirs in the order you choose, and recovery by people you trust</li>
+  <li><span class="badge soon">Being built</span><br>The AT1C program: one icon, a clear yes or no, and a short code instead of passwords</li>
+  <li><span class="badge soon">Coming next</span><br>The life folder, the Real You and the Private You, each with its own simple screen</li>
+</ul>
+<p>The full list, kept up to date, is on <a href="https://github.com/at1c-protocol/at1c-protocol-official/blob/main/docs/STATUS.md">our status page</a>. If you have a question, ask us on <a href="https://github.com/at1c-protocol/at1c-protocol-official">GitHub</a>.</p>
 
 <!-- ============ 7 ============ -->
-<h2 id="start">Making your own identity and working with AI agents</h2>
-<p class="point">Builders can start today with the free, open-source SDK; the one-tap phone version for everyone else is being designed now.</p>
-<div class="cols">
-  <div class="card">
-    <h3>Today, for builders <span class="badge today">Works today</span></h3>
-    <p class="note">Free, MIT licence: <code>npm install @at1c/sdk</code></p>
-    <ol>
-      <li><strong>Make your key.</strong> A small tool in the AT1C repository makes it. The secret goes into a locked file on your machine and is never printed.</li>
-      <li><strong>Back it up off the machine.</strong> A copy on a USB stick or paper, kept somewhere safe. This is the step people skip, and the one that matters most.</li>
-      <li><strong>Put a gate in front of the real action.</strong> The gate holds the bank login or the file access. Your agent does not.</li>
-      <li><strong>Tell the gate your public key and its own name.</strong> It will accept receipts only from that key, and only those made out to it.</li>
-      <li><strong>Let the agent work.</strong> It asks, you read the plain words, you approve or deny, the gate checks and acts.</li>
-    </ol>
-  </div>
-  <div class="card">
-    <h3>Soon, for everyone <span class="badge soon">Designed</span></h3>
-    <ol>
-      <li><strong>Set up:</strong> one tap and your face or fingerprint. Your key is made on your phone and page one of your diary is written.</li>
-      <li><strong>Print your spare:</strong> a QR code on paper, kept in a drawer or with a will.</li>
-      <li><strong>Name trusted people</strong> if you like: two of three can help you back in.</li>
-      <li><strong>Approve:</strong> each agent request shows up on your phone in plain words. One tap.</li>
-      <li><strong>New phone:</strong> approve the move from the old one, or use your spare.</li>
-    </ol>
-  </div>
-</div>
-<p><strong>How humans and agents build well together.</strong> AT1C itself is made this way. An AI agent writes a change and tests it. The founder reads the plain-words summary and signs a receipt. A checker confirms the receipt. Only then does the change go in. The agent does the heavy work; the human keeps the say. Nothing new is ever given the keys.</p>
-
-<!-- ============ 8 ============ -->
-<h2 id="status">What works today and what is coming</h2>
-<p class="point">The approval receipt and the gate work today and are published; identity, phone approval and proof of time are next.</p>
-<div class="cols">
-  <div class="card">
-    <h3>Works today</h3>
-    <ul>
-      <li>Signed receipts with post-quantum signatures, a private sealed fingerprint, a named gate and a short life.</li>
-      <li>The gate: refuses anything altered, expired, meant for another gate, used twice or cancelled.</li>
-      <li>The free SDK on npm (<code>@at1c/sdk</code> version 3.0.0), MIT licence.</li>
-      <li>A public checking server at registry.at1c.com.</li>
-      <li>The first real approval of a real change, confirmed valid, on 16 November 2026.</li>
-    </ul>
-  </div>
-  <div class="card">
-    <h3>Coming</h3>
-    <ul>
-      <li>Approving on a separate device, starting with your phone.</li>
-      <li>One-tap set-up with face or fingerprint.</li>
-      <li>Approval tiers and standing approvals.</li>
-      <li>The identity diary, witnesses and ways back (spare key, trusted people, heir).</li>
-      <li>Independent proof of time, starting with OpenTimestamps (no coins, no wallet).</li>
-      <li>Spending limits across many approvals, such as "no more than £100 a day for this agent", with the amount set by the person or organisation that holds the key.</li>
-      <li>An after-action record: what the agent actually did, set against what you approved.</li>
-    </ul>
-  </div>
-</div>
-<p><strong>What a receipt proves, and what it does not</strong></p>
-<ul>
-  <li>It proves which key gave the approval, to what, and when it was valid.</li>
-  <li>It does not prove who was holding the key. A stolen, unlocked device signs valid receipts, which is why separate devices and ways back matter.</li>
-  <li>It does not prove the agent did the job well. That is what the after-action record is for.</li>
-  <li>If a dispute goes to a court or an arbiter, your receipt is evidence of exactly what was approved and when. It can weigh heavily; how much is for them to decide.</li>
-</ul>
-
-<!-- ============ 9 ============ -->
-<h2 id="seed">A seed to plant</h2>
-<p class="point">When every person holds their own keys, trust stops flowing through a few gatekeepers and starts flowing between people who choose each other.</p>
-<p>Imagine what grows from that:</p>
-<ul>
-  <li><strong>A small business</strong> lets an AI agent run its books, and every payment carries the owner's signed approval. An auditor checks the receipts, not a vendor's logs.</li>
-  <li><strong>A family</strong> hands down a digital life like a house deed. The heir was named on page one, the handover waited its set time, and no platform had to agree.</li>
-  <li><strong>A developer team</strong> accepts code from AI agents all day, and every change that ships carries a human's signed approval anyone can check.</li>
-  <li><strong>A person shut out</strong> of one service keeps their name, their history and their receipts, and walks to another. Their identity was never the service's to take.</li>
-</ul>
-<p>None of this needs a new monopoly to sit in the middle. It needs open standards, free tools and people willing to hold their own keys. Machines bring the speed; humans keep the say.</p>
-<p><strong>Ownership of self is the foundation. Humans first.</strong></p>
-<p>Find out more: the code and the specification are open at <a href="https://github.com/at1c-protocol/at1c-protocol-official">github.com/at1c-protocol/at1c-protocol-official</a>; the SDK is at <a href="https://www.npmjs.com/package/@at1c/sdk">npmjs.com/package/@at1c/sdk</a>.</p>
+<h2 id="start">Start with one key</h2>
+<p>The first thing you will ever truly own online is yourself.</p>
+<p><strong>Human first. Sovereign by design.</strong></p>
+<p class="note">The code and the specification are open at <a href="https://github.com/at1c-protocol/at1c-protocol-official">github.com/at1c-protocol/at1c-protocol-official</a>. Developers can find the SDK at <a href="https://www.npmjs.com/package/@at1c/sdk">npmjs.com/package/@at1c/sdk</a>.</p>
 
 </main>
 
