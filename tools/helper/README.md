@@ -1,35 +1,38 @@
-# AT1C helper, step 2 (PRACTICE ONLY, Linux with systemd)
+# AT1C helper (Linux with systemd)
 
-The helper ("the clerk") holds the human's key in its own system account, so agents and other programs cannot read it.
+The helper ("the clerk") holds the human's approver key in its own system account, so agents and other programs
+cannot read it. It signs only after the human types their 6-digit code.
 
-**Today it can:** make a practice key and keep it locked; open it with the six words; take a request an agent drops
-in the deposit box; show it to the human in its own words; sign a practice receipt when the human types the code
-(or a signed "no", which needs no code). A pretend agent then lets a practice gate check the receipt.
-**Today it cannot:** use the security chip, show a window, or hold a real key.
+**It can:** hold a practice key or a real key, locked with six words and a 6-digit code; sign repository merges for
+the gate (`tools/gate-merge.mjs`); take practice requests from a deposit box that agents can drop into but not see
+inside, and sign a practice receipt or a signed "no".
+**It cannot yet:** use the security chip (so a restart needs the six words), or show its own window.
 
 ```
-sudo bash tools/helper/install.sh                      install it (build the SDK first)
-bash tools/helper/check.sh                             check who can reach it
-(cd / && sudo -u agent node /usr/lib/at1c/agent-practice.cjs)   a pretend agent asks
-node /usr/lib/at1c/practice.cjs                        you answer, in another terminal
-sudo bash tools/helper/uninstall.sh                    take it all away, with the practice key
+sudo bash tools/helper/install.sh                          install, or update in place (keeps the key)
+bash tools/helper/check.sh                                 check who can reach it
+node /usr/lib/at1c/import-key.cjs <key file>               move a real key in (then remove your unlocked copy)
+node tools/gate-merge.mjs use-helper                       one time: the gate signs through the helper
+(cd / && sudo -u agent node /usr/lib/at1c/agent-practice.cjs)   a pretend agent asks (practice key only)
+node /usr/lib/at1c/practice.cjs                            answer practice requests
+sudo bash tools/helper/uninstall.sh                        take it away (refuses while a real key is inside)
 ```
 
-What it adds: a system user `at1c`; folders `/usr/lib/at1c`, `/var/lib/at1c`, `/srv/at1c/box` (anyone may drop a
-file in, only the clerk may look inside) and `/srv/at1c/answers` (an answer can be read by its known name; the folder
-cannot be listed); two systemd files.
+What it adds: a system user `at1c`; folders `/usr/lib/at1c`, `/var/lib/at1c` (the locked key), `/srv/at1c/box`
+and `/srv/at1c/answers`; two systemd files.
 
 **Who can reach the clerk.** Only the user who installed it (and the administrator), through the permissions on
-`/run/at1c/human.sock`. The agent is named by the system's record of who owns the file it dropped, not by anything
-it writes.
+`/run/at1c/human.sock`.
 
-**What is signed.** The receipt's `display_digest` is the fingerprint of the exact text the clerk shows under
-"Exactly what will be signed". The one-line summary above it is worked out from the same payload, by the clerk.
+**What is signed.** The receipt's `display_digest` is the fingerprint of the exact text the clerk wrote and the
+human was shown.
+
+**Backups.** The locked key file in `/var/lib/at1c` opens only with its six words. Keep your own locked backup of
+the key as well: if the computer is lost, the backup is the way back.
 
 **Limits.**
-1. A program running as the human can also reach the clerk. It cannot get the key, but it could watch the code
-   being typed, or answer in the human's place. Run agents as a separate user.
-2. Restarting the computer empties the clerk's memory, and the six words are needed again. The chip will change that.
-3. The practice gate takes the public key from the clerk's own answers folder. A real gate pins its key itself.
-4. The clerk knows one kind of request (heating oil). Anything else in the box is thrown away unread.
-5. Not reviewed by an outside expert. Do not use it for a real key.
+1. A program running as the human can also reach the clerk. It cannot take the key, but it could watch the code
+   being typed, or show the human a false request. Run agents as a separate user.
+2. Restarting the computer empties the clerk's memory, and the six words are needed again.
+3. The practice deposit box works with a practice key only, for now.
+4. Not reviewed by an outside expert yet.

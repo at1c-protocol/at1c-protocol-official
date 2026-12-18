@@ -1,4 +1,4 @@
-// The AT1C helper ("the clerk"), step 2: PRACTICE KEYS ONLY. It runs as its own system user and holds the key, so no
+// The AT1C helper ("the clerk"), step 3: it can hold a real key, brought in with import-key.cjs. It runs as its own system user and holds the key, so no
 // program of the human's, and no agent, can read it. See README.md here for what it does and does not do yet.
 //
 // systemd makes the counter (a socket only the enrolled human's user may open) and hands it over as file descriptor 3.
@@ -16,21 +16,25 @@ const { LocalKeyApprover } = require('./sdk/dist/src/approver.js')
 
 const STATE = process.env.STATE_DIRECTORY
 if (!STATE || process.env.LISTEN_FDS !== '1') { console.error('This is started by systemd, not by hand.'); process.exit(2) }
-const FILE = path.join(STATE, 'practice-key.json')
+const PRACTICE_FILE = path.join(STATE, 'practice-key.json')
+const REAL_FILE = path.join(STATE, 'key.json') // a real key, brought in with import-key.cjs
+const FILE = () => (fs.existsSync(REAL_FILE) ? REAL_FILE : PRACTICE_FILE)
 const BOX = process.env.AT1C_BOX || '/srv/at1c/box'
 const ANSWERS = process.env.AT1C_ANSWERS || '/srv/at1c/answers'
-const AUTHORITY = 'practice#1'
+const PRACTICE = 'practice#1'
+const AUTHORITY_RE = /^did:web:[a-z0-9.-]+#[a-z0-9-]{1,40}$/
 const GATE = 'at1c-practice-gate'
-const MAX_LINE = 1024
+const MAX_LINE = 64 * 1024 // a merge request lists every changed file
 const MAX_REQUEST = 2048
 const QUIET_MS = 30 * 1000 // for a caller that knocks and says nothing; people are never waited on here
 
 let key // the opened key, or undefined
-let pending // the one request being shown to the human: { id, agent, friendly, text, digest, decide, done }
+let pending // the one request being shown to the human: { id, friendly, text, digest, decide, done, toBox }
+const isPractice = () => key?.authority === PRACTICE
 
 const state = () => {
   if (key && key.state() !== 'locked') return key.state()
-  return fs.existsSync(FILE) ? 'locked' : 'none'
+  return fs.existsSync(REAL_FILE) || fs.existsSync(PRACTICE_FILE) ? 'locked' : 'none'
 }
 const sha256 = (s) => 'sha256:' + crypto.createHash('sha256').update(s, 'utf8').digest('hex')
 
@@ -93,20 +97,19 @@ function takeFromBox() {
 }
 
 /** Starts the SDK's approver on a request. It writes the exact text, and waits for the human's answer. */
-function startApproval(req) {
+function startApproval(req, approvalRequest, friendly, toBox) {
   let decide
   const answered = new Promise((resolve) => { decide = resolve })
   let shown
   const textReady = new Promise((resolve) => { shown = resolve })
   const approver = key.useSeed((seed) => new LocalKeyApprover({
-    authority: AUTHORITY, seed,
+    authority: key.authority, seed,
     prompt: (text) => { shown(text); return answered },
   }))
-  const done = approver.approve({
-    audience: GATE, agent_id: req.agent, agent_public_key: '', type: req.kind.type, class: 'compensable',
-    resource: req.kind.resource, payload: req.payload,
-  })
-  return textReady.then((text) => ({ id: req.id, agent: req.agent, friendly: `"${req.agent}" asks: ${req.kind.words(req.payload)}`, text, digest: sha256(text), decide, done }))
+  const done = approver.approve(approvalRequest)
+  // A request the approver refuses (bad shape) fails here, before the human is asked.
+  return Promise.race([textReady, done.then(() => new Promise(() => {}))])
+    .then((text) => ({ id: req.id, friendly, text, digest: sha256(text), decide, done, toBox }))
 }
 
 function writeAnswer(id, value) {
@@ -118,11 +121,14 @@ function writeAnswer(id, value) {
   } finally { fs.closeSync(fd) }
 }
 
+/** The public half of the key, as a verifier pins it. Safe to share. */
+const publicRecord = () => key.useSeed((seed) => new LocalKeyApprover({ authority: key.authority, seed, prompt: async () => false })
+  .publicRecord('2026-01-01T00:00:00Z', '2027-12-31T23:59:59Z'))
+
 function publishPublicKey() {
   const f = path.join(ANSWERS, 'practice-key.pub.json')
-  if (fs.existsSync(f) || !key) return
-  const rec = key.useSeed((seed) => new LocalKeyApprover({ authority: AUTHORITY, seed, prompt: async () => false }).publicRecord('2026-01-01T00:00:00Z', '2027-12-31T23:59:59Z'))
-  writeAnswer('practice-key.pub', { authority: AUTHORITY, record: rec })
+  if (fs.existsSync(f) || !isPractice()) return
+  writeAnswer('practice-key.pub', { authority: PRACTICE, record: publicRecord() })
 }
 
 const show = (p) => ({ ok: true, id: p.id, friendly: p.friendly, text: p.text, digest: p.digest })
@@ -137,15 +143,44 @@ const commands = {
     const phrase = sdk.newLongPhrase()
     const seed = new Uint8Array(crypto.randomBytes(32))
     try {
-      sdk.writeKeyFile(FILE, sdk.lockKey({ authority: AUTHORITY, seed, normalCode: code }, phrase))
+      sdk.writeKeyFile(PRACTICE_FILE, sdk.lockKey({ authority: PRACTICE, seed, normalCode: code }, phrase))
     } finally { seed.fill(0) }
     return { ok: true, phrase }
+  },
+  /** Brings in a real key. The clerk locks it with six new words, which are shown once. The caller must then remove
+   *  its own unlocked copy: from here on the key lives only in here, and in the owner's locked backups. */
+  import: ({ authority, seed_hex, code }) => {
+    if (state() !== 'none') return { ok: false, why: 'EXISTS' }
+    if (typeof authority !== 'string' || !AUTHORITY_RE.test(authority)) return { ok: false, why: 'AUTHORITY' }
+    if (typeof seed_hex !== 'string' || !/^[0-9a-f]{64}$/.test(seed_hex)) return { ok: false, why: 'SEED' }
+    const problem = sdk.codeProblem(code)
+    if (problem) return { ok: false, why: 'CODE', problem }
+    const phrase = sdk.newLongPhrase()
+    const seed = new Uint8Array(Buffer.from(seed_hex, 'hex'))
+    try {
+      sdk.writeKeyFile(REAL_FILE, sdk.lockKey({ authority, seed, normalCode: code }, phrase))
+    } finally { seed.fill(0) }
+    return { ok: true, phrase }
+  },
+  /** Who the key is, and its public half. Needs the key open. Never the secret half. */
+  public: () => (state() === 'open' ? { ok: true, authority: key.authority, record: publicRecord() } : { ok: false, why: state() }),
+  /** A repository merge, asked for by the owner's own gate over this counter. Shown and answered like any request;
+   *  the signed answer comes back here instead of going to the answers folder. */
+  sign: async ({ request }) => {
+    if (state() !== 'open') return { ok: false, why: state() }
+    if (pending && pending.toBox) return { ok: false, why: 'BUSY' }
+    if (pending) { pending.decide(false); await settle() } // an earlier gate request left unanswered: a signed no, thrown away
+    if (!request || typeof request !== 'object' || request.type !== 'repo.merge' || typeof request.audience !== 'string') return { ok: false, why: 'BAD_REQUEST' }
+    try {
+      pending = await startApproval({ id: crypto.randomBytes(16).toString('hex') }, request, `Your gate asks: merge into ${JSON.stringify(request.resource)}`, false)
+    } catch { return { ok: false, why: 'BAD_REQUEST' } }
+    return show(pending)
   },
   open: ({ phrase }) => {
     if (state() === 'none') return { ok: false, why: 'MISSING' }
     if (state() !== 'locked') return { ok: false, why: 'ALREADY_OPEN' }
     if (typeof phrase !== 'string') return { ok: false, why: 'CANNOT_OPEN' }
-    const r = sdk.openKeyFile(FILE, phrase)
+    const r = sdk.openKeyFile(FILE(), phrase)
     if (!r.ok) return { ok: false, why: r.code }
     key = r.key
     publishPublicKey()
@@ -155,9 +190,13 @@ const commands = {
   next: async () => {
     if (pending) return show(pending)
     if (state() !== 'open') return { ok: false, why: state() }
+    if (!isPractice()) return { ok: false, why: 'EMPTY' } // the practice box is for practice keys only, for now
     const req = takeFromBox()
     if (req.why) return { ok: false, why: req.why }
-    pending = await startApproval(req)
+    pending = await startApproval(req, {
+      audience: GATE, agent_id: req.agent, agent_public_key: '', type: req.kind.type, class: 'compensable',
+      resource: req.kind.resource, payload: req.payload,
+    }, `"${req.agent}" asks: ${req.kind.words(req.payload)}`, true)
     return show(pending)
   },
   /** The human's answer. Yes needs the code. No needs no code, and is signed too. */
@@ -166,15 +205,24 @@ const commands = {
     if (yes === true) {
       const a = key ? key.checkCode(code) : { result: 'locked' }
       if (a.result !== 'ok' && a.result !== 'duress') {
-        if (a.result === 'locked') { pending.decide(false); await settle() }
+        if (a.result === 'locked') { pending.decide(false); const s = await settle(); return { ok: false, why: 'locked', bundle: s.bundle } }
         return { ok: false, why: a.result, tries_left: a.tries_left }
       }
       pending.decide(a.result === 'duress' ? 'duress' : true)
     } else if (yes === false) {
       pending.decide(false)
     } else return { ok: false, why: 'BAD_REQUEST' }
-    const decision = await settle()
-    return { ok: true, decision }
+    const { decision, bundle } = await settle()
+    return bundle ? { ok: true, decision, bundle } : { ok: true, decision }
+  },
+  /** Throws away a PRACTICE key, so a real one can be brought in. A real key is never thrown away from here. */
+  forget: () => {
+    if (fs.existsSync(REAL_FILE)) return { ok: false, why: 'REAL_KEY' }
+    if (pending) return { ok: false, why: 'BUSY' }
+    key?.lock(); key = undefined
+    try { fs.unlinkSync(PRACTICE_FILE) } catch {}
+    try { fs.unlinkSync(path.join(ANSWERS, 'practice-key.pub.json')) } catch {}
+    return { ok: true }
   },
   rest: () => { key?.rest(); return { ok: true } },
   lock: () => { key?.lock(); key = undefined; return { ok: true } },
@@ -187,8 +235,9 @@ async function settle() {
   const p = pending
   pending = undefined
   const bundle = await p.done
+  if (!p.toBox) return { decision: bundle.receipt.decision, bundle }
   writeAnswer(p.id, bundle)
-  return bundle.receipt.decision
+  return { decision: bundle.receipt.decision }
 }
 
 async function handle(line) {
@@ -222,7 +271,7 @@ const server = net.createServer((c) => {
   })
 })
 server.maxConnections = 4
-server.listen({ fd: 3 }, () => console.log('AT1C helper ready. Practice keys only.'))
+server.listen({ fd: 3 }, () => console.log('AT1C helper ready.'))
 const close = () => { key?.lock(); process.exit(0) }
 process.on('SIGTERM', close)
 process.on('SIGINT', close)

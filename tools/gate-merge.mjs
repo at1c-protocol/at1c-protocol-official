@@ -7,6 +7,7 @@
 //
 //   node tools/gate-merge.mjs setup    one time: makes the gate folder (default ~/at1c-gate)
 //   node tools/gate-merge.mjs merge <agent-branch>
+//   node tools/gate-merge.mjs use-helper   one time: sign through the AT1C helper from now on (tools/helper)
 //
 // The gate folder holds: config.json, repo.git (the gate's own bare copy), pinned.json (PUBLIC keys only),
 // revoked.json, nonces/ and denials/. It never holds the approver's secret: the key file is read when signing.
@@ -135,18 +136,24 @@ async function merge(argv) {
   // 3. The exact finished files, shown to the owner by the Approver from the copy that gets signed.
   const payload = sdk.repoPayloadFor(REPO, main, agentRef)
   console.log(`To read the full change first:  git -C ${REPO} diff ${cfg.branch} ${agentRef}\n`)
-  const { authority, seed } = readKeyFile(cfg.key_file)
-  const approver = new sdk.LocalKeyApprover({
-    authority, seed,
-    prompt: async (text) => {
-      console.log(text + '\n')
-      return (await ask('Approve this merge? Type yes to approve, anything else to deny: ')) === 'yes'
-    },
-  })
-  seed.fill(0)
-  const bundle = await approver.approve(sdk.repoApprovalRequest({
+  const request = sdk.repoApprovalRequest({
     audience: cfg.audience, repo: cfg.repo, branch: cfg.branch, agent_id: cfg.agent_id, agent_public_key: '', payload,
-  }))
+  })
+  let bundle
+  if (cfg.approver === 'helper') {
+    bundle = await signWithHelper(request)
+  } else {
+    const { authority, seed } = readKeyFile(cfg.key_file)
+    const approver = new sdk.LocalKeyApprover({
+      authority, seed,
+      prompt: async (text) => {
+        console.log(text + '\n')
+        return (await ask('Approve this merge? Type yes to approve, anything else to deny: ')) === 'yes'
+      },
+    })
+    seed.fill(0)
+    bundle = await approver.approve(request)
+  }
   const id = bundle.receipt.receipt_id
   if (bundle.receipt.decision !== 'approved') {
     const f = path.join(HOME, 'denials', `${id}.json`)
@@ -197,7 +204,50 @@ async function merge(argv) {
   for (const e of rep.entries.filter((x) => x.status !== 'ok')) console.log(`  ${e.status.toUpperCase()} ${e.receipt_id ?? e.path} ${e.code}${e.detail ? ' - ' + e.detail : ''}`)
 }
 
+// ── the AT1C helper ─────────────────────────────────────────────────────────────────────────────────────────────
+// The key lives in the helper's own account. The gate sends it the request; the helper writes the text, the owner
+// reads it here and types the 6-digit code; the helper signs only then, and hands back the bundle.
+const helper = () => {
+  try { return require('/usr/lib/at1c/client.cjs') } catch { die('the AT1C helper is not installed (tools/helper/install.sh)') }
+}
+
+async function signWithHelper(request) {
+  const h = helper()
+  await h.openKey('your approver key')
+  let r = await h.ask({ do: 'sign', request })
+  if (!r.ok && r.why === 'resting') { await h.openKey('your approver key'); r = await h.ask({ do: 'sign', request }) }
+  if (!r.ok) die(`the helper would not show the request (${r.why}). Nothing signed, nothing merged.`)
+  console.log(r.text + '\n')
+  const yes = (await ask('Approve this merge? Type yes to approve, anything else to deny: ')) === 'yes'
+  for (;;) {
+    const a = await h.ask(yes ? { do: 'answer', id: r.id, digest: r.digest, yes: true, code: await h.askCode('Your 6-digit code, to say yes: ') }
+      : { do: 'answer', id: r.id, digest: r.digest, yes: false })
+    if (a.ok) return a.bundle
+    if (a.why === 'wrong') { console.log(`That code is not right. Tries left: ${a.tries_left}`); continue }
+    if (a.why === 'resting') { await h.openKey('your approver key'); continue }
+    if (a.why === 'locked') die('LOCKED after three wrong codes. Nothing approved, nothing merged.')
+    die(`the helper said ${a.why}. Nothing approved, nothing merged.`)
+  }
+}
+
+/** One time: check the helper holds the very key this gate trusts, then sign through it from now on. */
+async function useHelper() {
+  if (!fs.existsSync(CONFIG)) die('no gate yet; run: node tools/gate-merge.mjs setup')
+  const cfg = JSON.parse(fs.readFileSync(CONFIG, 'utf8'))
+  const h = helper()
+  await h.openKey('your approver key')
+  const p = await h.ask({ do: 'public' })
+  if (!p.ok) die(`the helper said ${p.why}`)
+  const pinned = JSON.parse(fs.readFileSync(path.join(HOME, 'pinned.json'), 'utf8'))
+  if (pinned[p.authority]?.public_key !== p.record.public_key) die(`the helper's key (${p.authority}) is not the key this gate trusts. Nothing changed.`)
+  await h.ask({ do: 'rest' })
+  cfg.approver = 'helper'
+  fs.writeFileSync(CONFIG, JSON.stringify(cfg, null, 2) + '\n', { mode: 0o600 })
+  console.log(`From now on this gate signs through the AT1C helper, with ${p.authority}.`)
+}
+
 const [cmd, ...rest] = process.argv.slice(2)
 if (cmd === 'setup') setup(rest)
 else if (cmd === 'merge') await merge(rest)
-else die('usage: node tools/gate-merge.mjs setup | merge <agent-branch>', 2)
+else if (cmd === 'use-helper') await useHelper()
+else die('usage: node tools/gate-merge.mjs setup | merge <agent-branch> | use-helper', 2)
