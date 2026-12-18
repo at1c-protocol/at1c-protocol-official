@@ -6,7 +6,7 @@
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
-const { ask, askCode, showWords, openKey, stop } = require('./client.cjs')
+const { ask, askHidden, askCode, showWords, spelling, stop } = require('./client.cjs')
 const { LocalKeyApprover } = require('./sdk/dist/src/approver.js')
 
 async function main() {
@@ -40,7 +40,18 @@ async function main() {
   k.seed_hex = ''
   await showWords(r.phrase, k.authority)
   console.log('\nThe helper has locked the key. Now type the six words back, to prove they are written down correctly.')
-  await openKey(k.authority)
+  // This tool still has the words until the check passes, so a slip in copying them down can be put right here.
+  for (;;) {
+    const typed = await askHidden(`Your six words for ${k.authority}: `)
+    const slip = spelling(typed)
+    const o = slip ? undefined : await ask({ do: 'open', phrase: typed })
+    if (o?.ok) { console.log('OPENED, inside the helper. The key never left it.'); break }
+    if (o && o.why !== 'CANNOT_OPEN') stop(`The helper said: ${o.why}`)
+    console.log(slip ?? 'Not opened. Those are all words from the list, but not the right ones, or not in the right order.')
+    const again = await askHidden('To see the six words again, type s and press Enter. To try typing them again, just press Enter: ')
+    if (again.trim().toLowerCase() === 's') await showWords(r.phrase, k.authority)
+  }
+  r.phrase = ''
 
   const p = await ask({ do: 'public' })
   if (!p.ok) stop(`The helper said: ${p.why}`)
