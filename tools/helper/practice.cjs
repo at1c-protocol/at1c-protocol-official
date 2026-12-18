@@ -84,8 +84,12 @@ async function main() {
       if (r.why !== 'CODE') stop(`The helper said: ${r.why}`)
       console.log('Please choose another: ' + r.problem + '.')
     }
-    console.log('\nThe helper made a practice key and locked it. Your six practice words are:\n\n    ' + r.phrase + '\n\nWrite them down now. They are not shown again.')
+    // A screen of their own: when Enter is pressed it goes away, leaving nothing behind to copy by accident.
+    process.stdout.write('\x1b[?1049h\x1b[H\x1b[2J')
+    console.log('Your six practice words are:\n\n    ' + r.phrase + '\n\nWrite them down now, on paper. Take as long as you like.\nWhen you press Enter, they disappear from the screen.\n')
     await askHidden('Press Enter when you have written them down. ')
+    process.stdout.write('\x1b[?1049l')
+    console.log('\nThe helper made a practice key and locked it. The words have been cleared from the screen.')
     state = 'locked'
   }
   if (state === 'locked') {
@@ -100,12 +104,43 @@ async function main() {
     }
     console.log('OPENED, inside the helper. The key never left it.')
   }
-  if (state === 'resting') { await code('Your 6-digit code, to carry on: ', 'wake'); console.log('AWAKE. Nothing was approved by that.') }
-  console.log('\nSay yes to a pretend request.')
-  await code('Your 6-digit code, to say yes: ', 'yes')
-  console.log('CODE ACCEPTED by the helper. Nothing is signed yet: that is the next step.')
+  console.log('\nChecking the deposit box...')
+  let n
+  for (;;) {
+    n = await ask({ do: 'next' })
+    if (n.ok) break
+    if (n.why === 'resting') { await code('It is resting. Your 6-digit code, to carry on: ', 'wake'); continue }
+    if (n.why === 'EMPTY') {
+      console.log('The box is empty. Nothing to answer. To drop in a pretend request, run as the agent:\n    (cd / && sudo -u agent node /usr/lib/at1c/agent-practice.cjs)')
+      await ask({ do: 'rest' })
+      process.exit(0)
+    }
+    stop(`The helper said: ${n.why}`)
+  }
+  console.log('\n─────────────────────────────────────────────\n' + n.friendly + '\n─────────────────────────────────────────────')
+  console.log('\nExactly what will be signed:\n' + n.text.split('\n').map((l) => '    ' + l).join('\n'))
+  let yes
+  for (;;) {
+    const a = (await askHidden('\nSay yes? Type y or n, then Enter: ')).toLowerCase()
+    if (a === 'y' || a === 'n') { yes = a === 'y'; break }
+  }
+  let r
+  if (!yes) {
+    r = await ask({ do: 'answer', id: n.id, digest: n.digest, yes: false })
+  } else {
+    for (;;) {
+      r = await ask({ do: 'answer', id: n.id, digest: n.digest, yes: true, code: await askCode('Your 6-digit code, to say yes: ') })
+      if (r.ok) break
+      if (r.why === 'wrong') { console.log(`That code is not right. Tries left: ${r.tries_left}`); continue }
+      if (r.why === 'resting') { await code('It is resting. Your 6-digit code, to carry on: ', 'wake'); continue }
+      if (r.why === 'locked') stop('LOCKED after three wrong codes. The agent was told no. Start this again, with your six words.')
+      stop(`The helper said: ${r.why}`)
+    }
+  }
+  if (!r.ok) stop(`The helper said: ${r.why}`)
+  console.log(r.decision === 'approved' ? '\nSIGNED: yes. The receipt is in the agent\'s answer slot.' : '\nSIGNED: no. The agent has a signed "no".')
   await ask({ do: 'rest' })
-  console.log('\nFINISHED. The helper is resting. Run this again and you will need only your code.')
+  console.log('The helper is resting. Run this again and you will need only your code.')
   process.exit(0)
 }
 main()

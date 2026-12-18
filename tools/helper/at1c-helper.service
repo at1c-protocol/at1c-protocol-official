@@ -10,6 +10,8 @@ ExecStart=@NODE@ /usr/lib/at1c/helper.cjs
 StateDirectory=at1c
 StateDirectoryMode=0700
 UMask=0077
+# The only places outside its own room it may write: the deposit box (to empty it) and the answers folder.
+ReadWritePaths=/srv/at1c/box /srv/at1c/answers
 # It cannot look in anyone's files, use the network, gain powers, or leave its memory behind.
 ProtectHome=yes
 ProtectSystem=strict

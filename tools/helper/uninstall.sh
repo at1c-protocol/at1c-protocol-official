@@ -10,6 +10,6 @@ systemctl disable --now at1c-helper.socket 2>/dev/null
 systemctl stop at1c-helper.service 2>/dev/null
 rm -f /etc/systemd/system/at1c-helper.socket /etc/systemd/system/at1c-helper.service
 systemctl daemon-reload
-rm -rf /usr/lib/at1c /var/lib/at1c
+rm -rf /usr/lib/at1c /var/lib/at1c /srv/at1c/box /srv/at1c/answers
 if id at1c >/dev/null 2>&1; then userdel at1c; fi
 echo "HELPER REMOVED, with its practice key."
