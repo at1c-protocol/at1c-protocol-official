@@ -151,7 +151,7 @@ The payload the gate runs is the one it checked, re-parsed from its canonical fo
 - **A block outlives the key that made it.** A `never` record made while its key was valid keeps blocking after the key ends (a device removed, an owner succeeded by an heir), until it is cancelled. Standing and everyday records stop when their key ends. [AT1C choice: an ending never widens]
 - **Guardians** (`identity-log.md` §11.4) are not pinned like devices. A gate given the guardian list (SDK: `ModeGate` option `guardians`) accepts from a guardian: `never` records made during the guardianship (they outlive it, as above); `standing` records only inside the scope the owner wrote, at most 90 days long, and only while the guardianship is active; cancels while active. A guardian's `everyday` records are never used. Outside the scope: `OUT_OF_SCOPE`.
 - **Protective mode** (`identity-log.md` §12.4). A gate given a list of paused authorities (SDK: `ModeGate` option `paused`, with `identityPausedAuthorities(log)`) does not run their `standing` or `everyday` records while the identity is protected; the answer is `ASK` with reason `PROTECTED`. Their `never` records still block.
-- First use: the owner's `mora-1` gets an SLH-DSA partner key, backed up like `mora-1` (paper passphrase, off-laptop copy, proven to open). [owner, 10 Dec Q3]
+- First use: the approver key gets an SLH-DSA partner key, backed up the same way as the approver key. [owner, 10 Dec Q3]
 
 ## 7. What the human sees and signs
 

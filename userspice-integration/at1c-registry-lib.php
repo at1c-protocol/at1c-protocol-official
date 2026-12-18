@@ -2,8 +2,8 @@
 // AT1C registry files on the web host (spec/agent-certificate.md section 7).
 // All three folders sit OUTSIDE the web root and hold public data only (no secrets):
 //   at1c-registration-requests/  requests saved by register-agent.php (pending until handled)
-//   at1c-certificates/           certificates issued at home, uploaded by the registry owner
-//   at1c-refused/                refusal notes from home, uploaded by the registry owner
+//   at1c-certificates/           certificates issued on the owner's own device, uploaded by the registry owner
+//   at1c-refused/                refusal notes from the owner's own device, uploaded by the registry owner
 // A request is "handled" once a certificate or a refusal note with its agent_id is present.
 
 function at1c_home_dir() {

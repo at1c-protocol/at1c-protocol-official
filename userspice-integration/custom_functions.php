@@ -22,7 +22,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 // ── AT1C Registry connection ────────────────────────────────────────────────
 define('AT1C_REGISTRY_URL', 'https://registry.at1c.com');
-define(define('AT1C_API_KEY', 'YOUR_API_KEY_HERE'); // Set in cPanel env or replace locally — never commit real key);
+define(define('AT1C_API_KEY', 'YOUR_API_KEY_HERE'); // Set in the server's settings or replace locally — never commit real key);
 
 function at1c_get_agents() {
     $ch = curl_init(AT1C_REGISTRY_URL . '/agents');

@@ -10,7 +10,7 @@ $success = null;
 
 // Registration requests are kept OUTSIDE the web root and hold no secrets: only the agent's
 // public key, the request details and the agent's own signature over them (proof that the
-// requester holds the private key). The owner checks and certifies them at home with
+// requester holds the private key). The owner checks and certifies them on their own device with
 // register-agent.js (spec/agent-certificate.md section 7). No registry key on this host.
 define('AT1C_REQ_DIR', dirname(rtrim($_SERVER['DOCUMENT_ROOT'], '/')) . '/at1c-registration-requests');
 define('AT1C_REQ_MAX_PER_USER', 3);
@@ -84,7 +84,7 @@ if (!empty($_POST)) {
                 $errors[] = 'Requests cannot be saved right now. Please try later.';
             } else {
                 $files = glob(AT1C_REQ_DIR . '/agent_*.json') ?: [];
-                // Only requests not yet handled at home (no certificate, no refusal note) count toward the cap.
+                // Only requests not yet handled (no certificate, no refusal note) count toward the cap.
                 $mine = count(at1c_owner_view($at1cOwner)['waiting']);
                 $file = AT1C_REQ_DIR . '/' . str_replace(':', '_', $req['agent_id']) . '.json';
                 if (count($files) >= AT1C_REQ_MAX_TOTAL) {

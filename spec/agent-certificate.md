@@ -83,7 +83,7 @@ Verifier-side list of revoked `agent_id` values (and, for a compromised registry
 Web sign-up is split in two so that **no registry key sits on the web host** [AT1C choice]:
 
 1. **Ask (web).** The agent key is made in the visitor's browser. The browser builds a request, signs it with the **new agent key**, and sends it. The web host checks the format and saves it as pending, outside the web root. The host holds no secrets and issues nothing.
-2. **Certify (registry owner's device).** The registry owner checks the request on their own device that holds the registry key (for AT1C's own registry: a laptop now, later a Raspberry Pi), sees the details, and issues a certificate (section 2) only after a human says yes. `node register-agent.js check-request <file>` performs the check below.
+2. **Certify (registry owner's device).** The registry owner checks the request on their own device that holds the registry key sees the details, and issues a certificate (section 2) only after a human says yes. `node register-agent.js check-request <file>` performs the check below.
 
 ### Request structure
 
