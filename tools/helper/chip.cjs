@@ -56,8 +56,9 @@ const files = (folder) => ({ folder, wrap: path.join(folder, 'chip-wrap.json'), 
 const enrolled = (folder) => fs.existsSync(files(folder).wrap)
 const forget = (folder) => fs.rmSync(folder, { recursive: true, force: true })
 
-/** Makes the two locks and the locked copy. `contents`: { authority, seed (32 bytes), normalCode, duressCode? }. */
-function enrol(folder, contents) {
+/** Makes the two locks and the locked copy. `contents`: { authority, seed (32 bytes), normalCode, duressCode? };
+ *  `ring`: the extra keys, as stored in ring.json. */
+function enrol(folder, contents, ring = []) {
   const f = files(folder)
   forget(folder)
   fs.mkdirSync(folder, { mode: 0o700 })
@@ -77,7 +78,7 @@ function enrol(folder, contents) {
     })
     const plain = Buffer.from(JSON.stringify({
       authority: contents.authority, seed: Buffer.from(contents.seed).toString('base64url'),
-      normal_code: contents.normalCode, duress_code: contents.duressCode ?? null,
+      normal_code: contents.normalCode, duress_code: contents.duressCode ?? null, ring,
     }))
     const nonce = crypto.randomBytes(12)
     const c = crypto.createCipheriv('aes-256-gcm', working, nonce)
@@ -125,7 +126,7 @@ function open(folder, code) {
     plain.fill(0)
     const contents = { authority: j.authority, seed: new Uint8Array(Buffer.from(j.seed, 'base64url')), normalCode: j.normal_code }
     if (j.duress_code !== null) contents.duressCode = j.duress_code
-    return { contents }
+    return { contents, ring: j.ring ?? [] }
   } catch { return { why: 'CHIP_ERROR' } } finally { for (const x of got.out) if (Buffer.isBuffer(x)) x.fill(0) }
 }
 

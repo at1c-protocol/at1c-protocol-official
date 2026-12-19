@@ -14,11 +14,16 @@ const crypto = require('node:crypto')
 const sdk = require('./sdk/dist/src/keyFile.js')
 const { LocalKeyApprover } = require('./sdk/dist/src/approver.js')
 const chip = require('./chip.cjs')
+const { jcs } = require('./sdk/dist/src/verify.js')
+const fromSdk = (m) => require(require.resolve(m, { paths: [path.join(__dirname, 'sdk')] }))
+const { ml_dsa65 } = fromSdk('@noble/post-quantum/ml-dsa.js')
+const { slh_dsa_sha2_192s } = fromSdk('@noble/post-quantum/slh-dsa.js')
 
 const STATE = process.env.STATE_DIRECTORY
 if (!STATE || process.env.LISTEN_FDS !== '1') { console.error('This is started by systemd, not by hand.'); process.exit(2) }
 const PRACTICE_FILE = path.join(STATE, 'practice-key.json')
 const REAL_FILE = path.join(STATE, 'key.json') // a real key, brought in with import-key.cjs
+const RING_FILE = path.join(STATE, 'ring.json') // extra keys, locked with the same six words (add-key)
 const CHIP_DIR = path.join(STATE, 'chip') // the two chip locks and the locked copy (chip.cjs)
 const CHIP_TRIES = 3 // wrong codes in a row before the six words are needed again; the chip keeps its own count too
 let chipWrong = 0
@@ -33,11 +38,51 @@ const MAX_REQUEST = 2048
 const QUIET_MS = 30 * 1000 // for a caller that knocks and says nothing; people are never waited on here
 
 let key // the opened key, or undefined
+let ring = [] // extra keys while open: { name, alg, label, seed (Buffer) }
+
+// ── The ring of extra keys. Locked like the key file: scrypt of the six words, AES-256-GCM. ─────────────────────
+const RING_LABEL = 'AT1C/key-ring/v1'
+const RING_KDF = { name: 'scrypt', n: 131072, r: 8, p: 1 }
+const tidy = (p) => p.normalize('NFKC').toLowerCase().trim().split(/\s+/).join(' ')
+const ringKey = (phrase, salt) => crypto.scryptSync(Buffer.from(tidy(phrase), 'utf8'), salt, 32, { N: RING_KDF.n, r: RING_KDF.r, p: RING_KDF.p, maxmem: 256 * 1024 * 1024 })
+const ringOut = () => ring.map((k) => ({ name: k.name, alg: k.alg, label: k.label, seed_hex: k.seed.toString('hex') }))
+const ringIn = (list) => (Array.isArray(list) ? list : []).map((k) => ({ name: k.name, alg: k.alg, label: k.label, seed: Buffer.from(k.seed_hex, 'hex') }))
+function writeRing(phrase) {
+  const salt = crypto.randomBytes(32)
+  const nonce = crypto.randomBytes(12)
+  const k = ringKey(phrase, salt)
+  const c = crypto.createCipheriv('aes-256-gcm', k, nonce)
+  c.setAAD(Buffer.from(RING_LABEL))
+  const plain = Buffer.from(JSON.stringify({ keys: ringOut() }))
+  const box = Buffer.concat([c.update(plain), c.final(), c.getAuthTag()])
+  plain.fill(0); k.fill(0)
+  const tmp = RING_FILE + '.new'
+  fs.writeFileSync(tmp, JSON.stringify({ file: RING_LABEL, kdf: { ...RING_KDF, salt: salt.toString('base64url') }, nonce: nonce.toString('base64url'), box: box.toString('base64url') }) + '\n', { mode: 0o600 })
+  fs.renameSync(tmp, RING_FILE)
+}
+function readRing(phrase) {
+  if (!fs.existsSync(RING_FILE)) return []
+  const f = JSON.parse(fs.readFileSync(RING_FILE, 'utf8'))
+  if (f.file !== RING_LABEL || f.kdf?.n !== RING_KDF.n || f.kdf?.r !== RING_KDF.r || f.kdf?.p !== RING_KDF.p) throw new Error('RING')
+  const k = ringKey(phrase, Buffer.from(f.kdf.salt, 'base64url'))
+  const box = Buffer.from(f.box, 'base64url')
+  try {
+    const d = crypto.createDecipheriv('aes-256-gcm', k, Buffer.from(f.nonce, 'base64url'))
+    d.setAAD(Buffer.from(RING_LABEL))
+    d.setAuthTag(box.subarray(box.length - 16))
+    return ringIn(JSON.parse(Buffer.concat([d.update(box.subarray(0, box.length - 16)), d.final()]).toString('utf8')).keys)
+  } finally { k.fill(0) }
+}
+const wipeRing = () => { for (const k of ring) k.seed.fill(0); ring = [] }
+const ringPublic = (k) => k.alg === 'ML-DSA-65'
+  ? Buffer.from(ml_dsa65.keygen(k.seed).publicKey).toString('base64url')
+  : Buffer.from(slh_dsa_sha2_192s.keygen(k.seed).publicKey).toString('base64url')
 let pending // the one request being shown to the human: { id, friendly, text, digest, decide, done, toBox }
 const isPractice = () => key?.authority === PRACTICE
 
 const state = () => {
   if (key && key.state() !== 'locked') return key.state()
+  if (key) wipeRing() // locked after three wrong codes: the extra keys go too
   return fs.existsSync(REAL_FILE) || fs.existsSync(PRACTICE_FILE) ? 'locked' : 'none'
 }
 const sha256 = (s) => 'sha256:' + crypto.createHash('sha256').update(s, 'utf8').digest('hex')
@@ -155,6 +200,8 @@ const commands = {
     try {
       key = new sdk.UnlockedKey(r.contents)
     } finally { r.contents.seed.fill(0) }
+    wipeRing()
+    ring = ringIn(r.ring)
     chipWrong = 0
     publishPublicKey()
     return { ok: true }
@@ -171,7 +218,7 @@ const commands = {
     const contents = { authority: key.authority, seed: key.useSeed((s) => Uint8Array.from(s)), normalCode: key.normal.toString('utf8') }
     if (key.duress) contents.duressCode = key.duress.toString('utf8')
     try {
-      chip.enrol(CHIP_DIR, contents)
+      chip.enrol(CHIP_DIR, contents, ringOut())
     } catch (e) {
       return { ok: false, why: e.code === 'NO_TOOLS' ? 'NO_CHIP_TOOLS' : 'CHIP_ERROR' }
     } finally { contents.seed.fill(0) }
@@ -200,14 +247,69 @@ const commands = {
     if (problem) return { ok: false, why: 'CODE', problem }
     const phrase = sdk.newLongPhrase()
     chip.forget(CHIP_DIR) // a chip set-up belongs to the key it was made for
+    try { fs.unlinkSync(RING_FILE) } catch {}
     const seed = new Uint8Array(Buffer.from(seed_hex, 'hex'))
     try {
       sdk.writeKeyFile(REAL_FILE, sdk.lockKey({ authority, seed, normalCode: code }, phrase))
     } finally { seed.fill(0) }
     return { ok: true, phrase }
   },
-  /** Who the key is, and its public half. Needs the key open. Never the secret half. */
-  public: () => (state() === 'open' ? { ok: true, authority: key.authority, record: publicRecord() } : { ok: false, why: state() }),
+  /** Who the keys are, and their public halves. Needs the key open. Never a secret half. */
+  public: () => (state() === 'open'
+    ? { ok: true, authority: key.authority, record: publicRecord(), ring: ring.map((k) => ({ name: k.name, alg: k.alg, label: k.label, public_key: ringPublic(k) })) }
+    : { ok: false, why: state() }),
+  /** Adds an extra key, locked with the same six words, which the human types now, and the same code. */
+  'add-key': ({ phrase, code, alg, label, seed_hex }) => {
+    if (state() !== 'open') return { ok: false, why: state() }
+    const proof = typeof phrase === 'string' ? sdk.openKeyFile(FILE(), phrase) : { ok: false }
+    if (!proof.ok) return { ok: false, why: 'CANNOT_OPEN' }
+    proof.key.lock() // it only proved the words; the open key is already here
+    const a = key.checkCode(code)
+    if (a.result !== 'ok' && a.result !== 'duress') return { ok: false, why: a.result, tries_left: a.tries_left }
+    if (typeof label !== 'string' || !AUTHORITY_RE.test(label)) return { ok: false, why: 'AUTHORITY' }
+    const len = { 'ML-DSA-65': 64, 'SLH-DSA-SHA2-192s': 144 }[alg]
+    if (!len || typeof seed_hex !== 'string' || !new RegExp(`^[0-9a-f]{${len}}$`).test(seed_hex)) return { ok: false, why: 'SEED' }
+    const name = alg === 'ML-DSA-65' ? label : `${label} (SLH-DSA partner)`
+    if (name === key.authority || ring.some((k) => k.name === name)) return { ok: false, why: 'EXISTS' }
+    ring.push({ name, alg, label, seed: Buffer.from(seed_hex, 'hex') })
+    writeRing(phrase)
+    if (chip.enrolled(CHIP_DIR)) { // the chip's copy must hold the new key too
+      const contents = { authority: key.authority, seed: key.useSeed((s) => Uint8Array.from(s)), normalCode: key.normal.toString('utf8') }
+      if (key.duress) contents.duressCode = key.duress.toString('utf8')
+      try { chip.enrol(CHIP_DIR, contents, ringOut()) } catch { return { ok: true, name, chip: false } } finally { contents.seed.fill(0) }
+    }
+    return { ok: true, name, chip: chip.enrolled(CHIP_DIR) }
+  },
+  /** An agent certificate, signed by an extra key (the registry key) after the human reads it and types the code. */
+  'sign-cert': async ({ cert }) => {
+    if (state() !== 'open') return { ok: false, why: state() }
+    if (pending) return { ok: false, why: 'BUSY' }
+    const want = ['version', 'type', 'agent_id', 'agent_alg', 'agent_public_key', 'name', 'owner', 'permissions', 'tier', 'issued_at', 'expires_at', 'issuer', 'alg']
+    const ok = cert && typeof cert === 'object' && Object.keys(cert).sort().join(',') === [...want].sort().join(',') &&
+      cert.version === '1' && cert.type === 'agent_certificate' && cert.alg === 'ML-DSA-65' && Array.isArray(cert.permissions) &&
+      want.filter((f) => f !== 'permissions').every((f) => typeof cert[f] === 'string') && cert.permissions.every((p) => typeof p === 'string')
+    if (!ok) return { ok: false, why: 'BAD_REQUEST' }
+    const signer = ring.find((k) => k.alg === 'ML-DSA-65' && k.label === cert.issuer)
+    if (!signer) return { ok: false, why: 'NO_SUCH_KEY' }
+    const text = [
+      'AT1C agent certificate',
+      `Issued by:   ${JSON.stringify(cert.issuer)}`,
+      `Agent:       ${JSON.stringify(cert.agent_id)}`,
+      `Name:        ${JSON.stringify(cert.name)}`,
+      `Owner:       ${JSON.stringify(cert.owner)}`,
+      `Permissions: ${cert.permissions.map((p) => JSON.stringify(p)).join(', ')}`,
+      `Tier:        ${JSON.stringify(cert.tier)}`,
+      `Valid:       ${JSON.stringify(cert.issued_at)} to ${JSON.stringify(cert.expires_at)}`,
+    ].join('\n')
+    let decide
+    const answered = new Promise((resolve) => { decide = resolve })
+    const signed = Buffer.from(jcs(cert), 'utf8')
+    const done = answered.then((a) => (a === true || a === 'duress'
+      ? { decision: 'approved', signature: Buffer.from(ml_dsa65.sign(signed, ml_dsa65.keygen(signer.seed).secretKey)).toString('base64url') }
+      : { decision: 'denied' }))
+    pending = { id: crypto.randomBytes(16).toString('hex'), friendly: `Issue a certificate for ${JSON.stringify(cert.name)}`, text, digest: sha256(text), decide, done, toBox: false }
+    return show(pending)
+  },
   /** A repository merge, asked for by the owner's own gate over this counter. Shown and answered like any request;
    *  the signed answer comes back here instead of going to the answers folder. */
   sign: async ({ request }) => {
@@ -228,6 +330,8 @@ const commands = {
     if (!r.ok) return { ok: false, why: r.code }
     key = r.key
     chipWrong = 0
+    wipeRing()
+    try { ring = readRing(phrase) } catch { ring = [] }
     publishPublicKey()
     return { ok: true }
   },
@@ -257,21 +361,22 @@ const commands = {
     } else if (yes === false) {
       pending.decide(false)
     } else return { ok: false, why: 'BAD_REQUEST' }
-    const { decision, bundle } = await settle()
-    return bundle ? { ok: true, decision, bundle } : { ok: true, decision }
+    const { decision, bundle, signature } = await settle()
+    return bundle ? { ok: true, decision, bundle } : signature ? { ok: true, decision, signature } : { ok: true, decision }
   },
   /** Throws away a PRACTICE key, so a real one can be brought in. A real key is never thrown away from here. */
   forget: () => {
     if (fs.existsSync(REAL_FILE)) return { ok: false, why: 'REAL_KEY' }
     if (pending) return { ok: false, why: 'BUSY' }
-    key?.lock(); key = undefined
+    key?.lock(); key = undefined; wipeRing()
     try { fs.unlinkSync(PRACTICE_FILE) } catch {}
+    try { fs.unlinkSync(RING_FILE) } catch {}
     chip.forget(CHIP_DIR)
     try { fs.unlinkSync(path.join(ANSWERS, 'practice-key.pub.json')) } catch {}
     return { ok: true }
   },
   rest: () => { key?.rest(); return { ok: true } },
-  lock: () => { key?.lock(); key = undefined; return { ok: true } },
+  lock: () => { key?.lock(); key = undefined; wipeRing(); return { ok: true } },
 }
 const answerOf = (a) => (a.result === 'ok' ? { ok: true } : { ok: false, why: a.result, tries_left: a.tries_left })
 commands.wake = ({ code }) => answerOf(key ? key.wake(code) : { result: 'locked' })
@@ -281,6 +386,7 @@ async function settle() {
   const p = pending
   pending = undefined
   const bundle = await p.done
+  if (!bundle.receipt) return bundle // a certificate: { decision, signature }
   if (!p.toBox) return { decision: bundle.receipt.decision, bundle }
   writeAnswer(p.id, bundle)
   return { decision: bundle.receipt.decision }

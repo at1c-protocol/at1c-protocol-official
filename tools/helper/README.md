@@ -3,7 +3,8 @@
 The helper ("the clerk") holds the human's approver key in its own system account, so agents and other programs
 cannot read it. It signs only after the human types their 6-digit code.
 
-**It can:** hold a practice key or a real key, locked with six words and a 6-digit code; sign repository merges for
+**It can:** hold a real key and extra keys with it (for example the registry key that signs agent certificates,
+through `register-agent.js`, and an SLH-DSA partner key), or a practice key, locked with six words and a 6-digit code; sign repository merges for
 the gate (`tools/gate-merge.mjs`); take practice requests from a deposit box that agents can drop into but not see
 inside, and sign a practice receipt or a signed "no".
 With the computer's security chip set up (`use-chip.cjs`), a restart needs only the 6-digit code; the six words
@@ -12,7 +13,8 @@ are for emergencies. **It cannot yet:** show its own window.
 ```
 sudo bash tools/helper/install.sh                          install, or update in place (keeps the key)
 bash tools/helper/check.sh                                 check who can reach it
-node /usr/lib/at1c/import-key.cjs <key file>               move a real key in (then remove your unlocked copy)
+node /usr/lib/at1c/import-key.cjs <key file>               move a real key in; run again to add more keys
+                                                           (a registry key, a partner key) under the same words and code
 node tools/gate-merge.mjs use-helper                       one time: the gate signs through the helper
 node /usr/lib/at1c/use-chip.cjs                            one time: after a restart, the code alone opens the key
 node /usr/lib/at1c/open-key.cjs                            open the key, for example after a restart

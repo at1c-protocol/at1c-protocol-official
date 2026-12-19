@@ -11,6 +11,8 @@
 // ~/at1c-registry (override with AT1C_REGISTRY_DIR). The repo's own agents.json is not used.
 // The registry secret lives OUTSIDE the repo (default ~/at1c-secrets). Create it with:
 //   node tools/new-authority-key.mjs "did:web:at1c.com#registry-1"
+// Or, better, inside the AT1C helper (tools/helper, import-key.cjs): when the key file is not there and the helper is
+// installed, the helper shows the certificate and signs it only after the owner types their 6-digit code.
 'use strict'
 const fs = require('fs')
 const os = require('os')
@@ -91,7 +93,7 @@ function state(cert, revoked) {
   return Date.now() >= Date.parse(cert.expires_at) ? 'expired' : 'active'
 }
 
-function register(args) {
+async function register(args) {
   const pubkey = flag(args, '--pubkey')
   const name = flag(args, '--name')
   const owner = flag(args, '--owner')
@@ -103,19 +105,50 @@ function register(args) {
   if (permissions.length === 0) die('--permissions must list at least one action type.')
 
   const agentKey = parseAgentPubkey(pubkey)
-  const cert = issueCertificate({ agentKey, name, owner, permissions, tier, via: 'command-line' })
+  const cert = await issueCertificate({ agentKey, name, owner, permissions, tier, via: 'command-line' })
   console.log('Registered.\n  agent_id : ' + cert.agent_id + '\n  name     : ' + name + '\n  owner    : ' + owner +
     '\n  tier     : ' + tier + '\n  perms    : ' + permissions.join(', ') + '\n  expires  : ' + cert.expires_at)
   console.log('\nNote: the command-line path does not prove you control the agent\'s private key (spec/agent-certificate.md section 6).')
 }
 
+// The registry key held by the AT1C helper: the one the trust file pins.
+const HELPER = '/usr/lib/at1c/client.cjs'
+async function helperRegistryKey(trust) {
+  const h = require(HELPER)
+  await h.openKey('your key')
+  const p = await h.ask({ do: 'public' })
+  if (!p.ok) die(`the helper said ${p.why}`)
+  const k = (p.ring || []).find((x) => x.alg === 'ML-DSA-65' && trust.keys[x.label] && trust.keys[x.label].public_key === x.public_key)
+  if (!k) die('the helper holds no registry key that the trust file lists. Nothing was issued.')
+  return { authority: k.label, helper: h }
+}
+
+async function signWithHelper(h, cert) {
+  let r = await h.ask({ do: 'sign-cert', cert })
+  if (!r.ok && r.why === 'resting') { await h.openKey('your key'); r = await h.ask({ do: 'sign-cert', cert }) }
+  if (!r.ok) die(`the helper would not show the certificate (${r.why}). Nothing was issued.`)
+  console.log('\n' + r.text + '\n')
+  for (;;) {
+    const a = await h.ask({ do: 'answer', id: r.id, digest: r.digest, yes: true, code: await h.askCode('Your 6-digit code, to sign this certificate (Ctrl+C to stop): ') })
+    if (a.ok && a.signature) return a.signature
+    if (a.why === 'wrong') { console.log(`That code is not right. Tries left: ${a.tries_left}`); continue }
+    if (a.why === 'resting') { await h.openKey('your key'); continue }
+    die(`the helper said ${a.why}. Nothing was issued.`)
+  }
+}
+
 // Sign, self-check and record one certificate. Used by `register` and `issue-request`.
-function issueCertificate({ agentKey, name, owner, permissions, tier, via, extra = {} }) {
-  const reg = loadRegistryKey()
+async function issueCertificate({ agentKey, name, owner, permissions, tier, via, extra = {} }) {
   const trust = loadTrust()
-  const pinned = trust.keys[reg.authority]
-  if (!pinned || pinned.public_key !== b64u(reg.publicKey)) {
-    die(`${TRUST_FILE} does not list this registry key (${reg.authority}). Refusing to issue a certificate nobody could verify.`)
+  let reg
+  if (!fs.existsSync(KEY_FILE) && fs.existsSync(HELPER)) {
+    reg = await helperRegistryKey(trust)
+  } else {
+    reg = loadRegistryKey()
+    const pinned = trust.keys[reg.authority]
+    if (!pinned || pinned.public_key !== b64u(reg.publicKey)) {
+      die(`${TRUST_FILE} does not list this registry key (${reg.authority}). Refusing to issue a certificate nobody could verify.`)
+    }
   }
 
   const agents = loadAgents()
@@ -129,7 +162,7 @@ function issueCertificate({ agentKey, name, owner, permissions, tier, via, extra
     expires_at: iso(new Date(now.getTime() + CERT_DAYS * 86400 * 1000)),
     issuer: reg.authority, alg: 'ML-DSA-65',
   }
-  cert.signature = b64u(ml_dsa65.sign(Buffer.from(jcs(cert), 'utf8'), reg.secretKey))
+  cert.signature = reg.helper ? await signWithHelper(reg.helper, cert) : b64u(ml_dsa65.sign(Buffer.from(jcs(cert), 'utf8'), reg.secretKey))
 
   // Never save a certificate that our own verifier would reject.
   const check = verifyAgentCertificateV1(cert, { now: new Date(), pinned: trust.keys, allowedAlgs: trust.allowed_algs, revoked: new Set() })
@@ -247,7 +280,7 @@ async function issueRequest(args) {
     console.log(`Refused. Nothing was issued. Record kept: ${out}`)
     return
   }
-  const cert = issueCertificate({
+  const cert = await issueCertificate({
     agentKey: r.agent_public_key, name: r.name, owner: r.owner, permissions: r.permissions, tier: r.tier,
     via: 'web-request', extra: stamp,
   })
@@ -257,7 +290,7 @@ async function issueRequest(args) {
 }
 
 const [cmd, ...rest] = process.argv.slice(2)
-if (cmd === 'register') register(rest)
+if (cmd === 'register') register(rest).catch((e) => die(e.message))
 else if (cmd === 'list') list()
 else if (cmd === 'verify') verify(rest)
 else if (cmd === 'revoke') revoke(rest)
