@@ -16,7 +16,11 @@ ReadWritePaths=/srv/at1c/box /srv/at1c/answers
 ProtectHome=yes
 ProtectSystem=strict
 PrivateTmp=yes
-PrivateDevices=yes
+# No devices, except the security chip. The agent user is not in group tss, so it cannot use the chip.
+PrivateDevices=no
+DevicePolicy=closed
+DeviceAllow=/dev/tpmrm0 rw
+SupplementaryGroups=tss
 PrivateNetwork=yes
 RestrictAddressFamilies=AF_UNIX
 ProtectProc=invisible

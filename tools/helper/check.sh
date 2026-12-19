@@ -21,6 +21,7 @@ w=no; for f in /run/at1c /srv/at1c/answers /usr/lib/at1c /usr/lib/at1c/helper.cj
 done
 say "the agent cannot look inside the deposit box" "$(sudo -u agent ls /srv/at1c/box >/dev/null 2>&1 && echo OPEN || echo CLOSED)" CLOSED
 say "the agent cannot list the answers" "$(sudo -u agent ls /srv/at1c/answers >/dev/null 2>&1 && echo OPEN || echo CLOSED)" CLOSED
+if [ -e /dev/tpmrm0 ]; then say "the agent cannot use the security chip" "$(sudo -u agent test -r /dev/tpmrm0 && echo OPEN || echo CLOSED)" CLOSED; fi
 say "neither of you can change the helper or fake its counter" "$w" no
 say "the helper runs as its own user" "$(ps -o user= -p "$(systemctl show -p MainPID --value at1c-helper.service)" | tr -d ' ')" at1c
 for p in PrivateNetwork ProtectHome NoNewPrivileges; do say "the system reports $p is on" "$(systemctl show -p $p --value at1c-helper.service)" yes; done

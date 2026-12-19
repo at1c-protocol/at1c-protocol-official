@@ -33,7 +33,7 @@ noble=$sdk/node_modules/@noble
 
 [ "$update" = no ] || { systemctl stop at1c-helper.service at1c-helper.socket 2>/dev/null; rm -rf /usr/lib/at1c/sdk; }
 install -d -m 755 /usr/lib/at1c /usr/lib/at1c/sdk /usr/lib/at1c/sdk/node_modules
-install -m 644 "$here/helper.cjs" "$here/practice.cjs" "$here/agent-practice.cjs" "$here/client.cjs" "$here/import-key.cjs" /usr/lib/at1c/
+install -m 644 "$here/helper.cjs" "$here/practice.cjs" "$here/agent-practice.cjs" "$here/client.cjs" "$here/import-key.cjs" "$here/chip.cjs" "$here/use-chip.cjs" "$here/open-key.cjs" /usr/lib/at1c/
 echo "$human" > /usr/lib/at1c/.installed-for
 cp -rL --no-preserve=all "$sdk/dist" /usr/lib/at1c/sdk/
 cp -L --no-preserve=all "$sdk/package.json" /usr/lib/at1c/sdk/
@@ -48,6 +48,11 @@ id at1c >/dev/null 2>&1 || useradd --system --user-group --no-create-home --home
 [ -d /srv/at1c/answers ] || install -d -o at1c -g at1c -m 711 /srv/at1c/answers
 sed "s|@HUMAN@|$human|" "$here/at1c-helper.socket" > /etc/systemd/system/at1c-helper.socket
 sed "s|@NODE@|$node|" "$here/at1c-helper.service" > /etc/systemd/system/at1c-helper.service
+# The security chip: only if this computer has one, and the group that may use it.
+if ! [ -e /dev/tpmrm0 ] || ! getent group tss >/dev/null; then
+  sed -i '/^DeviceAllow=\/dev\/tpmrm0/d; /^SupplementaryGroups=tss/d' /etc/systemd/system/at1c-helper.service
+  echo "No security chip found here: the six words will be needed after every restart."
+fi
 chmod 644 /etc/systemd/system/at1c-helper.socket /etc/systemd/system/at1c-helper.service
 if command -v restorecon >/dev/null; then restorecon -RF /usr/lib/at1c /srv/at1c/box /srv/at1c/answers /etc/systemd/system/at1c-helper.socket /etc/systemd/system/at1c-helper.service; fi
 systemctl daemon-reload

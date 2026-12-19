@@ -71,8 +71,16 @@ async function showWords(phrase, what) {
 
 /** Makes sure the key is open: the six words if it is locked, the code if it is resting. */
 async function openKey(what) {
-  let { state } = await ask({ do: 'status' })
+  let { state, chip } = await ask({ do: 'status' })
   if (state === 'none') stop('The helper holds no key.')
+  // After a restart: the code and the security chip, if they are set up. The six words only if that fails.
+  while (state === 'locked' && chip) {
+    const r = await ask({ do: 'chip-open', code: await askCode('Your 6-digit code, to open: ') })
+    if (r.ok) { console.log('OPENED with the security chip. The key never left the helper.'); state = 'open'; break }
+    if (r.why === 'wrong') { console.log(`That code is not right. Tries left: ${r.tries_left}`); continue }
+    console.log(r.why === 'USE_WORDS' ? 'Three wrong codes. Now your six words are needed.' : `The security chip could not open it (${r.why}). Your six words will do instead.`)
+    break
+  }
   while (state === 'locked') {
     const phrase = await askHidden(`Your six words for ${what}: `)
     const slip = spelling(phrase)

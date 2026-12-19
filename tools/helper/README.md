@@ -6,13 +6,16 @@ cannot read it. It signs only after the human types their 6-digit code.
 **It can:** hold a practice key or a real key, locked with six words and a 6-digit code; sign repository merges for
 the gate (`tools/gate-merge.mjs`); take practice requests from a deposit box that agents can drop into but not see
 inside, and sign a practice receipt or a signed "no".
-**It cannot yet:** use the security chip (so a restart needs the six words), or show its own window.
+With the computer's security chip set up (`use-chip.cjs`), a restart needs only the 6-digit code; the six words
+are for emergencies. **It cannot yet:** show its own window.
 
 ```
 sudo bash tools/helper/install.sh                          install, or update in place (keeps the key)
 bash tools/helper/check.sh                                 check who can reach it
 node /usr/lib/at1c/import-key.cjs <key file>               move a real key in (then remove your unlocked copy)
 node tools/gate-merge.mjs use-helper                       one time: the gate signs through the helper
+node /usr/lib/at1c/use-chip.cjs                            one time: after a restart, the code alone opens the key
+node /usr/lib/at1c/open-key.cjs                            open the key, for example after a restart
 (cd / && sudo -u agent node /usr/lib/at1c/agent-practice.cjs)   a pretend agent asks (practice key only)
 node /usr/lib/at1c/practice.cjs                            answer practice requests
 sudo bash tools/helper/uninstall.sh                        take it away (refuses while a real key is inside)
@@ -33,6 +36,8 @@ the key as well: if the computer is lost, the backup is the way back.
 **Limits.**
 1. A program running as the human can also reach the clerk. It cannot take the key, but it could watch the code
    being typed, or show the human a false request. Run agents as a separate user.
-2. Restarting the computer empties the clerk's memory, and the six words are needed again.
+2. Restarting the computer empties the clerk's memory. With the chip set up, the code opens it again; the chip
+   counts wrong tries itself. Each opening costs one try on the chip's count, which it forgets over time. Without
+   the chip, the six words are needed.
 3. The practice deposit box works with a practice key only, for now.
 4. Not reviewed by an outside expert yet.

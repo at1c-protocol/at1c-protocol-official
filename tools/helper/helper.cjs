@@ -13,11 +13,15 @@ const path = require('node:path')
 const crypto = require('node:crypto')
 const sdk = require('./sdk/dist/src/keyFile.js')
 const { LocalKeyApprover } = require('./sdk/dist/src/approver.js')
+const chip = require('./chip.cjs')
 
 const STATE = process.env.STATE_DIRECTORY
 if (!STATE || process.env.LISTEN_FDS !== '1') { console.error('This is started by systemd, not by hand.'); process.exit(2) }
 const PRACTICE_FILE = path.join(STATE, 'practice-key.json')
 const REAL_FILE = path.join(STATE, 'key.json') // a real key, brought in with import-key.cjs
+const CHIP_DIR = path.join(STATE, 'chip') // the two chip locks and the locked copy (chip.cjs)
+const CHIP_TRIES = 3 // wrong codes in a row before the six words are needed again; the chip keeps its own count too
+let chipWrong = 0
 const FILE = () => (fs.existsSync(REAL_FILE) ? REAL_FILE : PRACTICE_FILE)
 const BOX = process.env.AT1C_BOX || '/srv/at1c/box'
 const ANSWERS = process.env.AT1C_ANSWERS || '/srv/at1c/answers'
@@ -134,7 +138,46 @@ function publishPublicKey() {
 const show = (p) => ({ ok: true, id: p.id, friendly: p.friendly, text: p.text, digest: p.digest })
 
 const commands = {
-  status: () => ({ ok: true }),
+  status: () => ({ ok: true, chip: chip.enrolled(CHIP_DIR) }),
+  /** After a restart: opens the key with the 6-digit code and the security chip, instead of the six words. This
+   *  approves nothing: it only brings the key back into the helper's memory. */
+  'chip-open': ({ code }) => {
+    if (state() !== 'locked') return { ok: false, why: state() === 'none' ? 'MISSING' : 'ALREADY_OPEN' }
+    if (!chip.enrolled(CHIP_DIR)) return { ok: false, why: 'NOT_ENROLLED' }
+    if (chipWrong >= CHIP_TRIES) return { ok: false, why: 'USE_WORDS' }
+    if (typeof code !== 'string' || !/^[0-9]{6}$/.test(code)) return { ok: false, why: 'wrong', tries_left: CHIP_TRIES - chipWrong }
+    const r = chip.open(CHIP_DIR, code)
+    if (r.why === 'wrong') {
+      chipWrong++
+      return chipWrong >= CHIP_TRIES ? { ok: false, why: 'USE_WORDS' } : { ok: false, why: 'wrong', tries_left: CHIP_TRIES - chipWrong }
+    }
+    if (!r.contents) return { ok: false, why: r.why }
+    try {
+      key = new sdk.UnlockedKey(r.contents)
+    } finally { r.contents.seed.fill(0) }
+    chipWrong = 0
+    publishPublicKey()
+    return { ok: true }
+  },
+  /** Sets up the chip for the open key. Needs the code once more, typed now, so nobody does this behind the human's
+   *  back. Replaces any earlier chip set-up. */
+  'chip-enrol': ({ code }) => {
+    if (state() !== 'open') return { ok: false, why: state() }
+    const u = chip.usable()
+    if (!u.ok) return { ok: false, why: u.why }
+    const a = key.checkCode(code)
+    if (a.result !== 'ok' && a.result !== 'duress') return { ok: false, why: a.result, tries_left: a.tries_left }
+    // The two codes as the key holds them. The helper already holds them in memory; they never leave it.
+    const contents = { authority: key.authority, seed: key.useSeed((s) => Uint8Array.from(s)), normalCode: key.normal.toString('utf8') }
+    if (key.duress) contents.duressCode = key.duress.toString('utf8')
+    try {
+      chip.enrol(CHIP_DIR, contents)
+    } catch (e) {
+      return { ok: false, why: e.code === 'NO_TOOLS' ? 'NO_CHIP_TOOLS' : 'CHIP_ERROR' }
+    } finally { contents.seed.fill(0) }
+    chipWrong = 0
+    return { ok: true }
+  },
   /** Makes the practice key in here. The long phrase is shown once and never again. */
   make: ({ code }) => {
     if (state() !== 'none') return { ok: false, why: 'EXISTS' }
@@ -156,6 +199,7 @@ const commands = {
     const problem = sdk.codeProblem(code)
     if (problem) return { ok: false, why: 'CODE', problem }
     const phrase = sdk.newLongPhrase()
+    chip.forget(CHIP_DIR) // a chip set-up belongs to the key it was made for
     const seed = new Uint8Array(Buffer.from(seed_hex, 'hex'))
     try {
       sdk.writeKeyFile(REAL_FILE, sdk.lockKey({ authority, seed, normalCode: code }, phrase))
@@ -183,6 +227,7 @@ const commands = {
     const r = sdk.openKeyFile(FILE(), phrase)
     if (!r.ok) return { ok: false, why: r.code }
     key = r.key
+    chipWrong = 0
     publishPublicKey()
     return { ok: true }
   },
@@ -221,6 +266,7 @@ const commands = {
     if (pending) return { ok: false, why: 'BUSY' }
     key?.lock(); key = undefined
     try { fs.unlinkSync(PRACTICE_FILE) } catch {}
+    chip.forget(CHIP_DIR)
     try { fs.unlinkSync(path.join(ANSWERS, 'practice-key.pub.json')) } catch {}
     return { ok: true }
   },
