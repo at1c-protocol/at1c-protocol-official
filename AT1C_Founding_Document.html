@@ -265,6 +265,50 @@
 </style>
 </head>
 <body>
+<!-- AT1C MENU: the same on every page (two lines; the second slides sideways on small screens) -->
+<style>
+  nav.at1c-row2 { position: static; display: block; padding: 0; height: auto; background: none; border-bottom: 0; box-shadow: none; font-size: inherit; letter-spacing: normal; gap: 0; margin: 0; }
+  .at1c-nav { position: sticky; top: 0; z-index: 1000; background: #0E0E0E; border-bottom: 1px solid #9A7B1E; font-family: Georgia, 'Times New Roman', serif; }
+  .at1c-nav .at1c-row1 { max-width: 1080px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .at1c-nav .at1c-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .at1c-nav .at1c-acct { display: flex; gap: 14px; align-items: center; }
+  .at1c-nav .at1c-acct a { color: #FFFFFF; text-decoration: none; font-size: 14px; white-space: nowrap; }
+  .at1c-nav .at1c-acct a:hover { color: #D4B558; }
+  .at1c-nav .at1c-acct a.at1c-go { background: #9A7B1E; border: 1px solid #B8921F; padding: 6px 12px; font-weight: bold; }
+  .at1c-nav .at1c-acct a.at1c-go:hover { background: #B8921F; color: #FFFFFF; }
+  .at1c-nav .at1c-row2 { border-top: 1px solid #2A2A2A; }
+  .at1c-nav .at1c-row2 ul { max-width: 1080px; margin: 0 auto; padding: 0 20px; display: flex; gap: 24px; list-style: none; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+  .at1c-nav .at1c-row2 ul::-webkit-scrollbar { display: none; }
+  .at1c-nav .at1c-row2 li { margin: 0; padding: 0; border: 0; line-height: normal; position: static; }
+  .at1c-nav .at1c-row2 li::before { content: none; }
+  .at1c-nav .at1c-row2 a { display: block; padding: 9px 0; color: #D4B558; text-decoration: none; font-size: 14px; letter-spacing: 0.03em; border-bottom: 2px solid transparent; }
+  .at1c-nav .at1c-row2 a:hover { color: #FFFFFF; }
+  .at1c-nav .at1c-row2 a[aria-current="page"] { color: #FFFFFF; border-bottom-color: #C9A030; }
+</style>
+<div class="at1c-nav">
+  <div class="at1c-row1">
+    <a class="at1c-brand" href="https://at1c.com/" aria-label="AT1C Protocol home">
+      <span style="width:28px;height:28px;background:#1a202c;border:2px solid #38bdf8;border-radius:4px;display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0">
+        <span style="color:#fff;font-size:8px;font-weight:700;letter-spacing:0.5px;font-family:Arial,sans-serif">AT1C</span>
+        <span style="position:absolute;top:-3px;right:-3px;width:7px;height:7px;background:#38bdf8;border-radius:1px"></span>
+      </span>
+      <span style="color:#e2e8f0;font-size:15px;font-weight:600;letter-spacing:-0.2px;font-family:Arial,sans-serif">AT1C Protocol</span>
+    </a>
+    <div class="at1c-acct">
+      <a href="https://at1c.com/users/login.php">Sign in</a>
+      <a class="at1c-go" href="https://at1c.com/users/join.php">Get started</a>
+    </div>
+  </div>
+  <nav class="at1c-row2" aria-label="Main">
+    <ul>
+      <li><a href="https://at1c.com/plain-words.html">Plain words</a></li>
+      <li><a href="https://at1c.com/AT1C_Founding_Document.html" aria-current="page">Founding Document</a></li>
+      <li><a href="https://at1c.com/compliance.html">SME guide</a></li>
+      <li><a href="https://github.com/at1c-protocol/at1c-protocol-official">Docs</a></li>
+    </ul>
+  </nav>
+</div>
+<!-- /AT1C MENU -->
 
 <!-- ── TITLE PAGE ────────────────────────────────────────── -->
 <div class="title-page">

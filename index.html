@@ -226,36 +226,61 @@
 <body>
 
 <!-- NAV -->
-<nav>
-  <div class="nav-inner">
-    <a class="nav-logo at1c-brand" href="https://at1c.com/" aria-label="AT1C Protocol home" style="display:flex;align-items:center;gap:10px;text-decoration:none;font-family:inherit;letter-spacing:normal">
-      <div style="width:28px;height:28px;background:#1a202c;border:2px solid #38bdf8;border-radius:4px;display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0">
-        <span style="color:#fff;font-size:8px;font-weight:700;letter-spacing:0.5px">AT1C</span>
-        <div style="position:absolute;top:-3px;right:-3px;width:7px;height:7px;background:#38bdf8;border-radius:1px"></div>
-      </div>
-      <span style="color:#e2e8f0;font-size:15px;font-weight:600;letter-spacing:-0.2px">AT1C Protocol</span>
+<!-- AT1C MENU: the same on every page (two lines; the second slides sideways on small screens) -->
+<style>
+  nav.at1c-row2 { position: static; display: block; padding: 0; height: auto; background: none; border-bottom: 0; box-shadow: none; font-size: inherit; letter-spacing: normal; gap: 0; margin: 0; }
+  .at1c-nav { position: sticky; top: 0; z-index: 1000; background: #0E0E0E; border-bottom: 1px solid #9A7B1E; font-family: Georgia, 'Times New Roman', serif; }
+  .at1c-nav .at1c-row1 { max-width: 1080px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .at1c-nav .at1c-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .at1c-nav .at1c-acct { display: flex; gap: 14px; align-items: center; }
+  .at1c-nav .at1c-acct a { color: #FFFFFF; text-decoration: none; font-size: 14px; white-space: nowrap; }
+  .at1c-nav .at1c-acct a:hover { color: #D4B558; }
+  .at1c-nav .at1c-acct a.at1c-go { background: #9A7B1E; border: 1px solid #B8921F; padding: 6px 12px; font-weight: bold; }
+  .at1c-nav .at1c-acct a.at1c-go:hover { background: #B8921F; color: #FFFFFF; }
+  .at1c-nav .at1c-row2 { border-top: 1px solid #2A2A2A; }
+  .at1c-nav .at1c-row2 ul { max-width: 1080px; margin: 0 auto; padding: 0 20px; display: flex; gap: 24px; list-style: none; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+  .at1c-nav .at1c-row2 ul::-webkit-scrollbar { display: none; }
+  .at1c-nav .at1c-row2 li { margin: 0; padding: 0; border: 0; line-height: normal; position: static; }
+  .at1c-nav .at1c-row2 li::before { content: none; }
+  .at1c-nav .at1c-row2 a { display: block; padding: 9px 0; color: #D4B558; text-decoration: none; font-size: 14px; letter-spacing: 0.03em; border-bottom: 2px solid transparent; }
+  .at1c-nav .at1c-row2 a:hover { color: #FFFFFF; }
+  .at1c-nav .at1c-row2 a[aria-current="page"] { color: #FFFFFF; border-bottom-color: #C9A030; }
+</style>
+<div class="at1c-nav">
+  <div class="at1c-row1">
+    <a class="at1c-brand" href="https://at1c.com/" aria-label="AT1C Protocol home">
+      <span style="width:28px;height:28px;background:#1a202c;border:2px solid #38bdf8;border-radius:4px;display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0">
+        <span style="color:#fff;font-size:8px;font-weight:700;letter-spacing:0.5px;font-family:Arial,sans-serif">AT1C</span>
+        <span style="position:absolute;top:-3px;right:-3px;width:7px;height:7px;background:#38bdf8;border-radius:1px"></span>
+      </span>
+      <span style="color:#e2e8f0;font-size:15px;font-weight:600;letter-spacing:-0.2px;font-family:Arial,sans-serif">AT1C Protocol</span>
     </a>
-    <ul class="nav-links">
-      <li><a href="https://github.com/at1c-protocol/at1c-protocol-official/blob/main/docs/manifesto.md">Why AT1C</a></li>
+    <div class="at1c-acct">
+      <a href="https://at1c.com/users/login.php">Sign in</a>
+      <a class="at1c-go" href="https://at1c.com/users/join.php">Get started</a>
+    </div>
+  </div>
+  <nav class="at1c-row2" aria-label="Main">
+    <ul>
       <li><a href="https://at1c.com/plain-words.html">Plain words</a></li>
+      <li><a href="https://at1c.com/AT1C_Founding_Document.html">Founding Document</a></li>
       <li><a href="https://at1c.com/compliance.html">SME guide</a></li>
       <li><a href="https://github.com/at1c-protocol/at1c-protocol-official">Docs</a></li>
-            <li><a href="https://at1c.com/AT1C_Founding_Document.html">Founding Document</a></li>
-      <li><a href="https://at1c.com/users/login.php">Sign in</a></li>
-      <li><a href="https://at1c.com/users/join.php" class="nav-cta">Get started</a></li>
     </ul>
-  </div>
-</nav>
+  </nav>
+</div>
+<!-- /AT1C MENU -->
 
 <!-- HERO -->
 <header class="hero">
   <div class="wrap">
     <div class="hero-eyebrow">AT1C PROTOCOL</div>
-    <div class="hero-sovereign">Human Required</div>
+    <h1 class="hero-sovereign" style="font-size:clamp(1.9rem,6.5vw,3.6rem);line-height:1.15;margin-bottom:0;">Agents Transact on&nbsp;1&nbsp;Consent</h1>
+    <p class="hero-tagline" style="margin:0.4rem auto 1.6rem;max-width:none;text-align:center;font-size:clamp(1rem,2.8vw,1.3rem);color:#FFFFFF;">One human. One approval. One proof.</p>
     <hr class="hero-rule">
     <p class="hero-sub">
       AI agents can act for you. AT1C makes sure they only act
-      with <em>your permission</em> and proves it,
+      with <em>your permission</em>, and proves it,
       cryptographically, every time.
     </p>
     <p class="hero-tagline">The evidence layer for proof of human control of AI</p>
@@ -331,7 +356,7 @@
         <p>Any party verifies independently,  no trust needed, no intermediary required.</p>
       </div>
     </div>
-    <p class="no-complexity">No wallets. No seed phrases. No complexity. Register in minutes.</p>
+    <p class="no-complexity">No wallets. No coins. No platform in between. Register in minutes.</p>
     <p style="margin-top:2rem;"><a href="https://at1c.com/plain-words.html" class="btn-secondary">How it works, in plain words &rarr;</a></p>
   </div>
 </section>
@@ -370,12 +395,54 @@
 
 <hr class="gold-rule">
 
+<!-- WORKING TODAY -->
+<section class="who">
+  <div class="wrap">
+    <div class="section-label">Working today</div>
+    <h2 class="section-title">More than a protocol</h2>
+    <p>AT1C is a set of working tools that keep you in charge of your AI agents, your identity and what you leave behind.</p>
+    <div class="audience-grid">
+      <div class="audience-card">
+        <span class="audience-icon">🔐</span>
+        <h3>Your key, in a locked room</h3>
+        <p>Your approval key lives in its own protected place on your computer, opened by a 6-digit code. Your AI agents can ask, but they can never touch it.</p>
+      </div>
+      <div class="audience-card">
+        <span class="audience-icon">🎚️</span>
+        <h3>Limits you set once</h3>
+        <p>Standing approvals with caps, end dates and named payees, and things that are never allowed. Anything outside your limits comes back to you.</p>
+      </div>
+      <div class="audience-card">
+        <span class="audience-icon">🤝</span>
+        <h3>Someone you trust, if you are ill</h3>
+        <p>A guardian you name can step in, only as far as you said, and steps back the moment you return.</p>
+      </div>
+      <div class="audience-card">
+        <span class="audience-icon">🌳</span>
+        <h3>Heirs, in the order you choose</h3>
+        <p>After a long silence, your heirs can take over with your trusted people, after a waiting time anyone can stop. A charity can be last in line.</p>
+      </div>
+      <div class="audience-card">
+        <span class="audience-icon">🔁</span>
+        <h3>Recovery without a company</h3>
+        <p>Lost your computer? A paper spare, or people you trust, can bring you back. No help desk, no platform.</p>
+      </div>
+      <div class="audience-card">
+        <span class="audience-icon">✅</span>
+        <h3>We use it ourselves</h3>
+        <p>Every change to AT1C's own code since 1 December 2026 was approved by a human through AT1C. Anyone can check the receipts.</p>
+      </div>
+    </div>
+    <p class="no-complexity">Working today for developers. The AT1C program, with one icon and a clear yes or no for everyone, is being built. <a href="https://at1c.com/plain-words.html#where">See where we are &rarr;</a></p>
+  </div>
+</section>
+
 <!-- COMPLIANCE -->
 <section class="compliance">
   <div class="wrap">
     <div class="section-label">EU AI Act: high-risk oversight duties from December 2027</div>
     <h2 class="section-title">SME compliance doesn't have to cost €400,000</h2>
-    <p>Large companies spend €400k–€2M per year on AI Act compliance infrastructure. AT1C gives SMEs the same verifiable accountability in a day.</p>
+    <p>Large companies spend €400k–€2M per year on AI Act compliance infrastructure. AT1C gives SMEs a verifiable record of human approval, free.</p>
     <div class="cost-banner">
       <div class="cost-item">
         <span class="cost-label">Enterprise compliance cost</span>
@@ -416,21 +483,21 @@
 <section class="context">
   <div class="wrap">
     <div class="section-label">Where AT1C sits</div>
-    <h2 class="section-title">As far as we've found, the only protocol at the individual evidentiary level</h2>
+    <h2 class="section-title">Built for the person, not the platform</h2>
     <p class="context-intro">
-      A growing body of independent work converges on the same conclusion: AI agents have moved into positions of real authority faster than anyone has built the accountability layer underneath them. AT1C is that layer and, as far as we've found, the only open protocol where the human owner, not the platform or the auditor, holds the receipt.
+      A growing body of independent work converges on the same conclusion: AI agents have moved into positions of real authority faster than anyone has built the accountability layer underneath them. AT1C is that layer, built so that the human owner, not the platform or the auditor, holds the receipt.
     </p>
     <div class="context-grid">
       <div class="context-card">
         <div class="context-card-label">Specification</div>
         <h3>Full protocol library</h3>
-        <p>Ten core specification files covering receipts, signatures, scopes, verification, lifecycle, deadman's switch, and staged risk levels. Published open source.</p>
+        <p>Nine specification files: receipts, the gate, spending limits, the identity log with recovery, guardian and heirs, the locked key file, and the threat model. Published open source.</p>
         <a href="https://github.com/at1c-protocol/at1c-protocol-official">View on GitHub →</a>
       </div>
       <div class="context-card">
         <div class="context-card-label">Cryptography  NIST FIPS 204</div>
         <h3>Post-quantum from day one</h3>
-        <p>Every AT1C receipt is signed with ML-DSA-65 (NIST FIPS 204), a post-quantum signature with no known practical break. It does not rely on the elliptic curves now in question. Long-lived receipts are planned to carry a second, hash-based signature. As far as we've found, no other open agent-approval protocol starts there.</p>
+        <p>Every AT1C receipt is signed with ML-DSA-65 (NIST FIPS 204), a post-quantum signature with no known practical break. It does not rely on the elliptic curves now in question. Your identity and your spending limits are signed twice, with two different kinds of post-quantum maths, so one broken kind cannot break them. As far as we've found, no other open agent-approval protocol starts there.</p>
         <a href="https://www.npmjs.com/package/@at1c/sdk">@at1c/sdk on npm →</a>
       </div>
       <div class="context-card">
@@ -454,23 +521,23 @@
 <section class="identity">
   <div class="wrap">
     <div class="section-label">The bigger picture</div>
-    <h2 class="section-title">Three-part identity. Yours forever.</h2>
+    <h2 class="section-title">One life. Three identities. All yours.</h2>
     <p style="color:#AAAAAA;max-width:60ch;">AT1C is more than a compliance tool. It is the foundation of a model where humans own their digital identity, across every system, every AI, and every lifetime.</p>
     <div class="identity-grid">
       <div class="identity-card">
         <span class="identity-icon">🌐</span>
-        <h3>Public identity</h3>
-        <p>Your verified self, provable, portable, not owned by any platform.</p>
+        <h3>The Real You</h3>
+        <p>For your bank, your doctor, your passport, your home. Each sees only what it needs.</p>
       </div>
       <div class="identity-card">
         <span class="identity-icon">🔒</span>
-        <h3>Private identity</h3>
-        <p>Your anonymous space, protected, untracked, under your control.</p>
+        <h3>The Private You</h3>
+        <p>For everywhere your name is nobody's business. Only you know it is yours.</p>
       </div>
       <div class="identity-card">
         <span class="identity-icon">∞</span>
-        <h3>Lifecycle identity</h3>
-        <p>Inheritable. Transferable. Your digital life outlives you on your own terms.</p>
+        <h3>The You That Lives On</h3>
+        <p>For the people you love. Your wishes, your heirs and your AI agents, handed on with proof.</p>
       </div>
     </div>
     <div class="identity-statement">
@@ -480,7 +547,7 @@
         Ownership of self is the foundation.
         <strong>Freedom is the AT1C Protocol. Humans first.</strong>
       </p>
-      <p style="margin-top:1.5rem;"><a href="https://at1c.com/plain-words.html#identity" style="color:var(--gold-accent);">Read: an identity nobody can take &rarr;</a></p>
+      <p style="margin-top:1.5rem;"><a href="https://at1c.com/plain-words.html" style="color:var(--gold-accent);">Read: one life, three identities, in plain words &rarr;</a></p>
     </div>
   </div>
 </section>
