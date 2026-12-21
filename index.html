@@ -63,32 +63,32 @@
 
   /* HERO */
   .hero { background: var(--bg-dark); color: var(--white); padding: 7rem 0 6rem; text-align: center; border-bottom: 1px solid var(--gold-deep); }
-  .hero-eyebrow { font-family: var(--serif); font-size: clamp(1rem, 3.5vw, 1.5rem); font-weight: bold; color: var(--gold-mid); letter-spacing: 0.04em; margin-bottom: 0.5rem; }
+  .hero-eyebrow { font-family: var(--serif); font-size: clamp(1rem, 3.5vw, 1.5rem); font-weight: bold; color: #FFFFFF; letter-spacing: 0.04em; margin-bottom: 0.5rem; }
   .hero-sovereign {
     font-family: var(--serif);
     font-size: clamp(2rem, 8vw, 4.5rem);
     font-weight: bold;
-    color: var(--gold-deep);
+    color: #FFFFFF;
     letter-spacing: 0.05em;
     line-height: 1;
     margin-bottom: 2.5rem;
     word-break: keep-all;
   }
   .hero-rule { border: none; border-top: 1px solid var(--gold-deep); width: 60%; margin: 0 auto 2.5rem; }
-  .hero-sub { font-size: clamp(0.95rem, 2.5vw, 1.25rem); color: #CCCCCC; max-width: 56ch; margin: 0 auto 1rem; line-height: 1.6; }
-  .hero-sub em { color: var(--gold-light); font-style: normal; }
-  .hero-tagline { font-size: 0.9rem; color: #888; margin-bottom: 3rem; font-style: italic; }
+  .hero-sub { font-size: clamp(0.95rem, 2.5vw, 1.25rem); color: #FFFFFF; max-width: 56ch; margin: 0 auto 1rem; line-height: 1.6; }
+  .hero-sub em { color: #FFFFFF; font-style: normal; font-weight: bold; }
+  .hero-tagline { font-size: 0.9rem; color: #FFFFFF; margin-bottom: 3rem; font-style: italic; }
   .hero-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-bottom: 2.5rem; }
   .btn-primary { background: var(--gold-deep); color: var(--white); padding: 0.8rem 2rem; font-family: var(--serif); font-size: 1rem; font-weight: bold; border: 1px solid var(--gold-mid); cursor: pointer; transition: background 0.15s; text-decoration: none; display: inline-block; }
   .btn-primary:hover { background: var(--gold-mid); color: var(--white); text-decoration: none; }
-  .btn-secondary { background: transparent; color: var(--gold-light); padding: 0.8rem 2rem; font-family: var(--serif); font-size: 1rem; border: 1px solid var(--gold-deep); cursor: pointer; transition: all 0.15s; text-decoration: none; display: inline-block; }
+  .btn-secondary { background: transparent; color: #FFFFFF; padding: 0.8rem 2rem; font-family: var(--serif); font-size: 1rem; border: 1px solid var(--gold-deep); cursor: pointer; transition: all 0.15s; text-decoration: none; display: inline-block; }
   .btn-secondary:hover { background: var(--gold-deep); color: var(--white); text-decoration: none; }
   .hero-meta { font-size: 0.8rem; color: #FFFFFF; letter-spacing: 0.06em; }
-  .hero-meta span { color: var(--gold-deep); margin: 0 0.4em; }
+  .hero-meta span { color: #FFFFFF; margin: 0 0.4em; }
 
   /* TRUST QUOTE */
   .trust-quote { background: var(--near-black); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 2rem 0; text-align: center; }
-  .trust-quote blockquote { font-size: 1rem; color: var(--gold-accent); font-style: italic; letter-spacing: 0.02em; max-width: 50ch; margin: 0 auto; }
+  .trust-quote blockquote { font-size: 1rem; color: #FFFFFF; font-style: italic; letter-spacing: 0.02em; max-width: 50ch; margin: 0 auto; }
 
   /* PROBLEM */
   .problem { background: var(--bg); border-bottom: 1px solid #E8E4DC; }
@@ -107,14 +107,15 @@
   /* HOW IT WORKS */
   .how { background: var(--bg-dark); color: var(--white); border-top: 1px solid var(--gold-deep); border-bottom: 1px solid var(--gold-deep); }
   .how .section-title { color: var(--white); }
-  .how .section-label { color: var(--gold-accent); }
+  .how .section-label { color: #FFFFFF; }
   .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 3rem; border: 1px solid var(--gold-deep); }
   .step { padding: 2.5rem 2rem; border-right: 1px solid var(--gold-deep); }
   .step:last-child { border-right: none; }
-  .step-num { font-size: 0.75rem; color: var(--gold-accent); letter-spacing: 0.1em; font-weight: bold; margin-bottom: 1rem; font-family: var(--mono); }
-  .step h3 { font-size: 1.1rem; color: var(--gold-light); margin-bottom: 0.6rem; }
-  .step p { font-size: 0.88rem; color: #AAAAAA; line-height: 1.6; }
-  .no-complexity { margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--rule); font-size: 0.9rem; color: #888; font-style: italic; }
+  .step-num { font-size: 0.75rem; color: #FFFFFF; letter-spacing: 0.1em; font-weight: bold; margin-bottom: 1rem; font-family: var(--mono); }
+  .step h3 { font-size: 1.1rem; color: #FFFFFF; margin-bottom: 0.6rem; }
+  .step p { font-size: 0.88rem; color: #FFFFFF; line-height: 1.6; }
+  .no-complexity { margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--rule); font-size: 0.9rem; color: #3A3A3A; font-style: italic; }
+  .how .no-complexity { color: #FFFFFF; }
 
   /* WHO */
   .who { background: var(--bg); border-bottom: 1px solid #E8E4DC; }
@@ -123,17 +124,17 @@
   .audience-card h3 { font-size: 1.05rem; color: var(--black); margin-bottom: 0.6rem; }
   .audience-card p { font-size: 0.92rem; color: var(--mid); line-height: 1.65; }
   .audience-icon { font-size: 1.4rem; margin-bottom: 0.8rem; display: block; }
-  .code-snippet { background: var(--bg-dark); color: var(--gold-accent); font-family: var(--mono); font-size: 0.85rem; padding: 0.4rem 0.8rem; display: inline-block; margin-top: 0.5rem; border: 1px solid var(--rule); }
+  .code-snippet { background: var(--bg-dark); color: #FFFFFF; font-family: var(--mono); font-size: 0.85rem; padding: 0.4rem 0.8rem; display: inline-block; margin-top: 0.5rem; border: 1px solid var(--rule); }
 
   /* COMPLIANCE */
   .compliance { background: #F3F0E8; border-top: 1px solid #DDD; border-bottom: 1px solid #DDD; }
   .cost-banner { background: var(--bg-dark); border: 1px solid var(--gold-deep); padding: 1.5rem 2rem; margin: 2rem 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
   .cost-item { text-align: center; }
-  .cost-label { font-size: 0.78rem; color: #888; letter-spacing: 0.06em; display: block; margin-bottom: 0.3rem; }
-  .cost-value { font-size: 1.4rem; font-weight: bold; color: var(--gold-mid); }
-  .cost-value.green { color: #7CB87C; }
+  .cost-label { font-size: 0.78rem; color: #FFFFFF; letter-spacing: 0.06em; display: block; margin-bottom: 0.3rem; }
+  .cost-value { font-size: 1.4rem; font-weight: bold; color: #FFFFFF; }
+  .cost-value.green { color: #FFFFFF; }
   .compliance-table { width: 100%; border-collapse: collapse; margin: 2rem 0; font-size: 0.9rem; }
-  .compliance-table th { text-align: left; padding: 0.7rem 1rem; background: var(--bg-dark); color: var(--gold-mid); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; border-bottom: 1px solid var(--gold-deep); }
+  .compliance-table th { text-align: left; padding: 0.7rem 1rem; background: var(--bg-dark); color: #FFFFFF; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; border-bottom: 1px solid var(--gold-deep); }
   .compliance-table td { padding: 0.8rem 1rem; border-bottom: 1px solid #DDD; color: var(--mid); vertical-align: top; }
   .compliance-table tr:last-child td { border-bottom: none; }
   .compliance-table td:first-child { font-family: var(--mono); color: var(--gold-mid); font-size: 0.8rem; white-space: nowrap; }
@@ -141,33 +142,33 @@
   /* CONTEXT — new credibility section */
   .context { background: var(--near-black); color: var(--white); border-top: 1px solid var(--gold-deep); border-bottom: 1px solid var(--gold-deep); }
   .context .section-title { color: var(--white); }
-  .context .section-label { color: var(--gold-accent); }
-  .context-intro { font-size: 0.95rem; color: #AAAAAA; max-width: 66ch; margin-bottom: 3rem; line-height: 1.75; }
+  .context .section-label { color: #FFFFFF; }
+  .context-intro { font-size: 0.95rem; color: #FFFFFF; max-width: 66ch; margin-bottom: 3rem; line-height: 1.75; }
   .context-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid var(--gold-deep); margin-bottom: 3rem; }
   .context-card { padding: 2rem 1.8rem; border-right: 1px solid var(--gold-deep); }
   .context-card:last-child { border-right: none; }
-  .context-card-label { font-size: 0.72rem; color: var(--gold-accent); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.8rem; font-family: var(--mono); }
-  .context-card h3 { font-size: 1rem; color: var(--gold-light); margin-bottom: 0.6rem; }
-  .context-card p { font-size: 0.86rem; color: #AAAAAA; line-height: 1.6; }
-  .context-card a { color: var(--gold-accent); font-size: 0.8rem; display: inline-block; margin-top: 0.6rem; }
-  .context-card a:hover { color: var(--gold-light); }
+  .context-card-label { font-size: 0.72rem; color: #FFFFFF; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.8rem; font-family: var(--mono); }
+  .context-card h3 { font-size: 1rem; color: #FFFFFF; margin-bottom: 0.6rem; }
+  .context-card p { font-size: 0.86rem; color: #FFFFFF; line-height: 1.6; }
+  .context-card a { color: #FFFFFF; text-decoration: underline; font-size: 0.8rem; display: inline-block; margin-top: 0.6rem; }
+  .context-card a:hover { color: #FFFFFF; text-decoration: none; }
   .context-position { border-top: 1px solid var(--rule); padding-top: 2rem; }
-  .context-position p { font-size: 0.95rem; color: #AAAAAA; max-width: 70ch; line-height: 1.8; font-style: italic; }
-  .context-position strong { color: var(--gold-accent); font-style: normal; font-weight: normal; }
+  .context-position p { font-size: 0.95rem; color: #FFFFFF; max-width: 70ch; line-height: 1.8; font-style: italic; }
+  .context-position strong { color: #FFFFFF; font-style: normal; font-weight: normal; }
 
   /* IDENTITY */
   .identity { background: var(--bg-dark); color: var(--white); border-top: 1px solid var(--gold-deep); border-bottom: 1px solid var(--gold-deep); }
   .identity .section-title { color: var(--white); }
-  .identity .section-label { color: var(--gold-accent); }
+  .identity .section-label { color: #FFFFFF; }
   .identity-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 3rem; border: 1px solid var(--gold-deep); }
   .identity-card { padding: 2.5rem 2rem; border-right: 1px solid var(--gold-deep); }
   .identity-card:last-child { border-right: none; }
   .identity-icon { font-size: 1.5rem; margin-bottom: 1rem; display: block; }
-  .identity-card h3 { font-size: 1.05rem; color: var(--gold-light); margin-bottom: 0.7rem; }
-  .identity-card p { font-size: 0.88rem; color: #AAAAAA; line-height: 1.65; }
+  .identity-card h3 { font-size: 1.05rem; color: #FFFFFF; margin-bottom: 0.7rem; }
+  .identity-card p { font-size: 0.88rem; color: #FFFFFF; line-height: 1.65; }
   .identity-statement { margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--rule); }
-  .identity-statement p { font-size: 1rem; color: #AAAAAA; line-height: 1.8; max-width: 64ch; }
-  .identity-statement strong { color: var(--gold-accent); font-weight: normal; }
+  .identity-statement p { font-size: 1rem; color: #FFFFFF; line-height: 1.8; max-width: 64ch; }
+  .identity-statement strong { color: #FFFFFF; font-weight: bold; }
 
   /* PIVOT */
   .pivot { background: var(--bg); padding: 4rem 0; border-bottom: 1px solid #E8E4DC; }
@@ -176,21 +177,21 @@
   /* CTA */
   .cta-section { background: var(--bg-dark); color: var(--white); padding: 6rem 0; text-align: center; border-top: 1px solid var(--gold-deep); }
   .cta-section h2 { font-size: clamp(1.6rem, 4vw, 2.4rem); color: var(--white); margin-bottom: 1rem; }
-  .cta-section p { color: #AAAAAA; font-size: 1rem; margin: 0 auto 2.5rem; max-width: 52ch; }
+  .cta-section p { color: #FFFFFF; font-size: 1rem; margin: 0 auto 2.5rem; max-width: 52ch; }
   .cta-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
 
   /* FOOTER */
   footer { background: var(--near-black); border-top: 1px solid var(--gold-deep); padding: 2.5rem 0; }
   .footer-inner { max-width: 1080px; margin: 0 auto; padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; }
-  .footer-brand { font-size: 0.85rem; color: #555; }
-  .footer-brand strong { color: var(--gold-mid); font-size: 0.9rem; display: block; margin-bottom: 0.2rem; }
+  .footer-brand { font-size: 0.85rem; color: #FFFFFF; }
+  .footer-brand strong { color: #FFFFFF; font-size: 0.9rem; display: block; margin-bottom: 0.2rem; }
   .footer-links { display: flex; gap: 1.5rem; flex-wrap: wrap; list-style: none; }
   .footer-links a { font-size: 0.8rem; color: #FFFFFF; transition: color 0.15s; }
-  .footer-links a:hover { color: var(--gold-light); text-decoration: none; }
+  .footer-links a:hover { color: #FFFFFF; text-decoration: underline; }
 
   /* CLOSING */
   .closing-mark { background: var(--bg-dark); padding: 3rem 0 2rem; text-align: center; border-top: 1px solid var(--rule); }
-  .closing-motto { font-family: var(--serif); font-size: clamp(1.3rem, 4vw, 1.9rem); font-weight: bold; color: var(--gold-mid); letter-spacing: 0.03em; line-height: 1.4; }
+  .closing-motto { font-family: var(--serif); font-size: clamp(1.3rem, 4vw, 1.9rem); font-weight: bold; color: #FFFFFF; letter-spacing: 0.03em; line-height: 1.4; }
 
   /* RESPONSIVE */
   @media (max-width: 720px) {
@@ -234,7 +235,7 @@
   .at1c-nav .at1c-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
   .at1c-nav .at1c-acct { display: flex; gap: 14px; align-items: center; }
   .at1c-nav .at1c-acct a { color: #FFFFFF; text-decoration: none; font-size: 14px; white-space: nowrap; }
-  .at1c-nav .at1c-acct a:hover { color: #D4B558; }
+  .at1c-nav .at1c-acct a:hover { color: #FFFFFF; text-decoration: underline; }
   .at1c-nav .at1c-acct a.at1c-go { background: #9A7B1E; border: 1px solid #B8921F; padding: 6px 12px; font-weight: bold; }
   .at1c-nav .at1c-acct a.at1c-go:hover { background: #B8921F; color: #FFFFFF; }
   .at1c-nav .at1c-row2 { border-top: 1px solid #2A2A2A; }
@@ -242,9 +243,9 @@
   .at1c-nav .at1c-row2 ul::-webkit-scrollbar { display: none; }
   .at1c-nav .at1c-row2 li { margin: 0; padding: 0; border: 0; line-height: normal; position: static; }
   .at1c-nav .at1c-row2 li::before { content: none; }
-  .at1c-nav .at1c-row2 a { display: block; padding: 9px 0; color: #D4B558; text-decoration: none; font-size: 14px; letter-spacing: 0.03em; border-bottom: 2px solid transparent; }
-  .at1c-nav .at1c-row2 a:hover { color: #FFFFFF; }
-  .at1c-nav .at1c-row2 a[aria-current="page"] { color: #FFFFFF; border-bottom-color: #C9A030; }
+  .at1c-nav .at1c-row2 a { display: block; padding: 9px 0; color: #FFFFFF; text-decoration: none; font-size: 14px; letter-spacing: 0.03em; border-bottom: 2px solid transparent; }
+  .at1c-nav .at1c-row2 a:hover { color: #FFFFFF; text-decoration: underline; }
+  .at1c-nav .at1c-row2 a[aria-current="page"] { color: #FFFFFF; font-weight: bold; border-bottom-color: #C9A030; }
 </style>
 <div class="at1c-nav">
   <div class="at1c-row1">
@@ -299,7 +300,7 @@
   <div class="wrap">
     <blockquote>"Don't trust us. Verify the receipt."</blockquote>
     <p style="margin-top:1.2rem;font-size:0.88rem;color:#FFFFFF;letter-spacing:0.04em;">
-      Read the <a href="https://at1c.com/AT1C_Founding_Document.html" style="color:var(--gold-accent);font-weight:bold;">AT1C Founding Document</a> the principles, architecture, and vision behind the protocol.
+      Read the <a href="https://at1c.com/AT1C_Founding_Document.html" style="color:#FFFFFF;font-weight:bold;text-decoration:underline;">AT1C Founding Document</a> the principles, architecture, and vision behind the protocol.
     </p>
   </div>
 </div>
@@ -454,7 +455,7 @@
       </div>
       <div class="cost-item">
         <span class="cost-label">Licence</span>
-        <span class="cost-value" style="font-size:1rem;color:#AAAAAA;">Open source · MIT</span>
+        <span class="cost-value" style="font-size:1rem;color:#FFFFFF;">Open source · MIT</span>
       </div>
     </div>
         <div style="overflow-x: auto; -webkit-overflow-scrolling: touch;">
@@ -522,7 +523,7 @@
   <div class="wrap">
     <div class="section-label">The bigger picture</div>
     <h2 class="section-title">One life. Three identities. All yours.</h2>
-    <p style="color:#AAAAAA;max-width:60ch;">AT1C is more than a compliance tool. It is the foundation of a model where humans own their digital identity, across every system, every AI, and every lifetime.</p>
+    <p style="color:#FFFFFF;max-width:60ch;">AT1C is more than a compliance tool. It is the foundation of a model where humans own their digital identity, across every system, every AI, and every lifetime.</p>
     <div class="identity-grid">
       <div class="identity-card">
         <span class="identity-icon">🌐</span>
@@ -547,7 +548,7 @@
         Ownership of self is the foundation.
         <strong>Freedom is the AT1C Protocol. Humans first.</strong>
       </p>
-      <p style="margin-top:1.5rem;"><a href="https://at1c.com/plain-words.html" style="color:var(--gold-accent);">Read: one life, three identities, in plain words &rarr;</a></p>
+      <p style="margin-top:1.5rem;"><a href="https://at1c.com/plain-words.html" style="color:#FFFFFF;text-decoration:underline;">Read: one life, three identities, in plain words &rarr;</a></p>
     </div>
   </div>
 </section>

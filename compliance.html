@@ -57,15 +57,15 @@
 
   /* HERO */
   .hero { background: var(--bg-dark); color: var(--white); padding: 5rem 0 4rem; text-align: center; border-bottom: 1px solid var(--gold-deep); }
-  .hero-eyebrow { font-size: 0.78rem; font-weight: bold; color: var(--gold-accent); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 1.5rem; display: inline-block; border: 1px solid var(--gold-deep); padding: 0.3rem 0.9rem; }
+  .hero-eyebrow { font-size: 0.78rem; font-weight: bold; color: #FFFFFF; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 1.5rem; display: inline-block; border: 1px solid var(--gold-deep); padding: 0.3rem 0.9rem; }
   .hero h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); color: var(--white); max-width: 18ch; margin: 0 auto 1.5rem; line-height: 1.15; }
-  .hero h1 em { color: var(--gold-accent); font-style: normal; }
-  .hero p { font-size: 1rem; color: #AAAAAA; max-width: 54ch; margin: 0 auto 2rem; line-height: 1.7; }
+  .hero h1 em { color: #FFFFFF; font-style: normal; text-decoration: underline; text-decoration-color: #C9A030; }
+  .hero p { font-size: 1rem; color: #FFFFFF; max-width: 54ch; margin: 0 auto 2rem; line-height: 1.7; }
   .cost-callout { display: inline-flex; gap: 2.5rem; border: 1px solid var(--gold-deep); padding: 1rem 2rem; flex-wrap: wrap; justify-content: center; }
   .cost-callout-item { text-align: center; }
-  .cost-callout-label { font-size: 0.72rem; color: #666; letter-spacing: 0.08em; display: block; margin-bottom: 0.25rem; text-transform: uppercase; }
-  .cost-callout-value { font-size: 1.3rem; font-weight: bold; color: var(--gold-mid); }
-  .cost-callout-value.green { color: #7CB87C; }
+  .cost-callout-label { font-size: 0.72rem; color: #FFFFFF; letter-spacing: 0.08em; display: block; margin-bottom: 0.25rem; text-transform: uppercase; }
+  .cost-callout-value { font-size: 1.3rem; font-weight: bold; color: #FFFFFF; }
+  .cost-callout-value.green { color: #FFFFFF; }
 
   /* SECTION LABELS */
   .section-label { font-size: 0.78rem; font-weight: bold; color: var(--gold-mid); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 1rem; }
@@ -93,13 +93,13 @@
   /* HOW IT WORKS */
   .how { background: var(--bg-dark); color: var(--white); border-top: 1px solid var(--gold-deep); border-bottom: 1px solid var(--gold-deep); }
   .how .section-title { color: var(--white); }
-  .how .section-label { color: var(--gold-accent); }
+  .how .section-label { color: #FFFFFF; }
   .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 3rem; border: 1px solid var(--gold-deep); }
   .step { padding: 2.5rem 2rem; border-right: 1px solid var(--gold-deep); }
   .step:last-child { border-right: none; }
-  .step-num { font-size: 0.75rem; color: var(--gold-accent); letter-spacing: 0.1em; font-weight: bold; margin-bottom: 1rem; font-family: var(--mono); }
-  .step h3 { font-size: 1.1rem; color: var(--gold-light); margin-bottom: 0.6rem; }
-  .step p { font-size: 0.88rem; color: #AAAAAA; line-height: 1.6; max-width: none; }
+  .step-num { font-size: 0.75rem; color: #FFFFFF; letter-spacing: 0.1em; font-weight: bold; margin-bottom: 1rem; font-family: var(--mono); }
+  .step h3 { font-size: 1.1rem; color: #FFFFFF; margin-bottom: 0.6rem; }
+  .step p { font-size: 0.88rem; color: #FFFFFF; line-height: 1.6; max-width: none; }
 
   /* WHY */
   .why { background: var(--bg); border-bottom: 1px solid #E8E4DC; }
@@ -108,27 +108,27 @@
   .why-tag { font-size: 0.72rem; font-weight: bold; color: var(--gold-mid); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.6rem; display: block; }
   .why-card h4 { font-size: 1rem; color: var(--black); margin-bottom: 0.5rem; }
   .why-card p { font-size: 0.88rem; color: var(--mid); line-height: 1.6; max-width: none; }
-  .code-snippet { background: var(--bg-dark); color: var(--gold-accent); font-family: var(--mono); font-size: 0.85rem; padding: 0.4rem 0.8rem; display: inline-block; margin-top: 0.5rem; border: 1px solid var(--rule); }
+  .code-snippet { background: var(--bg-dark); color: #FFFFFF; font-family: var(--mono); font-size: 0.85rem; padding: 0.4rem 0.8rem; display: inline-block; margin-top: 0.5rem; border: 1px solid var(--rule); }
 
   /* CTA */
   .cta-section { background: var(--bg-dark); color: var(--white); padding: 6rem 0; text-align: center; border-top: 1px solid var(--gold-deep); }
   .cta-section h2 { font-size: clamp(1.6rem, 4vw, 2.4rem); color: var(--white); margin-bottom: 1rem; }
-  .cta-section p { color: #AAAAAA; font-size: 1rem; margin: 0 auto 2.5rem; max-width: 52ch; }
+  .cta-section p { color: #FFFFFF; font-size: 1rem; margin: 0 auto 2.5rem; max-width: 52ch; }
   .cta-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
 
   .btn-primary { background: var(--gold-deep); color: var(--white); padding: 0.8rem 2rem; font-family: var(--serif); font-size: 1rem; font-weight: bold; border: 1px solid var(--gold-mid); cursor: pointer; transition: background 0.15s; text-decoration: none; display: inline-block; }
   .btn-primary:hover { background: var(--gold-mid); color: var(--white); text-decoration: none; }
-  .btn-secondary { background: transparent; color: var(--gold-light); padding: 0.8rem 2rem; font-family: var(--serif); font-size: 1rem; border: 1px solid var(--gold-deep); cursor: pointer; transition: all 0.15s; text-decoration: none; display: inline-block; }
+  .btn-secondary { background: transparent; color: #FFFFFF; padding: 0.8rem 2rem; font-family: var(--serif); font-size: 1rem; border: 1px solid var(--gold-deep); cursor: pointer; transition: all 0.15s; text-decoration: none; display: inline-block; }
   .btn-secondary:hover { background: var(--gold-deep); color: var(--white); text-decoration: none; }
 
   /* FOOTER */
   footer { background: var(--near-black); border-top: 1px solid var(--gold-deep); padding: 2.5rem 0; }
   .footer-inner { max-width: 1080px; margin: 0 auto; padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; }
-  .footer-brand { font-size: 0.85rem; color: #555; }
-  .footer-brand strong { color: var(--gold-mid); font-size: 0.9rem; display: block; margin-bottom: 0.2rem; }
+  .footer-brand { font-size: 0.85rem; color: #FFFFFF; }
+  .footer-brand strong { color: #FFFFFF; font-size: 0.9rem; display: block; margin-bottom: 0.2rem; }
   .footer-links { display: flex; gap: 1.5rem; flex-wrap: wrap; list-style: none; }
-  .footer-links a { font-size: 0.8rem; color: #666; transition: color 0.15s; }
-  .footer-links a:hover { color: var(--gold-light); text-decoration: none; }
+  .footer-links a { font-size: 0.8rem; color: #FFFFFF; transition: color 0.15s; }
+  .footer-links a:hover { color: #FFFFFF; text-decoration: underline; }
 
   /* RESPONSIVE */
   @media (max-width: 720px) {
@@ -164,7 +164,7 @@
   .at1c-nav .at1c-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
   .at1c-nav .at1c-acct { display: flex; gap: 14px; align-items: center; }
   .at1c-nav .at1c-acct a { color: #FFFFFF; text-decoration: none; font-size: 14px; white-space: nowrap; }
-  .at1c-nav .at1c-acct a:hover { color: #D4B558; }
+  .at1c-nav .at1c-acct a:hover { color: #FFFFFF; text-decoration: underline; }
   .at1c-nav .at1c-acct a.at1c-go { background: #9A7B1E; border: 1px solid #B8921F; padding: 6px 12px; font-weight: bold; }
   .at1c-nav .at1c-acct a.at1c-go:hover { background: #B8921F; color: #FFFFFF; }
   .at1c-nav .at1c-row2 { border-top: 1px solid #2A2A2A; }
@@ -172,9 +172,9 @@
   .at1c-nav .at1c-row2 ul::-webkit-scrollbar { display: none; }
   .at1c-nav .at1c-row2 li { margin: 0; padding: 0; border: 0; line-height: normal; position: static; }
   .at1c-nav .at1c-row2 li::before { content: none; }
-  .at1c-nav .at1c-row2 a { display: block; padding: 9px 0; color: #D4B558; text-decoration: none; font-size: 14px; letter-spacing: 0.03em; border-bottom: 2px solid transparent; }
-  .at1c-nav .at1c-row2 a:hover { color: #FFFFFF; }
-  .at1c-nav .at1c-row2 a[aria-current="page"] { color: #FFFFFF; border-bottom-color: #C9A030; }
+  .at1c-nav .at1c-row2 a { display: block; padding: 9px 0; color: #FFFFFF; text-decoration: none; font-size: 14px; letter-spacing: 0.03em; border-bottom: 2px solid transparent; }
+  .at1c-nav .at1c-row2 a:hover { color: #FFFFFF; text-decoration: underline; }
+  .at1c-nav .at1c-row2 a[aria-current="page"] { color: #FFFFFF; font-weight: bold; border-bottom-color: #C9A030; }
 </style>
 <div class="at1c-nav">
   <div class="at1c-row1">
@@ -218,7 +218,7 @@
       </div>
       <div class="cost-callout-item">
         <span class="cost-callout-label">Licence</span>
-        <span class="cost-callout-value" style="font-size:1rem;color:#AAAAAA;">Open source · MIT</span>
+        <span class="cost-callout-value" style="font-size:1rem;color:#FFFFFF;">Open source · MIT</span>
       </div>
     </div>
   </div>
