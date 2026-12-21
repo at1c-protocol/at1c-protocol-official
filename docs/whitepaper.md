@@ -303,14 +303,18 @@ AT1C is a living specification. Current work, in draft unless stated:
 | ✅ Done | Approval modes: set limits once instead of approving every action. *Standing* approvals (one agent, one action, named payees, caps per action, per week and by count, an end date), *everyday* chores and *never* blocks, each a record double-signed with two kinds of post-quantum maths. The gate checks every action and keeps the count itself; anything outside the limits goes back to asking you. The gate's list of everyday actions is signed too, and widening it waits 24 hours | SDK 4.2.0 |
 | ✅ Done | Identity log (part 2): a *check-in* to show you are still here; a *guardian* you name who can step in after 14 days of silence, only within limits you wrote; *heirs* you name in order, who can take over after 6 months of silence with your trusted people, then 30 days anyone can stop (each later heir waits 90 days more; a charity can be last); *recovery* by trusted people when the phone and the spare are both lost, which also settles a frozen identity | SDK 4.3.0 |
 | ✅ Done | Duress code: a second code that approves exactly like your normal one, while a sealed note quietly tells your trusted people; any one of them can put your identity into protective mode at once (no handover, no standing payments), and only they together, with one of your devices, can end it after 24 hours | SDK 4.4.0 |
-| Next | End-user onboarding: the browser makes the user's ML-DSA-65 key on their own device, and a passkey (WebAuthn/FIDO2 with the PRF extension) unlocks it. The passkey never signs receipts. Where PRF isn't available, a fallback lock is used and recorded. | — |
+| ✅ Done | Your key in a locked room: your approval key lives with a small helper in its own protected account, which your AI agents cannot reach. A 6-digit code opens it each time you say yes, and the computer's security chip counts wrong tries; six words on paper are the way back in an emergency. Agent certificates are signed there too, and every change to AT1C's own code is approved this way | `tools/helper/` |
+| Next | The AT1C program for everyone: one icon opens a clean window, each request from an agent gets a clear yes or no, and yes needs your 6-digit code. Computer first; no app store needed | — |
+| Next | The life folder, inside the program: beside each thing you hold, choose *pass it on*, *let them see it*, or *let it end with me* | — |
+| Next | A solicitor vouches for you once, joining the Real You to your life folder | — |
+| Next | Delivering the duress alarm: the sealed note reaches your trusted people, and they can switch on protective mode from their own device | — |
 | Next | An enforcing repository gate on a real host, where the agent cannot get round it | — |
 | Later | Physical approval act for the highest-risk actions, so a pressed button proves a person (threat T21) | — |
 | Later | Alarm thresholds for agent fleets, built on approval modes | — |
 | Later | Limits shared across several gates (today each gate keeps its own count) | — |
 | Later | Optional time anchors (OpenTimestamps first; chains such as CKB or Algorand as candidates) | — |
-| Next | Phone approval and end-user onboarding: approve (or use your duress code) on your phone, unlocked by its face or fingerprint | — |
-| Later | Principal lifecycle: inheritance, next of kin, dead man's switch, dissolution triggers, zombie corp protection | — |
+| Later | Your phone, as an option: see requests and say no from it. Saying yes stays on your computer for now | — |
+| Later | Lifecycle fields in receipts (Chapter 5a): next of kin, dissolution triggers, zombie corp protection. Guardian, heirs and the dead man's switch are already done in the identity log | — |
 | Later | Frozen archive verifier for each old receipt format, so old receipts stay checkable for ever, free | — |
 | Later | Optional receipt keeping service: safe long-term storage (10 years), paid. Never the only copy: receipts stay yours, and checking is always free | — |
 | Later | Agent Manifest (EU AI Act Art. 13/14); IANA well-known URI registration | — |
@@ -363,6 +367,7 @@ AT1C was shaped by the Human Root of Trust paper (v1.0, February 2026) by Eduard
 
 ## Change log
 
+- **21 Dec 2026:** Roadmap updated: your key in a locked room is done; the AT1C program, the life folder, a solicitor vouching once and delivering the duress alarm come next; phone moved to later.
 - **14 Dec 2026:** Duress code (SDK 4.4.0): sealed notes to trusted people on every decision, protective mode, and alarm keys in the identity log. Roadmap updated.
 - **12 Dec 2026:** Identity log part 2 (SDK 4.3.0): check-in, guardian, heirs with a dead man's switch, recovery by trusted people, and settling a frozen identity. Roadmap updated.
 - **11 Dec 2026:** Approval modes (SDK 4.2.0) replace the planned autonomy levels and budget receipts: standing, everyday and never records, double-signed, with caps the gate counts itself. Roadmap updated.
