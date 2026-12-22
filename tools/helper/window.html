@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AT1C</title>
+<style nonce="@NONCE@">
+  :root { --gold: #C9A030; --line: #6b6b6b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0E0E0E; color: #FFFFFF; font: 18px/1.55 system-ui, sans-serif; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 24px; border-bottom: 2px solid var(--gold); }
+  .name { font-weight: 700; letter-spacing: .04em; font-size: 20px; }
+  main { max-width: 680px; margin: 0 auto; padding: 32px 24px 48px; }
+  h1 { font-size: 27px; line-height: 1.3; margin: 0 0 12px; overflow-wrap: anywhere; }
+  p { margin: 0 0 16px; white-space: pre-line; }
+  [hidden] { display: none !important; }
+  .last { border-left: 4px solid var(--gold); padding: 8px 14px; margin-bottom: 28px; }
+  .exact { border: 1px solid var(--line); border-radius: 6px; padding: 14px; margin: 0 0 28px; max-height: 38vh; overflow: auto; font: 15px/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  h2 { font-size: 17px; margin: 0 0 8px; }
+  .code { position: relative; width: 336px; max-width: 100%; margin: 0 0 12px; }
+  .code input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 18px; cursor: text; }
+  .boxes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .boxes span { height: 58px; border: 2px solid #FFFFFF; border-radius: 6px; display: grid; place-items: center; font-size: 30px; line-height: 1; }
+  .code input:focus + .boxes span.here { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+  .say { min-height: 28px; margin: 0 0 12px; font-weight: 600; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; }
+  button { font: inherit; font-weight: 700; padding: 12px 22px; border-radius: 6px; border: 2px solid #FFFFFF; background: transparent; color: #FFFFFF; cursor: pointer; }
+  button.go { background: var(--gold); border-color: var(--gold); color: #0E0E0E; }
+  button:disabled { background: transparent; border: 2px dashed var(--line); color: #FFFFFF; cursor: default; }
+  button.small { font-weight: 600; padding: 7px 14px; font-size: 16px; }
+  button:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<header><span class="name">AT1C</span><button class="small" id="rest" type="button" hidden>Lock now</button></header>
+<main>
+  <p class="last" id="last" role="status" hidden></p>
+  <h1 id="title">Opening…</h1>
+  <p id="more"></p>
+  <div id="request" hidden>
+    <h2>Exactly what will be signed</h2>
+    <div class="exact" id="exact" tabindex="0"></div>
+  </div>
+  <form id="form" hidden autocomplete="off">
+    <h2><label for="code" id="ask">Your 6-digit code</label></h2>
+    <div class="code">
+      <input id="code" type="password" inputmode="numeric" maxlength="6" autocomplete="off" spellcheck="false">
+      <div class="boxes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    </div>
+    <p class="say" id="say" role="alert"></p>
+    <div class="row">
+      <button class="go" id="go" type="submit" disabled>Yes, sign it</button>
+      <button id="no" type="button">No</button>
+      <button id="clear" type="button">Clear</button>
+    </div>
+  </form>
+</main>
+<script nonce="@NONCE@">
+'use strict'
+const $ = (id) => document.getElementById(id)
+const boxes = [...document.querySelectorAll('.boxes span')]
+let session
+let over = false
+let busy = false
+let mode = '' // what the code is for right now: open, wake or yes
+let shown // the request on the screen
+let drawn = ''
+
+const post = async (url, body) => {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(session ? { 'X-AT1C-Session': session } : {}) }, body: JSON.stringify(body) })
+  if (!r.ok) throw new Error('refused')
+  return r.json()
+}
+/** Once contact is lost, this page never speaks again: something else could be answering at the same address. */
+function end(title, more) {
+  over = true
+  session = undefined
+  clearCode()
+  for (const x of ['form', 'request', 'rest', 'last']) $(x).hidden = true
+  $('title').textContent = title
+  $('more').textContent = more
+}
+function drawCode() {
+  const n = $('code').value.length
+  boxes.forEach((b, i) => { b.textContent = i < n ? '•' : ''; b.classList.toggle('here', i === Math.min(n, 5)) })
+  $('go').disabled = busy || n !== 6
+  $('no').disabled = busy
+}
+function clearCode() { $('code').value = ''; drawCode() }
+
+function draw(r) {
+  const q = r.state === 'open' ? r.request : undefined
+  const what = [r.state, r.chip, r.words, q?.id, Boolean(r.request)].join('|')
+  if (what === drawn) return
+  drawn = what
+  clearCode() // a code typed for one thing is never carried over to another
+  $('say').textContent = ''
+  shown = q
+  $('rest').hidden = r.state !== 'open'
+  $('request').hidden = !q
+  $('exact').textContent = q ? q.text : ''
+  const chipCode = r.state === 'locked' && r.chip && !r.words
+  mode = q ? 'yes' : chipCode ? 'open' : r.state === 'resting' ? 'wake' : ''
+  $('form').hidden = !mode
+  $('no').hidden = mode !== 'yes'
+  $('go').textContent = { yes: 'Yes, sign it', open: 'Open', wake: 'Carry on' }[mode] || ''
+  $('ask').textContent = q ? 'To say yes, type your 6-digit code' : 'Your 6-digit code'
+  const [title, more] = q ? [q.friendly, 'To say no, press No. It needs no code.']
+    : chipCode ? ['AT1C is locked', 'Type your code to open it. This approves nothing.']
+    : r.state === 'locked' ? ['Your six words are needed', 'Get them from their safe place. Then open a terminal and run:\nnode /usr/lib/at1c/open-key.cjs']
+    : r.state === 'resting' ? [r.request ? 'A request is waiting for you' : 'AT1C is resting', 'Type your code to carry on. This approves nothing.']
+    : r.state === 'open' ? ['Nothing is waiting for you', 'When something needs your yes or no, it appears here.']
+    : r.state === 'none' ? ['AT1C holds no key yet', 'Set one up first, then come back to this window.']
+    : ['The clerk is not answering', 'Nothing can be signed. This window keeps trying.']
+  $('title').textContent = title
+  $('more').textContent = more
+  document.title = r.request ? 'AT1C: a request is waiting' : 'AT1C'
+  if (mode) $('code').focus()
+}
+async function look() {
+  if (over || busy) return
+  const r = await post('/do', { do: 'look' })
+  if (!busy && !over) draw(r)
+}
+const LOST = ['This window is closed', 'To carry on, close it and click the AT1C icon again.']
+async function loop() {
+  while (!over) {
+    try { await look() } catch { return end(...LOST) }
+    await new Promise((r) => setTimeout(r, 1000))
+  }
+}
+async function act(body, after) {
+  if (busy || over) return
+  busy = true
+  drawCode()
+  $('say').textContent = body.do === 'rest' ? '' : 'One moment…'
+  try {
+    const r = await post('/do', body)
+    busy = false
+    $('say').textContent = ''
+    clearCode()
+    after(r)
+    await look()
+  } catch { busy = false; end(...LOST) }
+  if (!over && mode) $('code').focus()
+}
+const time = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+function told(m) { $('last').textContent = m; $('last').hidden = !m }
+function answered(q) {
+  return (r) => {
+    if (r.ok) return told(`${r.decision === 'approved' ? 'You said YES. Signed' : 'You said NO. Signed'} at ${time()}: ${q.friendly}`)
+    if (r.why === 'wrong') { $('say').textContent = `That code is not right. Tries left: ${r.tries_left}`; return }
+    if (r.why === 'locked') return told('Three wrong codes. AT1C has locked, and the request was refused.')
+    if (r.why === 'NOT_SHOWN') return told('That request has gone. Nothing was signed as a yes.')
+    if (r.why !== 'resting') told('That did not work. Nothing was signed as a yes.')
+  }
+}
+$('form').addEventListener('submit', (e) => {
+  e.preventDefault()
+  const code = $('code').value
+  if (busy || !/^[0-9]{6}$/.test(code)) return
+  if (mode === 'yes') { const q = shown; return void act({ do: 'yes', id: q.id, digest: q.digest, code }, answered(q)) }
+  act({ do: mode, code }, (r) => {
+    if (r.ok) return told('')
+    if (r.why === 'wrong') $('say').textContent = `That code is not right. Tries left: ${r.tries_left}`
+    else if (r.why === 'USE_WORDS' || r.why === 'locked') told('Three wrong codes. AT1C has locked.')
+    else told('The security chip could not open it just now.')
+  })
+})
+$('no').addEventListener('click', () => { const q = shown; if (q) act({ do: 'no', id: q.id, digest: q.digest }, answered(q)) })
+$('clear').addEventListener('click', () => { clearCode(); $('code').focus() })
+$('rest').addEventListener('click', () => act({ do: 'rest' }, () => told('')))
+$('code').addEventListener('input', () => { $('code').value = $('code').value.replace(/[^0-9]/g, '').slice(0, 6); drawCode() })
+drawCode()
+
+const pass = location.hash.slice(1)
+history.replaceState(null, '', '/')
+post('/start', { pass }).then((r) => { session = r.session; loop() }, () => end(...LOST))
+</script>
+</body>
+</html>

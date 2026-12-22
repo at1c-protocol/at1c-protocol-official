@@ -16,13 +16,13 @@ say "you can reach the helper" "$(node -e "$knock")" ANSWERED
 say "the agent is turned away" "$(sudo -u agent node -e "$knock")" EACCES
 say "the agent cannot look in the helper's folder" "$(look sudo -u agent)" CLOSED
 say "you cannot look in it either, without sudo" "$(look env)" CLOSED
-w=no; for f in /run/at1c /srv/at1c/answers /usr/lib/at1c /usr/lib/at1c/helper.cjs /etc/systemd/system/at1c-helper.service; do
+w=no; for f in /run/at1c /srv/at1c/answers /usr/lib/at1c /usr/lib/at1c/helper.cjs /usr/lib/at1c/window.cjs /usr/lib/at1c/window.html /usr/share/applications/at1c.desktop /etc/systemd/system/at1c-helper.service; do
   if [ -w "$f" ] || sudo -u agent test -w "$f"; then w="$f"; fi
 done
 say "the agent cannot look inside the deposit box" "$(sudo -u agent ls /srv/at1c/box >/dev/null 2>&1 && echo OPEN || echo CLOSED)" CLOSED
 say "the agent cannot list the answers" "$(sudo -u agent ls /srv/at1c/answers >/dev/null 2>&1 && echo OPEN || echo CLOSED)" CLOSED
 if [ -e /dev/tpmrm0 ]; then say "the agent cannot use the security chip" "$(sudo -u agent test -r /dev/tpmrm0 && echo OPEN || echo CLOSED)" CLOSED; fi
-say "neither of you can change the helper or fake its counter" "$w" no
+say "neither of you can change the helper, the window or the icon" "$w" no
 say "the helper runs as its own user" "$(ps -o user= -p "$(systemctl show -p MainPID --value at1c-helper.service)" | tr -d ' ')" at1c
 for p in PrivateNetwork ProtectHome NoNewPrivileges; do say "the system reports $p is on" "$(systemctl show -p $p --value at1c-helper.service)" yes; done
 echo "failures $fails"

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=AT1C
+Comment=Read what your agents ask, and say yes or no
+Exec=@NODE@ /usr/lib/at1c/window.cjs
+Icon=at1c
+Terminal=false
+Categories=Utility;Security;
+StartupWMClass=at1c

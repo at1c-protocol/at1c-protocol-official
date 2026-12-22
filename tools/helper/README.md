@@ -8,7 +8,11 @@ through `register-agent.js`, and an SLH-DSA partner key), or a practice key, loc
 the gate (`tools/gate-merge.mjs`); take practice requests from a deposit box that agents can drop into but not see
 inside, and sign a practice receipt or a signed "no".
 With the computer's security chip set up (`use-chip.cjs`), a restart needs only the 6-digit code; the six words
-are for emergencies. **It cannot yet:** show its own window.
+are for emergencies.
+
+**The window** (`window.cjs`, opened by the AT1C icon) shows each request and takes your yes or no. It is a separate
+program, so the part that speaks to a browser never holds a key: the clerk itself has no network at all. If the window
+is open when the gate asks for a merge, you answer there; if not, in the terminal as before.
 
 ```
 sudo bash tools/helper/install.sh                          install, or update in place (keeps the key)
@@ -17,6 +21,7 @@ node /usr/lib/at1c/import-key.cjs <key file>               move a real key in; r
                                                            (a registry key, a partner key) under the same words and code
 node tools/gate-merge.mjs use-helper                       one time: the gate signs through the helper
 node /usr/lib/at1c/use-chip.cjs                            one time: after a restart, the code alone opens the key
+node /usr/lib/at1c/window.cjs                              open the window (the AT1C icon does this)
 node /usr/lib/at1c/open-key.cjs                            open the key, for example after a restart
 (cd / && sudo -u agent node /usr/lib/at1c/agent-practice.cjs)   a pretend agent asks (practice key only)
 node /usr/lib/at1c/practice.cjs                            answer practice requests
@@ -24,10 +29,15 @@ sudo bash tools/helper/uninstall.sh                        take it away (refuses
 ```
 
 What it adds: a system user `at1c`; folders `/usr/lib/at1c`, `/var/lib/at1c` (the locked key), `/srv/at1c/box`
-and `/srv/at1c/answers`; two systemd files.
+and `/srv/at1c/answers`; two systemd files; the AT1C icon.
 
 **Who can reach the clerk.** Only the user who installed it (and the administrator), through the permissions on
 `/run/at1c/human.sock`.
+
+**Who can reach the window.** It listens on this computer only, on a new address each time, and only while it is open.
+The page needs a one-time pass from a file only you can read. It uses a new, empty browser profile (no add-ons),
+deleted when you close it. Never type your code in an AT1C page you did not open from the icon. The six words are never
+typed in the window.
 
 **What is signed.** The receipt's `display_digest` is the fingerprint of the exact text the clerk wrote and the
 human was shown.
@@ -42,4 +52,5 @@ the key as well: if the computer is lost, the backup is the way back.
    counts wrong tries itself. Each opening costs one try on the chip's count, which it forgets over time. Without
    the chip, the six words are needed.
 3. The practice deposit box works with a practice key only, for now.
-4. Not reviewed by an outside expert yet.
+4. The window does not send duress notes yet, so do not rely on a duress code.
+5. Not reviewed by an outside expert yet.

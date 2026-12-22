@@ -211,8 +211,42 @@ const helper = () => {
   try { return require('/usr/lib/at1c/client.cjs') } catch { die('the AT1C helper is not installed (tools/helper/install.sh)') }
 }
 
+const pause = (ms) => new Promise((r) => setTimeout(r, ms))
+
+/** If the AT1C window is open, the owner answers there. Returns nothing if it is not, and the terminal is used. */
+async function signInWindow(h, request) {
+  let r
+  let told = false
+  for (;;) {
+    const s = await h.ask({ do: 'status' })
+    if (!s.window) return undefined
+    if (s.state === 'none') die('the helper holds no key')
+    if (s.state === 'open') {
+      r = await h.ask({ do: 'sign', request, window: true })
+      if (r.ok) break
+      if (r.why !== 'resting' && r.why !== 'locked') die(`the helper would not show the request (${r.why}). Nothing signed, nothing merged.`)
+    }
+    if (!told) console.log('Your key is not open yet. Type your code in the AT1C window to open it.')
+    told = true
+    await pause(1000)
+  }
+  if (!r.window) return undefined // closed in that very moment: the terminal asks afresh
+  console.log(r.text + '\n\nThe same request is in the AT1C window. Answer it there. Take as long as you like.')
+  let open = true
+  for (;;) {
+    const a = await h.ask({ do: 'collect', id: r.id })
+    if (a.ok) return a.bundle
+    if (a.why !== 'WAITING') die(`the request is no longer with the helper (${a.why}). Nothing approved, nothing merged.`)
+    if (open && !a.window) console.log('The AT1C window is closed. Click the icon to open it again, or press Ctrl+C to stop.')
+    open = a.window
+    await pause(1000)
+  }
+}
+
 async function signWithHelper(request) {
   const h = helper()
+  const inWindow = await signInWindow(h, request)
+  if (inWindow) return inWindow
   await h.openKey('your approver key')
   let r = await h.ask({ do: 'sign', request })
   if (!r.ok && r.why === 'resting') { await h.openKey('your approver key'); r = await h.ask({ do: 'sign', request }) }

@@ -77,7 +77,22 @@ const wipeRing = () => { for (const k of ring) k.seed.fill(0); ring = [] }
 const ringPublic = (k) => k.alg === 'ML-DSA-65'
   ? Buffer.from(ml_dsa65.keygen(k.seed).publicKey).toString('base64url')
   : Buffer.from(slh_dsa_sha2_192s.keygen(k.seed).publicKey).toString('base64url')
-let pending // the one request being shown to the human: { id, friendly, text, digest, decide, done, toBox }
+let pending // the one request being shown to the human: { id, friendly, text, digest, decide, done, toBox, window, seen }
+
+// ── The window (window.cjs), a separate program that shows requests in a browser. The clerk only notes whether it is
+//    there, so the gate knows where to send the human. ────────────────────────────────────────────────────────────
+const WINDOW_LIVE_MS = 5000 // the window looks every second
+const ASKER_GONE_MS = 10000 // so does a gate waiting for an answer; after this it has given up
+let windowSeen = -Infinity
+let answered // the last answer given in the window, kept until the gate that asked collects it: { id, ...answer }
+const now = () => performance.now()
+const windowLive = () => now() - windowSeen < WINDOW_LIVE_MS
+/** A gate that stopped waiting (Ctrl+C) leaves no ghost on the screen: its request is refused and thrown away. */
+async function dropGhost() {
+  if (pending?.window && now() - pending.seen > ASKER_GONE_MS) { pending.decide(false); await settle(); answered = undefined }
+}
+/** Three wrong codes: from here only the six words open the key, not the chip. */
+const noteLocked = (a) => { if (a.result === 'locked') chipWrong = CHIP_TRIES; return a }
 const isPractice = () => key?.authority === PRACTICE
 
 const state = () => {
@@ -183,7 +198,23 @@ function publishPublicKey() {
 const show = (p) => ({ ok: true, id: p.id, friendly: p.friendly, text: p.text, digest: p.digest })
 
 const commands = {
-  status: () => ({ ok: true, chip: chip.enrolled(CHIP_DIR) }),
+  status: () => ({ ok: true, chip: chip.enrolled(CHIP_DIR), window: windowLive() }),
+  /** For the window, every second: where things stand, and the request to show, if there is one. Requests being
+   *  answered in a terminal are left to that terminal. */
+  look: async () => {
+    windowSeen = now()
+    await dropGhost()
+    if (!pending && isPractice() && state() === 'open') await commands.next()
+    const request = pending && (pending.toBox || pending.window) ? show(pending) : undefined
+    return { ok: true, chip: chip.enrolled(CHIP_DIR), words: chipWrong >= CHIP_TRIES, request }
+  },
+  /** For the gate, while the human reads the request in the window. The answer is handed over once. */
+  collect: ({ id }) => {
+    if (answered && answered.id === id) { const r = answered; answered = undefined; return { ...r, ok: true } }
+    if (!pending?.window || pending.id !== id) return { ok: false, why: 'GONE' }
+    pending.seen = now()
+    return { ok: false, why: 'WAITING', window: windowLive() }
+  },
   /** After a restart: opens the key with the 6-digit code and the security chip, instead of the six words. This
    *  approves nothing: it only brings the key back into the helper's memory. */
   'chip-open': ({ code }) => {
@@ -212,7 +243,7 @@ const commands = {
     if (state() !== 'open') return { ok: false, why: state() }
     const u = chip.usable()
     if (!u.ok) return { ok: false, why: u.why }
-    const a = key.checkCode(code)
+    const a = noteLocked(key.checkCode(code))
     if (a.result !== 'ok' && a.result !== 'duress') return { ok: false, why: a.result, tries_left: a.tries_left }
     // The two codes as the key holds them. The helper already holds them in memory; they never leave it.
     const contents = { authority: key.authority, seed: key.useSeed((s) => Uint8Array.from(s)), normalCode: key.normal.toString('utf8') }
@@ -264,7 +295,7 @@ const commands = {
     const proof = typeof phrase === 'string' ? sdk.openKeyFile(FILE(), phrase) : { ok: false }
     if (!proof.ok) return { ok: false, why: 'CANNOT_OPEN' }
     proof.key.lock() // it only proved the words; the open key is already here
-    const a = key.checkCode(code)
+    const a = noteLocked(key.checkCode(code))
     if (a.result !== 'ok' && a.result !== 'duress') return { ok: false, why: a.result, tries_left: a.tries_left }
     if (typeof label !== 'string' || !AUTHORITY_RE.test(label)) return { ok: false, why: 'AUTHORITY' }
     const len = { 'ML-DSA-65': 64, 'SLH-DSA-SHA2-192s': 144 }[alg]
@@ -312,15 +343,18 @@ const commands = {
   },
   /** A repository merge, asked for by the owner's own gate over this counter. Shown and answered like any request;
    *  the signed answer comes back here instead of going to the answers folder. */
-  sign: async ({ request }) => {
+  sign: async ({ request, window }) => {
     if (state() !== 'open') return { ok: false, why: state() }
-    if (pending && pending.toBox) return { ok: false, why: 'BUSY' }
+    await dropGhost()
+    if (pending && (pending.toBox || pending.window)) return { ok: false, why: 'BUSY' }
     if (pending) { pending.decide(false); await settle() } // an earlier gate request left unanswered: a signed no, thrown away
     if (!request || typeof request !== 'object' || request.type !== 'repo.merge' || typeof request.audience !== 'string') return { ok: false, why: 'BAD_REQUEST' }
     try {
       pending = await startApproval({ id: crypto.randomBytes(16).toString('hex') }, request, `Your gate asks: merge into ${JSON.stringify(request.resource)}`, false)
     } catch { return { ok: false, why: 'BAD_REQUEST' } }
-    return show(pending)
+    pending.window = window === true && windowLive()
+    pending.seen = now()
+    return { ...show(pending), window: pending.window }
   },
   open: ({ phrase }) => {
     if (state() === 'none') return { ok: false, why: 'MISSING' }
@@ -352,7 +386,7 @@ const commands = {
   answer: async ({ id, digest, yes, code }) => {
     if (!pending || id !== pending.id || digest !== pending.digest) return { ok: false, why: 'NOT_SHOWN' }
     if (yes === true) {
-      const a = key ? key.checkCode(code) : { result: 'locked' }
+      const a = noteLocked(key ? key.checkCode(code) : { result: 'locked' })
       if (a.result !== 'ok' && a.result !== 'duress') {
         if (a.result === 'locked') { pending.decide(false); const s = await settle(); return { ok: false, why: 'locked', bundle: s.bundle } }
         return { ok: false, why: a.result, tries_left: a.tries_left }
@@ -378,8 +412,9 @@ const commands = {
   rest: () => { key?.rest(); return { ok: true } },
   lock: () => { key?.lock(); key = undefined; wipeRing(); return { ok: true } },
 }
-const answerOf = (a) => (a.result === 'ok' ? { ok: true } : { ok: false, why: a.result, tries_left: a.tries_left })
-commands.wake = ({ code }) => answerOf(key ? key.wake(code) : { result: 'locked' })
+// Both codes get the same reply: anything else would show which one was typed.
+const answerOf = (a) => (a.result === 'ok' || a.result === 'duress' ? { ok: true } : { ok: false, why: a.result, tries_left: a.tries_left })
+commands.wake = ({ code }) => answerOf(noteLocked(key ? key.wake(code) : { result: 'locked' }))
 
 /** Waits for the signature, posts it to the answers folder, and clears the counter. */
 async function settle() {
@@ -387,6 +422,7 @@ async function settle() {
   pending = undefined
   const bundle = await p.done
   if (!bundle.receipt) return bundle // a certificate: { decision, signature }
+  if (p.window) { answered = { id: p.id, decision: bundle.receipt.decision, bundle }; return { decision: bundle.receipt.decision } }
   if (!p.toBox) return { decision: bundle.receipt.decision, bundle }
   writeAnswer(p.id, bundle)
   return { decision: bundle.receipt.decision }

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Installs or updates the AT1C helper. Run from your own user:  sudo bash tools/helper/install.sh
-# Adds: a system user "at1c", the folder /usr/lib/at1c, the deposit box, and two systemd files.
+# Adds: a system user "at1c", the folder /usr/lib/at1c, the deposit box, two systemd files, and the AT1C icon.
 # Running it again updates the program and keeps the key it holds (/var/lib/at1c is never touched).
 # Take it all away again with:  sudo bash tools/helper/uninstall.sh (it refuses while a real key is inside).
 set -eu
@@ -33,7 +33,7 @@ noble=$sdk/node_modules/@noble
 
 [ "$update" = no ] || { systemctl stop at1c-helper.service at1c-helper.socket 2>/dev/null; rm -rf /usr/lib/at1c/sdk; }
 install -d -m 755 /usr/lib/at1c /usr/lib/at1c/sdk /usr/lib/at1c/sdk/node_modules
-install -m 644 "$here/helper.cjs" "$here/practice.cjs" "$here/agent-practice.cjs" "$here/client.cjs" "$here/import-key.cjs" "$here/chip.cjs" "$here/use-chip.cjs" "$here/open-key.cjs" /usr/lib/at1c/
+install -m 644 "$here/helper.cjs" "$here/practice.cjs" "$here/agent-practice.cjs" "$here/client.cjs" "$here/import-key.cjs" "$here/chip.cjs" "$here/use-chip.cjs" "$here/open-key.cjs" "$here/window.cjs" "$here/window.html" /usr/lib/at1c/
 echo "$human" > /usr/lib/at1c/.installed-for
 cp -rL --no-preserve=all "$sdk/dist" /usr/lib/at1c/sdk/
 cp -L --no-preserve=all "$sdk/package.json" /usr/lib/at1c/sdk/
@@ -55,7 +55,14 @@ if ! [ -e /dev/tpmrm0 ] || ! getent group tss >/dev/null; then
 fi
 chmod 644 /etc/systemd/system/at1c-helper.socket /etc/systemd/system/at1c-helper.service
 if command -v restorecon >/dev/null; then restorecon -RF /usr/lib/at1c /srv/at1c/box /srv/at1c/answers /etc/systemd/system/at1c-helper.socket /etc/systemd/system/at1c-helper.service; fi
+# The icon that opens the window.
+install -d -m 755 /usr/share/applications /usr/share/icons/hicolor/scalable/apps
+sed "s|@NODE@|$node|" "$here/at1c.desktop" > /usr/share/applications/at1c.desktop
+install -m 644 "$here/at1c.svg" /usr/share/icons/hicolor/scalable/apps/at1c.svg
+chmod 644 /usr/share/applications/at1c.desktop
+if command -v restorecon >/dev/null; then restorecon -F /usr/share/applications/at1c.desktop /usr/share/icons/hicolor/scalable/apps/at1c.svg; fi
+if command -v gtk-update-icon-cache >/dev/null; then gtk-update-icon-cache -q /usr/share/icons/hicolor 2>/dev/null || true; fi
 systemctl daemon-reload
 systemctl enable --now at1c-helper.socket
 echo
-if [ "$update" = yes ]; then echo "HELPER UPDATED for $human. The key it holds was kept; open it again with your six words."; else echo "HELPER INSTALLED for $human."; fi
+if [ "$update" = yes ]; then echo "HELPER UPDATED for $human. The key it holds was kept; open it with your 6-digit code if the security chip is set up, or with your six words."; else echo "HELPER INSTALLED for $human."; fi
