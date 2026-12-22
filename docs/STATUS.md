@@ -1,6 +1,6 @@
 # AT1C: what works today, and what's coming
 
-Last updated: 18 December 2026.
+Last updated: 22 December 2026.
 
 AT1C is a human-signed, single-use, scope-bound approval receipt that a gate checks before an AI agent's action runs. No receipt, no action. Any blockchain is optional.
 
@@ -17,10 +17,11 @@ AT1C is a human-signed, single-use, scope-bound approval receipt that a gate che
 - **Agent registration on the web, approved by a human** (`spec/agent-certificate.md` section 7): your browser makes the agent's key and signs the request; a human checks it and issues the certificate on a separate device. No registry key on the web server.
 - Conformance test data, checked by independent Python and OpenSSL tools.
 
-**In the repository, not yet on npm (practice keys only):**
+**In the repository, not yet on npm (Linux; not reviewed by an outside expert, so start with a practice key):**
 
 - **The locked key file** (`spec/key-file.md`): your key locked with six random words. Type them once when you start; after that, only a 6-digit code.
-- **The helper** (`tools/helper/`): a small program with its own account on the computer. It holds the key, so agents and other programs cannot read it. Agents drop requests into a box they cannot see inside; the helper shows each one in plain words and signs only after you type your code.
+- **The helper** (`tools/helper/`): a small program with its own account on the computer. It holds the key, so agents and other programs cannot read it. It signs only after you type your code. With the computer's security chip set up, that code alone opens the key after a restart, and the six words can stay on paper.
+- **The AT1C window** (`tools/helper/window.cjs`): click the icon, read the request, then press No, or type your 6-digit code to say yes. The part that shows the page is a separate program that never holds your key. Today it shows repository merges; other kinds of request come next.
 
 **Free second opinion:** anyone can ask `registry.at1c.com` whether a receipt is valid. It checks; it never stores, and nothing depends on it.
 
@@ -31,14 +32,14 @@ AT1C is a human-signed, single-use, scope-bound approval receipt that a gate che
 The Gate stays the same at every level.
 
 1. **Level 1, same account: available now.** The approver runs where the agent runs. It stops mistakes and bugs.
-2. **Level 2, separate account: practice version built** (the helper). Agents cannot reach the signing key.
+2. **Level 2, separate account: early version built** (the helper and its window). Agents cannot reach the signing key.
 3. **Level 3, separate device: coming.**
 
 ## Coming next
 
 The full list is the Roadmap in `docs/protocol.md` (Chapter 12).
 
-- The AT1C program: one icon, a clear yes or no, using the computer's security chip so the six words can stay on paper.
+- The AT1C program for everyone: more kinds of request in the window, a simpler set-up, and a plain protected screen for big decisions.
 - The life folder: what you leave, where it is, and who it is for.
 - Proof of time for higher-risk actions (Rule 4, planned).
 - Limits shared across several gates.
