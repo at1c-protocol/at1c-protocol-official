@@ -1,7 +1,7 @@
 // The AT1C window ("the receptionist"). Opened by the AT1C icon, or: node /usr/lib/at1c/window.cjs
-// It shows the clerk's words in a clean browser window and carries the human's answer back. It never holds a key, a
-// receipt or the six words. The clerk (helper.cjs) has no network at all; this program is the only part that speaks to
-// a browser, it runs only while the window is open, and it runs as the human, who may reach the clerk anyway.
+// It shows the helper's words in a clean browser window and carries the human's answer back. It never holds a key, a
+// receipt or the six words. The helper (helper.cjs) has no network at all; this program is the only part that speaks to
+// a browser, it runs only while the window is open, and it runs as the human, who may reach the helper anyway.
 //
 // Who is kept out, and how:
 //   - another user on this computer (an agent): can find the port, but has no pass. The pass is in a file only the
@@ -17,7 +17,7 @@ const crypto = require('node:crypto')
 const { spawn, spawnSync } = require('node:child_process')
 const { pathToFileURL } = require('node:url')
 
-const CLERK = process.env.AT1C_SOCKET || '/run/at1c/human.sock'
+const HELPER = process.env.AT1C_SOCKET || '/run/at1c/human.sock'
 const PASS_MS = 2 * 60 * 1000 // an old computer can take a while to open a browser
 const DOUBLE_CLICK_MS = 5000 // clicks this soon after the first are the same click
 const MAX_BODY = 1024
@@ -29,10 +29,10 @@ const quit = (m) => { // the icon has no terminal, so say it on the desktop too
 }
 if (process.getuid() === 0) quit('Open AT1C as yourself, not with sudo.')
 
-// ── Talking to the clerk ────────────────────────────────────────────────────────────────────────────────────────
-const askClerk = (m) => new Promise((resolve) => {
+// ── Talking to the helper ────────────────────────────────────────────────────────────────────────────────────────
+const askHelper = (m) => new Promise((resolve) => {
   let reply = ''
-  const c = net.connect(CLERK)
+  const c = net.connect(HELPER)
   const done = (r) => { c.destroy(); resolve(r) }
   c.setEncoding('utf8')
   c.setTimeout(25000, () => done({ ok: false, why: 'UNREACHABLE', state: 'unreachable' }))
@@ -46,7 +46,7 @@ const askClerk = (m) => new Promise((resolve) => {
   c.write(JSON.stringify(m) + '\n')
 })
 
-// The only things the page can ask for. Each message to the clerk is built here, never passed through.
+// The only things the page can ask for. Each message to the helper is built here, never passed through.
 const text = (v) => (typeof v === 'string' && v.length <= 100 ? v : '')
 const PAGE_MAY = {
   look: () => ({ do: 'look' }),
@@ -60,6 +60,7 @@ const PAGE_MAY = {
 const forPage = (r) => {
   const out = {}
   for (const k of ['ok', 'why', 'state', 'tries_left', 'decision', 'chip', 'words']) if (r[k] !== undefined) out[k] = r[k]
+  if (r.room) out.room = { friendly: r.room.friendly, live: r.room.live }
   if (r.request) out.request = { id: r.request.id, friendly: r.request.friendly, text: r.request.text, digest: r.request.digest }
   return out
 }
@@ -115,7 +116,7 @@ const web = http.createServer({ maxHeaderSize: 8192, requestTimeout: 10000, head
     }
     if (req.url !== '/do' || !session || !same(session, req.headers['x-at1c-session'])) return no()
     if (!Object.prototype.hasOwnProperty.call(PAGE_MAY, b.do)) return no()
-    const r = await askClerk(PAGE_MAY[b.do](b))
+    const r = await askHelper(PAGE_MAY[b.do](b))
     if (!res.destroyed) send(200, JSON.stringify(forPage(r)))
   })
 })
@@ -151,7 +152,7 @@ function close(code = 0) {
       setTimeout(() => process.exit(code), 500)
     }, 150)
   }
-  askClerk({ do: 'rest' }).then(() => { // closing the window rests the key: the next yes needs waking first
+  askHelper({ do: 'rest' }).then(() => { // closing the window rests the key: the next yes needs waking first
     if (!browser || browser.exitCode !== null || browser.signalCode !== null) return end()
     browser.once('exit', end)
     setTimeout(() => stopBrowser('SIGKILL'), 3000)

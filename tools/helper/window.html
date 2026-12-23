@@ -90,7 +90,7 @@ function clearCode() { $('code').value = ''; drawCode() }
 
 function draw(r) {
   const q = r.state === 'open' ? r.request : undefined
-  const what = [r.state, r.chip, r.words, q?.id, Boolean(r.request)].join('|')
+  const what = [r.state, r.chip, r.words, q?.id, Boolean(r.request), r.room?.friendly, r.room?.live].join('|')
   if (what === drawn) return
   drawn = what
   clearCode() // a code typed for one thing is never carried over to another
@@ -108,13 +108,14 @@ function draw(r) {
   const [title, more] = q ? [q.friendly, 'To say no, press No. It needs no code.']
     : chipCode ? ['AT1C is locked', 'Type your code to open it. This approves nothing.']
     : r.state === 'locked' ? ['Your six words are needed', 'Get them from their safe place. Then open a terminal and run:\nnode /usr/lib/at1c/open-key.cjs']
-    : r.state === 'resting' ? [r.request ? 'A request is waiting for you' : 'AT1C is resting', 'Type your code to carry on. This approves nothing.']
+    : r.state === 'resting' ? [r.request || r.room ? 'A request is waiting for you' : 'AT1C is resting', 'Type your code to carry on. This approves nothing.']
+    : r.room && r.state === 'open' ? ['A big decision is waiting in the quiet room', r.room.friendly + '\n\n' + (r.room.live ? 'Press Ctrl + Alt + F9 to go there. On some laptops, hold Fn as well.\nLook for your room sign before you type your code.' : 'The quiet room is not running, so this has to wait. Nothing can be signed here.')]
     : r.state === 'open' ? ['Nothing is waiting for you', 'When something needs your yes or no, it appears here.']
     : r.state === 'none' ? ['AT1C holds no key yet', 'Set one up first, then come back to this window.']
-    : ['The clerk is not answering', 'Nothing can be signed. This window keeps trying.']
+    : ['The helper is not answering', 'Nothing can be signed. This window keeps trying.']
   $('title').textContent = title
   $('more').textContent = more
-  document.title = r.request ? 'AT1C: a request is waiting' : 'AT1C'
+  document.title = r.request || r.room ? 'AT1C: a request is waiting' : 'AT1C'
   if (mode) $('code').focus()
 }
 async function look() {

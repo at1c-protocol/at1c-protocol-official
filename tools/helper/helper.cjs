@@ -1,11 +1,11 @@
-// The AT1C helper ("the clerk"), step 3: it can hold a real key, brought in with import-key.cjs. It runs as its own system user and holds the key, so no
+// The AT1C helper, step 3: it can hold a real key, brought in with import-key.cjs. It runs as its own system user and holds the key, so no
 // program of the human's, and no agent, can read it. See README.md here for what it does and does not do yet.
 //
 // systemd makes the counter (a socket only the enrolled human's user may open) and hands it over as file descriptor 3.
 // One JSON object per line in, one per line out. No command gives out the key.
 //
 // The deposit box: agents drop requests into /srv/at1c/box. They can put things in but cannot list or read it. The
-// clerk takes each request out, writes it in its own words, and signs only after the human types the code. The
+// helper takes each request out, writes it in its own words, and signs only after the human types the code. The
 // signed answer goes to /srv/at1c/answers under the name the agent chose for its request.
 const fs = require('node:fs')
 const net = require('node:net')
@@ -14,6 +14,8 @@ const crypto = require('node:crypto')
 const sdk = require('./sdk/dist/src/keyFile.js')
 const { LocalKeyApprover } = require('./sdk/dist/src/approver.js')
 const chip = require('./chip.cjs')
+const { bigMerge } = require('./big.cjs')
+const { WORDS } = require('./sdk/dist/src/wordlist.js')
 const { jcs } = require('./sdk/dist/src/verify.js')
 const fromSdk = (m) => require(require.resolve(m, { paths: [path.join(__dirname, 'sdk')] }))
 const { ml_dsa65 } = fromSdk('@noble/post-quantum/ml-dsa.js')
@@ -77,9 +79,9 @@ const wipeRing = () => { for (const k of ring) k.seed.fill(0); ring = [] }
 const ringPublic = (k) => k.alg === 'ML-DSA-65'
   ? Buffer.from(ml_dsa65.keygen(k.seed).publicKey).toString('base64url')
   : Buffer.from(slh_dsa_sha2_192s.keygen(k.seed).publicKey).toString('base64url')
-let pending // the one request being shown to the human: { id, friendly, text, digest, decide, done, toBox, window, seen }
+let pending // the one request being shown to the human: { id, friendly, text, digest, decide, done, toBox, window, room, wait, seen }
 
-// ── The window (window.cjs), a separate program that shows requests in a browser. The clerk only notes whether it is
+// ── The window (window.cjs), a separate program that shows requests in a browser. The helper only notes whether it is
 //    there, so the gate knows where to send the human. ────────────────────────────────────────────────────────────
 const WINDOW_LIVE_MS = 5000 // the window looks every second
 const ASKER_GONE_MS = 10000 // so does a gate waiting for an answer; after this it has given up
@@ -89,10 +91,24 @@ const now = () => performance.now()
 const windowLive = () => now() - windowSeen < WINDOW_LIVE_MS
 /** A gate that stopped waiting (Ctrl+C) leaves no ghost on the screen: its request is refused and thrown away. */
 async function dropGhost() {
-  if (pending?.window && now() - pending.seen > ASKER_GONE_MS) { pending.decide(false); await settle(); answered = undefined }
+  if (pending?.wait && now() - pending.seen > ASKER_GONE_MS) { pending.decide(false); await settle(); answered = undefined }
 }
 /** Three wrong codes: from here only the six words open the key, not the chip. */
 const noteLocked = (a) => { if (a.result === 'locked') chipWrong = CHIP_TRIES; return a }
+
+// ── The quiet room (quiet.cjs): a plain screen outside the desktop, with its own door that only its own system user
+//    may open. Once it has been set up there, a yes to a BIG decision (big.cjs) is taken from nowhere else. ────────
+const ROOM_FILE = path.join(STATE, 'room.json') // its existence means the room is on; it holds the room sign
+const ROOM_DOOR = process.env.RUNTIME_DIRECTORY && path.join(process.env.RUNTIME_DIRECTORY, 'quiet.sock')
+let roomSeen = -Infinity
+const roomLive = () => now() - roomSeen < WINDOW_LIVE_MS
+const roomOn = () => fs.existsSync(ROOM_FILE)
+let roomSign
+function roomWords() {
+  if (roomOn()) return JSON.parse(fs.readFileSync(ROOM_FILE, 'utf8')).sign
+  roomSign ??= [0, 1, 2].map(() => WORDS[crypto.randomInt(WORDS.length)]).join(' ')
+  return roomSign
+}
 const isPractice = () => key?.authority === PRACTICE
 
 const state = () => {
@@ -102,7 +118,7 @@ const state = () => {
 }
 const sha256 = (s) => 'sha256:' + crypto.createHash('sha256').update(s, 'utf8').digest('hex')
 
-// ── What the clerk knows how to ask about. Its own words, from the payload alone, never from the agent's text. ────
+// ── What the helper knows how to ask about. Its own words, from the payload alone, never from the agent's text. ────
 const KINDS = {
   'heating-oil': {
     type: 'house.heating-oil.order',
@@ -198,7 +214,7 @@ function publishPublicKey() {
 const show = (p) => ({ ok: true, id: p.id, friendly: p.friendly, text: p.text, digest: p.digest })
 
 const commands = {
-  status: () => ({ ok: true, chip: chip.enrolled(CHIP_DIR), window: windowLive() }),
+  status: () => ({ ok: true, chip: chip.enrolled(CHIP_DIR), window: windowLive(), room: roomOn(), room_live: roomLive() }),
   /** For the window, every second: where things stand, and the request to show, if there is one. Requests being
    *  answered in a terminal are left to that terminal. */
   look: async () => {
@@ -206,14 +222,15 @@ const commands = {
     await dropGhost()
     if (!pending && isPractice() && state() === 'open') await commands.next()
     const request = pending && (pending.toBox || pending.window) ? show(pending) : undefined
-    return { ok: true, chip: chip.enrolled(CHIP_DIR), words: chipWrong >= CHIP_TRIES, request }
+    const room = pending?.room ? { friendly: pending.friendly, live: roomLive() } : undefined
+    return { ok: true, chip: chip.enrolled(CHIP_DIR), words: chipWrong >= CHIP_TRIES, request, room }
   },
-  /** For the gate, while the human reads the request in the window. The answer is handed over once. */
+  /** For the gate, while the human reads the request in the window or the quiet room. The answer is handed over once. */
   collect: ({ id }) => {
     if (answered && answered.id === id) { const r = answered; answered = undefined; return { ...r, ok: true } }
-    if (!pending?.window || pending.id !== id) return { ok: false, why: 'GONE' }
+    if (!pending?.wait || pending.id !== id) return { ok: false, why: 'GONE' }
     pending.seen = now()
-    return { ok: false, why: 'WAITING', window: windowLive() }
+    return { ok: false, why: 'WAITING', window: windowLive(), room: pending.room === true, room_live: roomLive() }
   },
   /** After a restart: opens the key with the 6-digit code and the security chip, instead of the six words. This
    *  approves nothing: it only brings the key back into the helper's memory. */
@@ -268,7 +285,7 @@ const commands = {
     } finally { seed.fill(0) }
     return { ok: true, phrase }
   },
-  /** Brings in a real key. The clerk locks it with six new words, which are shown once. The caller must then remove
+  /** Brings in a real key. The helper locks it with six new words, which are shown once. The caller must then remove
    *  its own unlocked copy: from here on the key lives only in here, and in the owner's locked backups. */
   import: ({ authority, seed_hex, code }) => {
     if (state() !== 'none') return { ok: false, why: 'EXISTS' }
@@ -314,6 +331,7 @@ const commands = {
   /** An agent certificate, signed by an extra key (the registry key) after the human reads it and types the code. */
   'sign-cert': async ({ cert }) => {
     if (state() !== 'open') return { ok: false, why: state() }
+    await dropGhost()
     if (pending) return { ok: false, why: 'BUSY' }
     const want = ['version', 'type', 'agent_id', 'agent_alg', 'agent_public_key', 'name', 'owner', 'permissions', 'tier', 'issued_at', 'expires_at', 'issuer', 'alg']
     const ok = cert && typeof cert === 'object' && Object.keys(cert).sort().join(',') === [...want].sort().join(',') &&
@@ -339,22 +357,26 @@ const commands = {
       ? { decision: 'approved', signature: Buffer.from(ml_dsa65.sign(signed, ml_dsa65.keygen(signer.seed).secretKey)).toString('base64url') }
       : { decision: 'denied' }))
     pending = { id: crypto.randomBytes(16).toString('hex'), friendly: `Issue a certificate for ${JSON.stringify(cert.name)}`, text, digest: sha256(text), decide, done, toBox: false }
-    return show(pending)
+    pending.room = pending.wait = roomOn() // a new agent is always a big decision
+    pending.seen = now()
+    return { ...show(pending), room: pending.room }
   },
   /** A repository merge, asked for by the owner's own gate over this counter. Shown and answered like any request;
    *  the signed answer comes back here instead of going to the answers folder. */
   sign: async ({ request, window }) => {
     if (state() !== 'open') return { ok: false, why: state() }
     await dropGhost()
-    if (pending && (pending.toBox || pending.window)) return { ok: false, why: 'BUSY' }
+    if (pending && (pending.toBox || pending.wait)) return { ok: false, why: 'BUSY' }
     if (pending) { pending.decide(false); await settle() } // an earlier gate request left unanswered: a signed no, thrown away
     if (!request || typeof request !== 'object' || request.type !== 'repo.merge' || typeof request.audience !== 'string') return { ok: false, why: 'BAD_REQUEST' }
     try {
       pending = await startApproval({ id: crypto.randomBytes(16).toString('hex') }, request, `Your gate asks: merge into ${JSON.stringify(request.resource)}`, false)
     } catch { return { ok: false, why: 'BAD_REQUEST' } }
-    pending.window = window === true && windowLive()
+    pending.room = roomOn() && bigMerge(request.payload)
+    pending.window = !pending.room && window === true && windowLive()
+    pending.wait = pending.room || pending.window
     pending.seen = now()
-    return { ...show(pending), window: pending.window }
+    return { ...show(pending), window: pending.window, room: pending.room }
   },
   open: ({ phrase }) => {
     if (state() === 'none') return { ok: false, why: 'MISSING' }
@@ -369,7 +391,7 @@ const commands = {
     publishPublicKey()
     return { ok: true }
   },
-  /** The next request from the deposit box, in the clerk's words. The same one again until it is answered. */
+  /** The next request from the deposit box, in the helper's words. The same one again until it is answered. */
   next: async () => {
     if (pending) return show(pending)
     if (state() !== 'open') return { ok: false, why: state() }
@@ -383,8 +405,10 @@ const commands = {
     return show(pending)
   },
   /** The human's answer. Yes needs the code. No needs no code, and is signed too. */
-  answer: async ({ id, digest, yes, code }) => {
+  answer: async ({ id, digest, yes, code }, inRoom = false) => {
     if (!pending || id !== pending.id || digest !== pending.digest) return { ok: false, why: 'NOT_SHOWN' }
+    // A big decision, outside the quiet room: the code is not even looked at. A no is taken from anywhere.
+    if (yes === true && pending.room && !inRoom) return { ok: false, why: 'QUIET_ROOM' }
     if (yes === true) {
       const a = noteLocked(key ? key.checkCode(code) : { result: 'locked' })
       if (a.result !== 'ok' && a.result !== 'duress') {
@@ -421,14 +445,35 @@ async function settle() {
   const p = pending
   pending = undefined
   const bundle = await p.done
+  if (p.wait && !bundle.receipt) { answered = { id: p.id, ...bundle }; return { decision: bundle.decision } }
   if (!bundle.receipt) return bundle // a certificate: { decision, signature }
-  if (p.window) { answered = { id: p.id, decision: bundle.receipt.decision, bundle }; return { decision: bundle.receipt.decision } }
+  if (p.wait) { answered = { id: p.id, decision: bundle.receipt.decision, bundle }; return { decision: bundle.receipt.decision } }
   if (!p.toBox) return { decision: bundle.receipt.decision, bundle }
   writeAnswer(p.id, bundle)
   return { decision: bundle.receipt.decision }
 }
 
-async function handle(line) {
+// What the quiet room may ask. Nothing else gets through its door.
+const roomCommands = {
+  look: async () => {
+    roomSeen = now()
+    await dropGhost()
+    return { ok: true, on: roomOn(), sign: roomWords(), chip: chip.enrolled(CHIP_DIR), words: chipWrong >= CHIP_TRIES, request: pending?.room ? show(pending) : undefined }
+  },
+  answer: (m) => commands.answer(m, true),
+  wake: commands.wake,
+  'chip-open': commands['chip-open'],
+  /** Turns the room on, once the human has seen the sign there and typed the code there. */
+  'room-on': ({ code }) => {
+    if (state() !== 'open') return { ok: false, why: state() }
+    if (roomOn()) return { ok: true }
+    const a = noteLocked(key.checkCode(code))
+    if (a.result === 'ok' || a.result === 'duress') fs.writeFileSync(ROOM_FILE, JSON.stringify({ sign: roomWords() }) + '\n', { mode: 0o600, flag: 'wx' })
+    return answerOf(a)
+  },
+}
+
+async function handle(line, commands) {
   let m
   try { m = JSON.parse(line) } catch { return { ok: false, why: 'BAD_REQUEST' } }
   if (typeof m !== 'object' || m === null || !Object.prototype.hasOwnProperty.call(commands, m.do)) return { ok: false, why: 'BAD_REQUEST' }
@@ -442,7 +487,7 @@ async function handle(line) {
 }
 
 let queue = Promise.resolve() // one thing at a time, in the order asked
-const server = net.createServer((c) => {
+const counter = (commands) => net.createServer((c) => {
   let waiting = ''
   c.setEncoding('utf8')
   c.setTimeout(QUIET_MS, () => c.destroy())
@@ -453,11 +498,20 @@ const server = net.createServer((c) => {
       const line = waiting.slice(0, i)
       waiting = waiting.slice(i + 1)
       if (line.length > MAX_LINE) return c.destroy()
-      queue = queue.then(() => handle(line)).then((r) => { if (!c.destroyed) c.write(JSON.stringify(r) + '\n') })
+      queue = queue.then(() => handle(line, commands)).then((r) => { if (!c.destroyed) c.write(JSON.stringify(r) + '\n') })
     }
     if (waiting.length > MAX_LINE) c.destroy()
   })
 })
+// systemd made the human's counter. The quiet room's door is in a folder only the helper's own group may enter.
+if (ROOM_DOOR) {
+  try { fs.unlinkSync(ROOM_DOOR) } catch {}
+  const door = counter(roomCommands)
+  door.maxConnections = 4
+  door.on('error', (e) => console.error(`the quiet room has no door: ${e.code}`))
+  door.listen(ROOM_DOOR, () => fs.chmodSync(ROOM_DOOR, 0o660))
+}
+const server = counter(commands)
 server.maxConnections = 4
 server.listen({ fd: 3 }, () => console.log('AT1C helper ready.'))
 const close = () => { key?.lock(); process.exit(0) }

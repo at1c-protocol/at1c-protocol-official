@@ -230,6 +230,7 @@ async function signInWindow(h, request) {
     told = true
     await pause(1000)
   }
+  if (r.room) return waitForRoom(h, r)
   if (!r.window) return undefined // closed in that very moment: the terminal asks afresh
   console.log(r.text + '\n\nThe same request is in the AT1C window. Answer it there. Take as long as you like.')
   let open = true
@@ -243,6 +244,20 @@ async function signInWindow(h, request) {
   }
 }
 
+/** A big decision: the helper takes a yes only in the quiet room. */
+async function waitForRoom(h, r) {
+  console.log(r.text + '\n\nThis is a BIG decision, so it waits for you in the quiet room.\nPress Ctrl + Alt + F9 (on some laptops, hold Fn as well). Look for your room sign before you type your code.\nTake as long as you like. To stop, press Ctrl+C here.')
+  let live = true
+  for (;;) {
+    const a = await h.ask({ do: 'collect', id: r.id })
+    if (a.ok) return a.bundle
+    if (a.why !== 'WAITING') die(`the request is no longer with the helper (${a.why}). Nothing approved, nothing merged.`)
+    if (live && !a.room_live) console.log('The quiet room is not running, so this has to wait.')
+    live = a.room_live
+    await pause(1000)
+  }
+}
+
 async function signWithHelper(request) {
   const h = helper()
   const inWindow = await signInWindow(h, request)
@@ -251,6 +266,7 @@ async function signWithHelper(request) {
   let r = await h.ask({ do: 'sign', request })
   if (!r.ok && r.why === 'resting') { await h.openKey('your approver key'); r = await h.ask({ do: 'sign', request }) }
   if (!r.ok) die(`the helper would not show the request (${r.why}). Nothing signed, nothing merged.`)
+  if (r.room) return waitForRoom(h, r)
   console.log(r.text + '\n')
   const yes = (await ask('Approve this merge? Type yes to approve, anything else to deny: ')) === 'yes'
   for (;;) {

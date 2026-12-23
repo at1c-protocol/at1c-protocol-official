@@ -128,6 +128,16 @@ async function signWithHelper(h, cert) {
   if (!r.ok && r.why === 'resting') { await h.openKey('your key'); r = await h.ask({ do: 'sign-cert', cert }) }
   if (!r.ok) die(`the helper would not show the certificate (${r.why}). Nothing was issued.`)
   console.log('\n' + r.text + '\n')
+  if (r.room) {
+    console.log('A new agent is a BIG decision, so it waits for you in the quiet room.\nPress Ctrl + Alt + F9 (on some laptops, hold Fn as well). Look for your room sign before you type your code.\nTo stop, press Ctrl+C here.')
+    for (;;) {
+      const a = await h.ask({ do: 'collect', id: r.id })
+      if (a.ok && a.signature) return a.signature
+      if (a.ok) die('you said no. Nothing was issued.')
+      if (a.why !== 'WAITING') die(`the request is no longer with the helper (${a.why}). Nothing was issued.`)
+      await new Promise((done) => setTimeout(done, 1000))
+    }
+  }
   for (;;) {
     const a = await h.ask({ do: 'answer', id: r.id, digest: r.digest, yes: true, code: await h.askCode('Your 6-digit code, to sign this certificate (Ctrl+C to stop): ') })
     if (a.ok && a.signature) return a.signature

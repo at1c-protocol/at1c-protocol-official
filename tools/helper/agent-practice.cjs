@@ -17,7 +17,7 @@ const request = { request: 'AT1C/practice-request/v1', kind: 'heating-oil', litr
 try {
   const fd = fs.openSync(path.join(BOX, id + '.json'), 'wx', 0o644)
   fs.writeFileSync(fd, JSON.stringify(request) + '\n')
-  fs.fchmodSync(fd, 0o644) // so the clerk can read it; nobody can list the box to find it
+  fs.fchmodSync(fd, 0o644) // so the helper can read it; nobody can list the box to find it
   fs.closeSync(fd)
 } catch (e) { stop(`Could not use the deposit box (${e.code}).`) }
 console.log(`I am "${me}". I dropped a request in the deposit box: order 500 litres of heating oil, £310.00.`)

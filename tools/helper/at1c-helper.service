@@ -1,5 +1,5 @@
 [Unit]
-Description=AT1C helper (practice)
+Description=AT1C helper
 Requires=at1c-helper.socket
 After=at1c-helper.socket
 
@@ -9,6 +9,9 @@ Group=at1c
 ExecStart=@NODE@ /usr/lib/at1c/helper.cjs
 StateDirectory=at1c
 StateDirectoryMode=0700
+# The quiet room's door. The room's user is in this group; the human and the agents are not.
+RuntimeDirectory=at1c-quiet
+RuntimeDirectoryMode=0750
 UMask=0077
 # The only places outside its own room it may write: the deposit box (to empty it) and the answers folder.
 ReadWritePaths=/srv/at1c/box /srv/at1c/answers
