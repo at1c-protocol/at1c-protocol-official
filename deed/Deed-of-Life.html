@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AT1C Deed of Life</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style id="css">:root{color-scheme:dark;--night:#0E0E0E;--water:#123a4a;--deep:#0c2a37;--stone:#4b5358;--gold:#e3b945;--w:#FFFFFF}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--night);color:var(--w);font:18px/1.55 Verdana,"DejaVu Sans",sans-serif;overflow-x:clip}
+h1{font-size:clamp(29px,5vw,42px);line-height:1.12;margin:0 0 10px;text-wrap:balance}
+h2{font-size:22px;line-height:1.25;margin:0 0 8px}
+p{margin:0 0 14px;max-width:62ch}
+main{max-width:820px;margin:0 auto;padding:30px 20px 60px}
+button{font:inherit;color:var(--w);cursor:pointer}
+:focus-visible{outline:3px solid var(--w);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.scene{position:relative;background:linear-gradient(#0e1a22 0 34%,var(--water) 34% 70%,var(--deep));overflow:hidden}
+.bar{display:flex;justify-content:space-between;gap:12px;align-items:center;max-width:1180px;margin:0 auto;padding:12px 20px 0}
+.bar b{font-size:19px}
+.bar span{font-size:15px}
+.cross{display:grid;grid-template-columns:minmax(34px,1.3fr) repeat(7,minmax(0,1fr)) minmax(52px,1.7fr);max-width:1180px;margin:0 auto;height:clamp(150px,27vw,230px);align-items:center;position:relative}
+.bank{position:absolute;bottom:0;top:32%;width:9%;background:#22301f;z-index:0}
+.bank.l{left:-4%;border-radius:0 60% 0 0/0 90% 0 0}
+.bank.r{right:-4%;width:17%;border-radius:70% 0 0 0/90% 0 0 0}
+.ripple{position:absolute;height:2px;background:#5c8b9c;border-radius:2px;opacity:.55;animation:drift 9s linear infinite alternate}
+@keyframes drift{to{transform:translateX(26px)}}
+.st{position:relative;border:0;background:none;padding:0;height:78px;display:grid;place-items:end center;z-index:1}
+.st:nth-of-type(even){transform:translateY(24px)}
+.st i{display:grid;place-items:center;width:min(94%,92px);height:clamp(27px,5vw,42px);border-radius:50%;background:var(--stone);border:2px dashed #aeb8bd;font:700 clamp(15px,2.4vw,20px)/1 Verdana,"DejaVu Sans",sans-serif;box-shadow:0 7px 0 #0008}
+.st.done i{background:var(--gold);border:2px solid #fff3cf;color:#0E0E0E}
+.st.now i{border:3px solid var(--w)}
+.st svg{position:absolute;bottom:clamp(21px,4vw,34px);height:clamp(38px,7vw,56px)}
+.home{position:relative;z-index:1;justify-self:center;width:min(100%,130px);transform:translateY(-14px)}
+.home .win{fill:#39424a;transition:fill 1s}
+.home.lit .win{fill:var(--gold)}
+
+.fill{font-size:clamp(20px,2.7vw,23px);line-height:2.15;margin:0 0 18px;max-width:none}
+input,select{font:inherit;color:var(--w);background:#1d1d1d;border:0;border-bottom:3px solid var(--gold);border-radius:6px 6px 0 0;padding:5px 10px;min-height:44px;max-width:100%;line-height:1.3;width:11em;vertical-align:baseline}
+input::placeholder{color:#c9c9c9;opacity:1}
+.s{width:6em}.l{width:15em}
+.pick{display:inline-flex;flex-wrap:wrap;gap:8px;vertical-align:middle;line-height:1.3}
+.pick button,.sec{background:none;border:2px solid var(--w);border-radius:8px;padding:9px 15px;min-height:44px;font-size:18px}
+.pick button[aria-pressed=true]{background:var(--w);color:#0E0E0E;font-weight:700}
+.pick button[aria-pressed=true]::before{content:"✓ "}
+.item{border-top:1px solid #5a5a5a;padding-top:14px;margin-top:6px}
+.go{background:var(--gold);color:#0E0E0E;border:0;border-radius:8px;font-weight:700;padding:13px 26px;min-height:50px}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px;align-items:center}
+.why{background:var(--water);border-radius:10px;padding:16px 20px;margin:22px 0 0}
+.why p:last-child{margin:0}
+a{color:var(--w)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0}
+.sheet{background:#fbf8f0;color:#161616;border-radius:10px;padding:clamp(18px,4vw,34px)}
+.sheet h2{margin-top:22px}.sheet h2:first-child{margin-top:0}
+.sheet ul{margin:0 0 12px;padding-left:22px}.sheet li{margin-bottom:5px}
+.sheet .gap{font-style:italic}
+.sheet button{color:#161616;background:none;border:0;padding:0;text-decoration:underline;min-height:32px;font-size:18px}
+.sheet button{text-align:left}
+.nudge{display:block;font-size:17px;line-height:1.4;background:#fff;color:#161616;border-radius:6px;padding:8px 12px;margin:6px 0}
+.words{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;padding:0;margin:20px 0}
+.words li{background:#fbf8f0;color:#161616;border-radius:8px;padding:12px 16px;font-size:24px;font-weight:700}
+.words span{font-size:16px;font-weight:400;margin-right:10px}
+.step{border-top:1px solid #8a8a8a;padding-top:18px;margin-top:26px}
+.msg{min-height:1.6em;margin-top:16px;font-weight:700}
+.long{width:100%;max-width:34em}
+@media print{:root{color-scheme:light}body,main{background:#fff;color:#000;padding:0}main>*:not(.sheet){display:none!important}.scene{display:none}.sheet{padding:0;background:#fff}.sheet .noprint{display:none}main .step>*:not(.sheet){display:none!important}main>.step:has(.sheet){display:block!important;border:0;margin:0;padding:0}}
+</style>
+</head>
+<body>
+<header class="scene"><div class="bar"><b>AT1C Deed of Life</b><span>Nothing you type leaves this computer.</span></div><div class="cross" id="cross"><div class="bank l"></div><div class="bank r"></div><div class="ripple" style="left:20%;top:48%;width:70px"></div><div class="ripple" style="left:44%;top:86%;width:110px"></div><div class="ripple" style="left:66%;top:42%;width:60px"></div><span></span><div class="home" id="home"><svg viewBox="0 0 120 100" role="img" aria-label="Home, on the far bank"><path d="M10 48 60 12l50 36z" fill="#8a4b36"/><path d="M20 47h80v45H20z" fill="#d9d2c3"/><path class="win" d="M30 57h18v16H30zM72 57h18v16H72z"/><path d="M53 64h14v28H53z" fill="#5b3a2b"/></svg></div></div></header>
+<main id="main" tabindex="-1" style="outline:0"></main>
+<noscript><p style="padding:20px">This page needs JavaScript. Open the file in Firefox, Chrome, Edge or Safari on a computer.</p></noscript>
+<script type="application/json" id="box">null</script>
+<script id="code">"use strict";(()=>{var Mt=Object.defineProperty;var Pt=(e,t,n)=>t in e?Mt(e,t,{enumerable:!0,configurable:!0,writable:!0,value:n}):e[t]=n;var y=(e,t,n)=>Pt(e,typeof t!="symbol"?t+"":t,n);function lt(e){return e instanceof Uint8Array||ArrayBuffer.isView(e)&&e.constructor.name==="Uint8Array"&&"BYTES_PER_ELEMENT"in e&&e.BYTES_PER_ELEMENT===1}var _e=e=>e?`"${e}" `:"";function U(e,t=""){if(typeof e!="number")throw new TypeError(_e(t)+"expected number, got "+typeof e);if(!Number.isSafeInteger(e)||e<0)throw new RangeError(_e(t)+"expected integer >= 0, got "+e);return e}function ce(e,t,n=""){if(lt(e)&&(t===void 0||e.length===t))return e;t!==void 0&&U(t,"length");let r=lt(e),o=t!==void 0?` of length ${t}`:"",a=r?`length=${e.length}`:`type=${typeof e}`,i=_e(n)+"expected Uint8Array"+o+", got "+a;throw r?new RangeError(i):new TypeError(i)}function ze(e){if(typeof e!="function"||typeof e.create!="function")throw new TypeError("expected hash wrapped by utils.createHasher");if(U(e.outputLen),U(e.blockLen),e.outputLen<1||e.blockLen<1)throw new Error("hash blockLen / outputLen must be >= 1")}var $t=(e,t)=>{if(e===null||typeof e!="object"||Array.isArray(e))throw new TypeError((t==="object"?"":`"${t}" `)+"expected object, got type="+typeof e)},ct=(e,t)=>{$t(e,t);let n=Object.getPrototypeOf(e);if(n!==Object.prototype&&n!==null)throw new TypeError(`"${t}" expected plain object`);if(Object.hasOwn(e,"__proto__"))throw new TypeError(`"${t}.__proto__" is not allowed`)};function ue(e,t=!0){if(e.destroyed)throw new Error("hash was destroyed");if(t&&e.finished)throw new Error("digest() was already called")}function Ae(e,t){ce(e,void 0,"output");let n=t.outputLen;if(!(e.length>=n))throw new RangeError('"output" expected length >= '+n)}function Ee(e){return new Uint32Array(e.buffer,e.byteOffset,Math.floor(e.byteLength/4))}function I(...e){for(let t=0;t<e.length;t++)e[t].fill(0)}function de(e){return new DataView(e.buffer,e.byteOffset,e.byteLength)}function H(e,t){return e<<32-t|e>>>t}function b(e,t){return e<<t|e>>>32-t>>>0}var Kt=new Uint8Array(new Uint32Array([287454020]).buffer)[0]===68;function Rt(e){return e<<24&4278190080|e<<8&16711680|e>>>8&65280|e>>>24&255}function Wt(e){for(let t=0;t<e.length;t++)e[t]=Rt(e[t]);return e}var De=Kt?e=>e:Wt;function Ft(e){let t=globalThis;if(typeof t.scheduler?.yield=="function"){let n=t.scheduler.yield();return e&&n.catch(e),n}return new Promise(n=>t.setTimeout(n,0))}async function Le(e,t,n,r){if(U(e,"iters"),U(t,"tick"),typeof n!="function")throw new TypeError("callback must be a function");let o=Date.now();for(let a=0;a<e;a++){n(a);let i=Date.now()-o;i>=0&&i<t||(await Ft(r),o=Date.now())}}function Gt(e){if(typeof e!="string")throw new TypeError("string expected");let t=new TextEncoder().encode(e);try{return new Uint8Array(t)}finally{I(t)}}function Me(e,t=""){return typeof e=="string"?Gt(e):ce(e,void 0,t)}function me(e,t,n="opts"){return ct(e,"defaults"),t!==void 0&&ct(t,n),Object.assign(Object.create(null),e,t)}function ut(e,t={}){if(typeof e!="function")throw new TypeError('"hashCons" expected function, got type='+typeof e);t=me({},t,"info");let n=(o,a)=>e(a).update(o).digest(),r=e(void 0);return n.outputLen=r.outputLen,n.blockLen=r.blockLen,n.canXOF=r.canXOF,n.create=o=>e(o),Object.assign(n,t),Object.freeze(n)}var dt=e=>({oid:Uint8Array.from([6,9,96,134,72,1,101,3,4,2,e])});var Ce=class{constructor(t,n){y(this,"oHash");y(this,"iHash");y(this,"blockLen");y(this,"outputLen");y(this,"canXOF",!1);y(this,"finished",!1);y(this,"destroyed",!1);if(ze(t),ce(n,void 0,"key"),this.iHash=t.create(),typeof this.iHash.update!="function")throw new Error("expected Hash instance");this.blockLen=this.iHash.blockLen,this.outputLen=this.iHash.outputLen;let r=this.blockLen,o=new Uint8Array(r);o.set(n.length>r?t.create().update(n).digest():n);for(let a=0;a<o.length;a++)o[a]^=54;this.iHash.update(o),this.oHash=t.create();for(let a=0;a<o.length;a++)o[a]^=106;this.oHash.update(o),I(o)}update(t){return ue(this),this.iHash.update(t),this}digestInto(t){ue(this),Ae(t,this),this.finished=!0;let n=t.subarray(0,this.outputLen);this.iHash.digestInto(n),this.oHash.update(n),this.oHash.digestInto(n),this.destroy()}digest(){let t=new Uint8Array(this.oHash.outputLen);return this.digestInto(t),t}_cloneInto(t){t||(t=Object.create(Object.getPrototypeOf(this),{}));let{oHash:n,iHash:r,finished:o,destroyed:a,blockLen:i,outputLen:s,canXOF:c}=this;return t=t,t.finished=o,t.destroyed=a,t.blockLen=i,t.outputLen=s,t.canXOF=c,t.oHash=n._cloneInto(t.oHash),t.iHash=r._cloneInto(t.iHash),t}clone(){return this._cloneInto()}destroy(){this.destroyed=!0,this.oHash.destroy(),this.iHash.destroy()}},pt=(()=>{let e=((t,n,r)=>new Ce(t,n).update(r).digest());return e.create=(t,n)=>new Ce(t,n),e})();function Yt(e,t,n,r){ze(e);let o=me({dkLen:32,asyncTick:10},r),{c:a,dkLen:i,asyncTick:s}=o;if(U(a,"c"),U(i,"dkLen"),U(s,"asyncTick"),a<1)throw new Error('"c" (iterations) must be >= 1');if(i<1)throw new Error('"dkLen" must be >= 1');if(i>(2**32-1)*e.outputLen)throw new Error("derived key too long");let c=Me(t,"password");try{let l=Me(n,"salt");try{let p=new Uint8Array(i),{iHash:d,oHash:g,outputLen:m}=pt.create(e,c),f=new Uint8Array(m),w=Vt(d,g,l,f);return{c:a,dkLen:i,asyncTick:s,DK:p,outputLen:m,eng:w}}finally{typeof n=="string"&&I(l)}}finally{typeof t=="string"&&I(c)}}function Vt(e,t,n,r){let o=new Uint8Array(4),a=de(o),i=e._cloneInto().update(n),s=t._cloneInto(),c=e._cloneInto,l=t._cloneInto;return{u1:(p,d)=>{a.setInt32(0,p,!1),i._cloneInto(s).update(o).digestInto(r),t._cloneInto(s).update(r).digestInto(r),d.set(r.subarray(0,d.length))},rounds:(p,d)=>{for(let g=1;g<p;g++){c.call(e,s).update(r).digestInto(r),l.call(t,s).update(r).digestInto(r);for(let m=0;m<d.length;m++)d[m]^=r[m]}},output:p=>(e.destroy(),t.destroy(),i.destroy(),s.destroy(),I(r),p)}}function Pe(e,t,n,r){let{c:o,dkLen:a,DK:i,outputLen:s,eng:c}=Yt(e,t,n,r);for(let l=1,p=0;p<a;l++,p+=s){let d=i.subarray(p,p+s);c.u1(l,d),c.rounds(o,d)}return c.output(i)}var Xt=e=>e/2**32|0,Jt=e=>e>>>0;function ht(e,t,n,r){let o=Xt(n),a=Jt(n);e.setUint32(t,r?a:o,r),e.setUint32(t+4,r?o:a,r)}function gt(e,t,n){return e&t^~e&n}function ft(e,t,n){return e&t^e&n^t&n}var je=class{constructor(t,n,r,o){y(this,"blockLen");y(this,"outputLen");y(this,"canXOF",!1);y(this,"padOffset");y(this,"isLE");y(this,"buffer");y(this,"view");y(this,"finished",!1);y(this,"length",0);y(this,"pos",0);y(this,"destroyed",!1);this.blockLen=t,this.outputLen=n,this.padOffset=r,this.isLE=o,this.buffer=new Uint8Array(t),this.view=de(this.buffer)}update(t){ue(this),ce(t);let{view:n,buffer:r,blockLen:o}=this,a=t.length,i=!1;for(let s=0;s<a;){let c=Math.min(o-this.pos,a-s);if(c===o){let l=de(t);for(;o<=a-s;s+=o)this.process(l,s);i=!0;continue}r.set(s===0&&c===a?t:t.subarray(s,s+c),this.pos),this.pos+=c,s+=c,this.pos===o&&(this.process(n,0),this.pos=0,i=!0)}return this.length+=t.length,i&&this.roundClean(),this}digestInto(t){ue(this),Ae(t,this),this.finished=!0;let{buffer:n,view:r,blockLen:o,isLE:a}=this,{pos:i}=this;n[i++]=128,n.fill(0,i),this.padOffset>o-i&&(this.process(r,0),n.fill(0)),ht(r,o-8,this.length*8,a),this.process(r,0),this.roundClean();let s=t===n?r:de(t),c=this.outputLen,l=c/4,p=this.get();if(c%4||l>p.length)throw new Error("invalid outputLen");for(let d=0;d<l;d++)s.setUint32(4*d,p[d],a)}digest(){let{buffer:t,outputLen:n}=this;this.digestInto(t);let r=t.slice(0,n);return this.destroy(),r}_cloneIntoMeta(t){let{buffer:n,length:r,finished:o,destroyed:a,pos:i}=this;return t.destroyed=a,t.finished=o,t.length=r,t.pos=i,i&&t.buffer.set(n),t}clone(){return this._cloneInto()}},mt=Uint32Array.from([1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225]);var Zt=Uint32Array.from([1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298]),R=new Uint32Array(64),$e=class extends je{constructor(n,r){super(64,n,8,!1);y(this,"A",0);y(this,"B",0);y(this,"C",0);y(this,"D",0);y(this,"E",0);y(this,"F",0);y(this,"G",0);y(this,"H",0);this.A=r[0]|0,this.B=r[1]|0,this.C=r[2]|0,this.D=r[3]|0,this.E=r[4]|0,this.F=r[5]|0,this.G=r[6]|0,this.H=r[7]|0}get(){let{A:n,B:r,C:o,D:a,E:i,F:s,G:c,H:l}=this;return[n,r,o,a,i,s,c,l]}set(n,r,o,a,i,s,c,l){this.A=n|0,this.B=r|0,this.C=o|0,this.D=a|0,this.E=i|0,this.F=s|0,this.G=c|0,this.H=l|0}_cloneInto(n){return(n||(n=new this.constructor)).set(...this.get()),this._cloneIntoMeta(n)}process(n,r){for(let g=0;g<16;g++,r+=4)R[g]=n.getUint32(r,!1);for(let g=16;g<64;g++){let m=R[g-15],f=R[g-2],w=H(m,7)^H(m,18)^m>>>3,v=H(f,17)^H(f,19)^f>>>10;R[g]=v+R[g-7]+w+R[g-16]|0}let{A:o,B:a,C:i,D:s,E:c,F:l,G:p,H:d}=this;for(let g=0;g<64;g++){let m=H(c,6)^H(c,11)^H(c,25),f=d+m+gt(c,l,p)+Zt[g]+R[g]|0,v=(H(o,2)^H(o,13)^H(o,22))+ft(o,a,i)|0;d=p,p=l,l=c,c=s+f|0,s=i,i=a,a=o,o=f+v|0}o=o+this.A|0,a=a+this.B|0,i=i+this.C|0,s=s+this.D|0,c=c+this.E|0,l=l+this.F|0,p=p+this.G|0,d=d+this.H|0,this.set(o,a,i,s,c,l,p,d)}roundClean(){I(R)}destroy(){this.destroyed=!0,this.set(0,0,0,0,0,0,0,0),I(this.buffer)}},Ke=class extends $e{constructor(){super(32,mt)}};var Re=ut(()=>new Ke,dt(1));function yt(e,t,n,r,o,a){let i=e[t++]^n[r++],s=e[t++]^n[r++],c=e[t++]^n[r++],l=e[t++]^n[r++],p=e[t++]^n[r++],d=e[t++]^n[r++],g=e[t++]^n[r++],m=e[t++]^n[r++],f=e[t++]^n[r++],w=e[t++]^n[r++],v=e[t++]^n[r++],L=e[t++]^n[r++],k=e[t++]^n[r++],C=e[t++]^n[r++],j=e[t++]^n[r++],O=e[t++]^n[r++],S=i,q=s,P=c,$=l,F=p,G=d,Y=g,V=m,X=f,J=w,Z=v,Q=L,ee=k,te=C,ne=j,re=O;for(let st=0;st<8;st+=2)F^=b(S+ee|0,7),X^=b(F+S|0,9),ee^=b(X+F|0,13),S^=b(ee+X|0,18),J^=b(G+q|0,7),te^=b(J+G|0,9),q^=b(te+J|0,13),G^=b(q+te|0,18),ne^=b(Z+Y|0,7),P^=b(ne+Z|0,9),Y^=b(P+ne|0,13),Z^=b(Y+P|0,18),$^=b(re+Q|0,7),V^=b($+re|0,9),Q^=b(V+$|0,13),re^=b(Q+V|0,18),q^=b(S+$|0,7),P^=b(q+S|0,9),$^=b(P+q|0,13),S^=b($+P|0,18),Y^=b(G+F|0,7),V^=b(Y+G|0,9),F^=b(V+Y|0,13),G^=b(F+V|0,18),Q^=b(Z+J|0,7),X^=b(Q+Z|0,9),J^=b(X+Q|0,13),Z^=b(J+X|0,18),ee^=b(re+ne|0,7),te^=b(ee+re|0,9),ne^=b(te+ee|0,13),re^=b(ne+te|0,18);o[a++]=i+S|0,o[a++]=s+q|0,o[a++]=c+P|0,o[a++]=l+$|0,o[a++]=p+F|0,o[a++]=d+G|0,o[a++]=g+Y|0,o[a++]=m+V|0,o[a++]=f+X|0,o[a++]=w+J|0,o[a++]=v+Z|0,o[a++]=L+Q|0,o[a++]=k+ee|0,o[a++]=C+te|0,o[a++]=j+ne|0,o[a++]=O+re|0}function We(e,t,n,r,o){let a=r+0,i=r+16*o;for(let s=0;s<16;s++)n[i+s]=e[t+(2*o-1)*16+s];for(let s=0;s<o;s++,a+=16,t+=16)yt(n,i,e,t,n,a),s>0&&(i+=16),yt(n,a,e,t+=16,n,i)}var Qt=1024*(2**20+1+1);function en(e,t,n){let r=me({dkLen:32,asyncTick:10,maxmem:Qt},n),{N:o,r:a,p:i,dkLen:s,asyncTick:c,maxmem:l,onProgress:p}=r;if(U(o,"N"),U(a,"r"),U(i,"p"),U(s,"dkLen"),U(c,"asyncTick"),U(l,"maxmem"),p!==void 0&&typeof p!="function")throw new Error('"onProgress" must be a function');if(a<1)throw new Error('"r" expected integer >= 1');let d=128*a,g=d/4,m=Math.pow(2,32);if(o<=1||(o&o-1)!==0||o>m)throw new Error('"N" expected a power of 2, and 2^1 <= N <= 2^32');if(i<1||i>(m-1)*32/d)throw new Error('"p" expected integer 1..((2^32 - 1) * 32) / (128 * r)');if(s<1||s>(m-1)*32)throw new Error('"dkLen" expected integer 1..(2^32 - 1) * 32');let f=d*(o+i+1);if(f>l)throw new Error('"maxmem" limit was hit: memUsed(128*r*(N+p+1))='+f+", maxmem="+l);let w=Pe(Re,e,t,{c:1,dkLen:d*i}),v=Ee(w),L=Ee(new Uint8Array(d*o)),k=Ee(new Uint8Array(d)),C=()=>{};if(p){let j=2*o*i,O=Math.max(Math.floor(j/1e4),1),S=0;C=()=>{if(S++,p&&(!(S%O)||S===j))try{p(S/j)}catch(q){throw I(w,L,k),q}}}return{N:o,r:a,p:i,dkLen:s,blockSize32:g,V:L,B32:v,B:w,tmp:k,blockMixCb:C,asyncTick:c}}function tn(e,t,n,r,o){let a=Pe(Re,e,n,{c:1,dkLen:t});return I(n,r,o),a}async function bt(e,t,n){let{N:r,r:o,p:a,dkLen:i,blockSize32:s,V:c,B32:l,B:p,tmp:d,blockMixCb:g,asyncTick:m}=en(e,t,n),f=()=>I(p,c,d);De(l);for(let w=0;w<a;w++){let v=s*w;for(let k=0;k<s;k++)c[k]=l[v+k];let L=0;await Le(r-1,m,()=>{We(c,L,c,L+=s,o),g()},f),We(c,(r-1)*s,l,v,o),g(),await Le(r,m,()=>{let k=(l[v+s-16]&r-1)>>>0;for(let C=0;C<s;C++)d[C]=l[v+C]^c[k*s+C];We(d,0,l,v,o),g()},f)}return De(l),tn(e,i,p,c,d)}/*! noble-ciphers - MIT License (c) 2023 Paul Miller (paulmillr.com) */function Fe(e){return e instanceof Uint8Array||ArrayBuffer.isView(e)&&e.constructor.name==="Uint8Array"&&"BYTES_PER_ELEMENT"in e&&e.BYTES_PER_ELEMENT===1}var Te=e=>e?`"${e}" `:"";function nn(e,t=""){if(typeof e!="boolean")throw new TypeError(Te(t)+"expected boolean, got type="+typeof e);return e}function Be(e,t=""){if(typeof e!="number")throw new TypeError(Te(t)+"expected number, got "+typeof e);if(!Number.isSafeInteger(e)||e<0)throw new RangeError(Te(t)+"expected integer >= 0, got "+e);return e}function T(e,t,n=""){if(Fe(e)&&(t===void 0||e.length===t))return e;t!==void 0&&Be(t,"length");let r=Fe(e),o=t!==void 0?` of length ${t}`:"",a=r?`length=${e.length}`:`type=${typeof e}`,i=Te(n)+"expected Uint8Array"+o+", got "+a;throw r?new RangeError(i):new TypeError(i)}function Se(e,t=!0){if(e.destroyed)throw new Error("hash was destroyed");if(t&&e.finished)throw new Error("digest() was already called")}function rn(e,t){T(e,void 0,"output");let n=t.outputLen;if(!(e.length>=n))throw new RangeError('"output" expected length >= '+n)}function Ge(e,t){if(rn(e,t),!ge(e))throw new Error("invalid output, must be aligned")}function wt(e){return new Uint8Array(e.buffer,e.byteOffset,e.byteLength)}function K(e){return new Uint32Array(e.buffer,e.byteOffset,Math.floor(e.byteLength/4))}function _(...e){for(let t=0;t<e.length;t++)e[t].fill(0)}function pe(e){return new DataView(e.buffer,e.byteOffset,e.byteLength)}var he=new Uint8Array(new Uint32Array([287454020]).buffer)[0]===68;function Ye(e){return e<<24&4278190080|e<<8&16711680|e>>>8&65280|e>>>24&255}var z=he?e=>e:e=>Ye(e)>>>0;function on(e){for(let t=0;t<e.length;t++)e[t]=Ye(e[t]);return e}var ye=he?e=>e:on;function vt(e,t){if(e=T(e),t=T(t),e.length!==t.length)return!1;let n=0;for(let r=0;r<e.length;r++)n|=e[r]^t[r];return n===0}function Ve(e,t,n){let r=t,o=n||(()=>[]),a=(s,c)=>r(c,...o(s)).update(s).digest(),i=r(new Uint8Array(e),...o(new Uint8Array(0)));return a.outputLen=i.outputLen,a.blockLen=i.blockLen,a.create=(s,...c)=>r(s,...c),a}var kt=(e,t)=>{function n(r,...o){if(T(r,void 0,"key"),e.nonceLength!==void 0){let d=o[0];T(d,e.varSizeNonce?void 0:e.nonceLength,"nonce")}let a=e.tagLength,i=e.nonceLength!==void 0?1:0;if(!e.withAAD){for(let d=i;d<o.length;d++)if(Fe(o[d]))throw new Error("AAD not supported")}e.withAAD&&o[i]!==void 0&&T(o[i],void 0,"AAD");let s=t(r,...o),c=(d,g)=>{if(g!==void 0){if(d!==2)throw new Error("cipher output not supported");T(g,void 0,"output")}},l=!1;return{encrypt(d,g){if(l)throw new Error("cannot encrypt() twice with same key + nonce");return l=!0,T(d,void 0,"data"),c(s.encrypt.length,g),s.encrypt(d,g)},decrypt(d,g){if(T(d,void 0,"data"),a&&d.length<a)throw new Error('"ciphertext" expected length >= tagLength='+a);return c(s.decrypt.length,g),s.decrypt(d,g)}}}return Object.assign(n,e),n};function xt(e,t,n=!0){if(t===void 0)return new Uint8Array(e);if(T(t,e,"output"),n&&!ge(t))throw new Error("invalid output, must be aligned");return t}function zt(e,t,n){Be(e),Be(t),nn(n);let r=new Uint8Array(16),o=pe(r);return o.setBigUint64(0,BigInt(t),n),o.setBigUint64(8,BigInt(e),n),r}function ge(e){return e.byteOffset%4===0}function oe(e){return Uint8Array.from(T(e))}var ae=16,At=new Uint8Array(16),be=K(At),an=225,sn=(e,t,n,r)=>{let o=r&1;return{s3:n<<31|r>>>1,s2:t<<31|n>>>1,s1:e<<31|t>>>1,s0:e>>>1^an<<24&-(o&1)}},Ue=e=>(e>>>0&255)<<24|(e>>>8&255)<<16|(e>>>16&255)<<8|e>>>24&255|0;var ln=e=>e>64*1024?8:e>1024?4:2,Xe=class{constructor(t,n){y(this,"blockLen",ae);y(this,"outputLen",ae);y(this,"s0",0);y(this,"s1",0);y(this,"s2",0);y(this,"s3",0);y(this,"finished",!1);y(this,"destroyed",!1);y(this,"t");y(this,"W");y(this,"windowSize");T(t,16,"key"),t=oe(t);let r=pe(t),o=r.getUint32(0,!1),a=r.getUint32(4,!1),i=r.getUint32(8,!1),s=r.getUint32(12,!1),c=[];for(let f=0;f<128;f++)c.push({s0:Ue(o),s1:Ue(a),s2:Ue(i),s3:Ue(s)}),{s0:o,s1:a,s2:i,s3:s}=sn(o,a,i,s);let l=ln(n||1024);if(![1,2,4,8].includes(l))throw new Error("ghash: invalid window size, expected 2, 4 or 8");this.W=l;let d=128/l,g=this.windowSize=2**l,m=[];for(let f=0;f<d;f++)for(let w=0;w<g;w++){let v=0,L=0,k=0,C=0;for(let j=0;j<l;j++){if(!(w>>>l-j-1&1))continue;let{s0:S,s1:q,s2:P,s3:$}=c[l*f+j];v^=S,L^=q,k^=P,C^=$}m.push({s0:v,s1:L,s2:k,s3:C})}this.t=m}_updateBlock(t,n,r,o){t^=this.s0,n^=this.s1,r^=this.s2,o^=this.s3;let{W:a,t:i,windowSize:s}=this,c=0,l=0,p=0,d=0,g=(1<<a)-1,m=0;for(let f of[t,n,r,o])for(let w=0;w<4;w++){let v=f>>>8*w&255;for(let L=8/a-1;L>=0;L--){let k=v>>>a*L&g,{s0:C,s1:j,s2:O,s3:S}=i[m*s+k];c^=C,l^=j,p^=O,d^=S,m+=1}}this.s0=c,this.s1=l,this.s2=p,this.s3=d}update(t){Se(this),T(t),t=oe(t);let n=K(t),r=Math.floor(t.length/ae),o=t.length%ae;for(let a=0;a<r;a++)this._updateBlock(z(n[a*4+0]),z(n[a*4+1]),z(n[a*4+2]),z(n[a*4+3]));return o&&(At.set(t.subarray(r*ae)),this._updateBlock(z(be[0]),z(be[1]),z(be[2]),z(be[3])),_(be)),this}destroy(){this.destroyed=!0;let{t}=this;for(let n of t)n.s0=0,n.s1=0,n.s2=0,n.s3=0}digestInto(t){Se(this),Ge(t,this),this.finished=!0;let{s0:n,s1:r,s2:o,s3:a}=this,i=K(t);i[0]=n,i[1]=r,i[2]=o,i[3]=a,he||ye(i.subarray(0,ae/4))}digest(){let t=new Uint8Array(ae);return this.digestInto(t),this.destroy(),t}};var Je=Ve(16,(e,t)=>new Xe(e,t),e=>[e.length]);var Qe=16,cn=4,Ie=new Uint8Array(Qe);var un=283;function dn(e){if(![16,24,32].includes(e.length))throw new Error('"aes key" expected Uint8Array of length 16/24/32, got length='+e.length)}function et(e){return e<<1^un&-(e>>7)}function Et(e,t){let n=0;for(;t>0;t>>=1)n^=e&-(t&1),e=et(e);return n}var pn=(()=>{let e=new Uint8Array(256);for(let n=0,r=1;n<256;n++,r^=et(r))e[n]=r;let t=new Uint8Array(256);t[0]=99;for(let n=0;n<255;n++){let r=e[255-n];r|=r<<8,t[e[n]]=(r^r>>4^r>>5^r>>6^r>>7^99)&255}return _(e),t})();var hn=e=>e<<24|e>>>8,Ze=e=>e<<8|e>>>24;function gn(e,t){if(e.length!==256)throw new Error("wrong sbox length");let n=new Uint32Array(256).map((l,p)=>t(e[p])),r=n.map(Ze),o=r.map(Ze),a=o.map(Ze),i=new Uint32Array(256*256),s=new Uint32Array(256*256),c=new Uint16Array(256*256);for(let l=0;l<256;l++)for(let p=0;p<256;p++){let d=l*256+p;i[d]=n[l]^r[p],s[d]=o[l]^a[p],c[d]=e[l]<<8|e[p]}return{sbox:e,sbox2:c,T0:n,T1:r,T2:o,T3:a,T01:i,T23:s}}var Ct=gn(pn,e=>Et(e,3)<<24|e<<16|e<<8|Et(e,2));var fn=(()=>{let e=new Uint8Array(16);for(let t=0,n=1;t<16;t++,n=et(n))e[t]=n;return e})();function mn(e){T(e);let t=e.length;dn(e);let{sbox2:n}=Ct,r=[];(!he||!ge(e))&&r.push(e=oe(e));let o=ye(K(e)),a=o.length,i=c=>we(n,c,c,c,c),s=new Uint32Array(t+28);s.set(o);for(let c=a;c<s.length;c++){let l=s[c-1];c%a===0?l=i(hn(l))^fn[c/a-1]:a>6&&c%a===4&&(l=i(l)),s[c]=s[c-a]^l}return _(...r),s}function Ne(e,t,n,r,o,a){return e[n<<8&65280|r>>>8&255]^t[o>>>8&65280|a>>>24&255]}function we(e,t,n,r,o){return e[t&255|n&65280]|e[r>>>16&255|o>>>16&65280]<<16}function Lt(e,t,n,r,o){let{sbox2:a,T01:i,T23:s}=Ct,c=0;t^=e[c++],n^=e[c++],r^=e[c++],o^=e[c++];let l=e.length/4-2;for(let f=0;f<l;f++){let w=e[c++]^Ne(i,s,t,n,r,o),v=e[c++]^Ne(i,s,n,r,o,t),L=e[c++]^Ne(i,s,r,o,t,n),k=e[c++]^Ne(i,s,o,t,n,r);t=w,n=v,r=L,o=k}let p=e[c++]^we(a,t,n,r,o),d=e[c++]^we(a,n,r,o,t),g=e[c++]^we(a,r,o,t,n),m=e[c++]^we(a,o,t,n,r);return{s0:p,s1:d,s2:g,s3:m}}function qe(e,t,n,r,o){T(n,Qe,"nonce"),T(r),o=xt(r.length,o);let a=n,i=K(a),s=pe(a),c=K(r),l=K(o),p=t?0:12,d=r.length,g=s.getUint32(p,t);for(let f=0;f+4<=c.length;f+=4){let{s0:w,s1:v,s2:L,s3:k}=Lt(e,z(i[0]),z(i[1]),z(i[2]),z(i[3]));l[f+0]=c[f+0]^z(w),l[f+1]=c[f+1]^z(v),l[f+2]=c[f+2]^z(L),l[f+3]=c[f+3]^z(k),g=g+1>>>0,s.setUint32(p,g,t)}let m=Qe*Math.floor(c.length/cn);if(m<d){let{s0:f,s1:w,s2:v,s3:L}=Lt(e,z(i[0]),z(i[1]),z(i[2]),z(i[3])),k=new Uint32Array([f,w,v,L]);ye(k);let C=wt(k);for(let j=m,O=0;j<d;j++,O++)o[j]=r[j]^C[O];_(k)}return o}function yn(e,t,n,r,o){let a=o?o.length:0,i=e.create(n,r.length+a);o&&i.update(o);let s=zt(8*r.length,8*a,t);i.update(r),i.update(s);let c=i.digest();return _(s),c}var tt=kt({blockSize:16,nonceLength:12,tagLength:16,withAAD:!0,varSizeNonce:!0},function(t,n,r){if(n.length<8)throw new Error("aes/gcm: invalid nonce length");let o=16;function a(s,c,l){let p=yn(Je,!1,s,l,r);for(let d=0;d<c.length;d++)p[d]^=c[d];return p}function i(){let s=mn(t),c=Ie.slice(),l=Ie.slice();if(qe(s,!1,l,l,c),n.length===12)l.set(n);else{let d=Ie.slice();pe(d).setBigUint64(8,BigInt(n.length*8),!1);let m=Je.create(c).update(n).update(d);m.digestInto(l),m.destroy()}let p=qe(s,!1,l,Ie);return{xk:s,authKey:c,counter:l,tagMask:p}}return{encrypt(s){let{xk:c,authKey:l,counter:p,tagMask:d}=i(),g=new Uint8Array(s.length+o),m=[c,l,p,d];ge(s)||m.push(s=oe(s)),qe(c,!1,p,s,g.subarray(0,s.length));let f=a(l,d,g.subarray(0,g.length-o));return m.push(f),g.set(f,s.length),_(...m),g},decrypt(s){let{xk:c,authKey:l,counter:p,tagMask:d}=i(),g=[c,l,d,p];ge(s)||g.push(s=oe(s));let m=s.subarray(0,-o),f=s.subarray(-o),w=a(l,d,m);if(g.push(w),!vt(w,f))throw _(...g),new Error("aes-gcm: invalid tag");let v=qe(c,!1,p,m);return _(...g),v}}});var fe=`
+abacus abdomen abdominal abide abiding ability ablaze able abnormal abrasion abrasive abreast abridge abroad
+abruptly absence absentee absently absinthe absolute absolve abstain abstract absurd accent acclaim acclimate
+accompany account accuracy accurate accustom acetone achiness aching acid acorn acquaint acquire acre acrobat
+acronym acting action activate activator active activism activist activity actress acts acutely acuteness aeration
+aerobics aerosol aerospace afar affair affected affecting affection affidavit affiliate affirm affix afflicted
+affluent afford affront aflame afloat aflutter afoot afraid afterglow afterlife aftermath aftermost afternoon aged
+ageless agency agenda agent aggregate aghast agile agility aging agnostic agonize agonizing agony agreeable
+agreeably agreed agreeing agreement aground ahead ahoy aide aids aim ajar alabaster alarm albatross album alfalfa
+algebra algorithm alias alibi alienable alienate aliens alike alive alkaline alkalize almanac almighty almost aloe
+aloft aloha alone alongside aloof alphabet alright although altitude alto aluminum alumni always amaretto amaze
+amazingly amber ambiance ambiguity ambiguous ambition ambitious ambulance ambush amendable amendment amends
+amenity amiable amicably amid amigo amino amiss ammonia ammonium amnesty amniotic among amount amperage ample
+amplifier amplify amply amuck amulet amusable amused amusement amuser amusing anaconda anaerobic anagram anatomist
+anatomy anchor anchovy ancient android anemia anemic aneurism anew angelfish angelic anger angled angler angles
+angling angrily angriness anguished angular animal animate animating animation animator anime animosity ankle
+annex annotate announcer annoying annually annuity anointer another answering antacid antarctic anteater antelope
+antennae anthem anthill anthology antibody antics antidote antihero antiquely antiques antiquity antirust
+antitoxic antitrust antiviral antivirus antler antonym antsy anvil anybody anyhow anymore anyone anyplace anything
+anytime anyway anywhere aorta apache apostle appealing appear appease appeasing appendage appendix appetite
+appetizer applaud applause apple appliance applicant applied apply appointee appraisal appraiser apprehend
+approach approval approve apricot april apron aptitude aptly aqua aqueduct arbitrary arbitrate ardently area arena
+arguable arguably argue arise armadillo armband armchair armed armful armhole arming armless armoire armored
+armory armrest army aroma arose around arousal arrange array arrest arrival arrive arrogance arrogant arson art
+ascend ascension ascent ascertain ashamed ashen ashes ashy aside askew asleep asparagus aspect aspirate aspire
+aspirin astonish astound astride astrology astronaut astronomy astute atlantic atlas atom atonable atop atrium
+atrocious atrophy attach attain attempt attendant attendee attention attentive attest attic attire attitude
+attractor attribute atypical auction audacious audacity audible audibly audience audio audition augmented august
+authentic author autism autistic autograph automaker automated automatic autopilot available avalanche avatar
+avenge avenging avenue average aversion avert aviation aviator avid avoid await awaken award aware awhile awkward
+awning awoke awry axis babble babbling babied baboon backache backboard backboned backdrop backed backer backfield
+backfire backhand backing backlands backlash backless backlight backlit backlog backpack backpedal backrest
+backroom backshift backside backslid backspace backspin backstab backstage backtalk backtrack backup backward
+backwash backwater backyard bacon bacteria bacterium badass badge badland badly badness baffle baffling bagel
+bagful baggage bagged baggie bagginess bagging baggy bagpipe baguette baked bakery bakeshop baking balance
+balancing balcony balmy balsamic bamboo banana banish banister banjo bankable bankbook banked banker banking
+banknote bankroll banner bannister banshee banter barbecue barbed barbell barber barcode barge bargraph barista
+baritone barley barmaid barman barn barometer barrack barracuda barrel barrette barricade barrier barstool
+bartender barterer bash basically basics basil basin basis basket batboy batch bath baton bats battalion battered
+battering battery batting battle bauble bazooka blabber bladder blade blah blame blaming blanching blandness blank
+blaspheme blasphemy blast blatancy blatantly blazer blazing bleach bleak bleep blemish blend bless blighted blimp
+bling blinked blinker blinking blinks blip blissful blitz blizzard bloated bloating blob blog bloomers blooming
+blooper blot blouse blubber bluff bluish blunderer blunt blurb blurred blurry blurt blush blustery boaster
+boastful boasting boat bobbed bobbing bobble bobcat bobsled bobtail bodacious body bogged boggle bogus boil bok
+bolster bolt bonanza bonded bonding bondless boned bonehead boneless bonelike boney bonfire bonnet bonsai bonus
+bony boogeyman boogieman book boondocks booted booth bootie booting bootlace bootleg boots boozy borax boring
+borough borrower borrowing boss botanical botanist botany botch both bottle bottling bottom bounce bouncing bouncy
+bounding boundless bountiful bovine boxcar boxer boxing boxlike boxy breach breath breeches breeching breeder
+breeding breeze breezy brethren brewery brewing briar bribe brick bride bridged brigade bright brilliant brim
+bring brink brisket briskly briskness bristle brittle broadband broadcast broaden broadly broadness broadside
+broadways broiler broiling broken broker bronchial bronco bronze bronzing brook broom brought browbeat brownnose
+browse browsing bruising brunch brunette brunt brush brussels brute brutishly bubble bubbling bubbly buccaneer
+bucked bucket buckle buckshot buckskin bucktooth buckwheat buddhism buddhist budding buddy budget buffalo buffed
+buffer buffing buffoon buggy bulb bulge bulginess bulgur bulk bulldog bulldozer bullfight bullfrog bullhorn
+bullion bullish bullpen bullring bullseye bullwhip bully bunch bundle bungee bunion bunkbed bunkhouse bunkmate
+bunny bunt busboy bush busily busload bust busybody buzz cabana cabbage cabbie cabdriver cable caboose cache
+cackle cacti cactus caddie caddy cadet cadillac cadmium cage cahoots cake calamari calamity calcium calculate
+calculus caliber calibrate calm caloric calorie calzone camcorder cameo camera camisole camper campfire camping
+campsite campus canal canary cancel candied candle candy cane canine canister cannabis canned canning cannon
+cannot canola canon canopener canopy canteen canyon capable capably capacity cape capillary capital capitol capped
+capricorn capsize capsule caption captivate captive captivity capture caramel carat caravan carbon cardboard
+carded cardiac cardigan cardinal cardstock carefully caregiver careless caress caretaker cargo caring carless
+carload carmaker carnage carnation carnival carnivore carol carpenter carpentry carpool carport carried carrot
+carrousel carry cartel cartload carton cartoon cartridge cartwheel carve carving carwash cascade case cash casing
+casino casket cassette casually casualty catacomb catalog catalyst catalyze catapult cataract catatonic catcall
+catchable catcher catching catchy caterer catering catfight catfish cathedral cathouse catlike catnap catnip
+catsup cattail cattishly cattle catty catwalk caucasian caucus causal causation cause causing cauterize caution
+cautious cavalier cavalry caviar cavity cedar celery celestial celibacy celibate celtic cement census ceramics
+ceremony certainly certainty certified certify cesarean cesspool chafe chaffing chain chair chalice challenge
+chamber chamomile champion chance change channel chant chaos chaperone chaplain chapped chaps chapter character
+charbroil charcoal charger charging chariot charity charm charred charter charting chase chasing chaste chastise
+chastity chatroom chatter chatting chatty cheating cheddar cheek cheer cheese cheesy chef chemicals chemist chemo
+cherisher cherub chess chest chevron chevy chewable chewer chewing chewy chief chihuahua childcare childhood
+childish childless childlike chili chill chimp chip chirping chirpy chitchat chivalry chive chloride chlorine
+choice chokehold choking chomp chooser choosing choosy chop chosen chowder chowtime chrome chubby chuck chug
+chummy chump chunk churn chute cider cilantro cinch cinema cinnamon circle circling circular circulate circus
+citable citadel citation citizen citric citrus city civic civil clad claim clambake clammy clamor clamp clamshell
+clang clanking clapped clapper clapping clarify clarinet clarity clash clasp class clatter clause clavicle claw
+clay clean clear cleat cleaver cleft clench clergyman clerical clerk clever clicker client climate climatic cling
+clinic clinking clip clique cloak clobber clock clone cloning closable closure clothes clothing cloud clover
+clubbed clubbing clubhouse clump clumsily clumsy clunky clustered clutch clutter coach coagulant coastal coaster
+coasting coastland coastline coat coauthor cobalt cobbler cobweb cocoa coconut cod coeditor coerce coexist coffee
+cofounder cognition cognitive cogwheel coherence coherent cohesive coil coke cola cold coleslaw coliseum collage
+collapse collar collected collector collide collie collision colonial colonist colonize colony colossal colt coma
+come comfort comfy comic coming comma commence commend comment commerce commode commodity commodore common
+commotion commute commuting compacted compacter compactly compactor companion company compare compel compile
+comply component composed composer composite compost composure compound compress comprised computer computing
+comrade concave conceal conceded concept concerned concert conch concierge concise conclude concrete concur
+condense condiment condition condone conducive conductor conduit cone confess confetti confidant confident
+confider confiding configure confined confining confirm conflict conform confound confront confused confusing
+confusion congenial congested congrats congress conical conjoined conjure conjuror connected connector consensus
+consent console consoling consonant constable constant constrain constrict construct consult consumer consuming
+contact container contempt contend contented contently contents contest context contort contour contrite control
+contusion convene convent copartner cope copied copier copilot coping copious copper copy coral cork cornball
+cornbread corncob cornea corned corner cornfield cornflake cornhusk cornmeal cornstalk corny coronary coroner
+corporal corporate corral correct corridor corrode corroding corrosive corsage corset cortex cosigner cosmetics
+cosmic cosmos cosponsor cost cottage cotton couch cough could countable countdown counting countless country
+county courier covenant cover coveted coveting coyness cozily coziness cozy crabbing crabgrass crablike crabmeat
+cradle cradling crafter craftily craftsman craftwork crafty cramp cranberry crane cranial cranium crank crate
+crave craving crawfish crawlers crawling crayfish crayon crazed crazily craziness crazy creamed creamer creamlike
+crease creasing creatable create creation creative creature credible credibly credit creed creme creole crepe
+crept crescent crested cresting crestless crevice crewless crewman crewmate crib cricket cried crier crimp crimson
+cringe cringing crinkle crinkly crisped crisping crisply crispness crispy criteria critter croak crock crook croon
+crop cross crouch crouton crowbar crowd crown crucial crudely crudeness cruelly cruelness cruelty crumb crummiest
+crummy crumpet crumpled cruncher crunching crunchy crusader crushable crushed crusher crushing crust crux crying
+cryptic crystal cubbyhole cube cubical cubicle cucumber cuddle cuddly cufflink culinary culminate culpable culprit
+cultivate cultural culture cupbearer cupcake cupid cupped cupping curable curator curdle cure curfew curing curled
+curler curliness curling curly curry curse cursive cursor curtain curtly curtsy curvature curve curvy cushy cusp
+cussed custard custodian custody customary customer customize customs cut cycle cyclic cycling cyclist cylinder
+cymbal cytoplasm cytoplast dab dad daffodil dagger daily daintily dainty dairy daisy dallying dance dancing
+dandelion dander dandruff dandy danger dangle dangling daredevil dares daringly darkened darkening darkish
+darkness darkroom darling darn dart darwinism dash dastardly data datebook dating daughter daunting dawdler dawn
+daybed daybreak daycare daydream daylight daylong dayroom daytime dazzler dazzling deacon deafening deafness
+dealer dealing dealmaker dealt dean debatable debate debating debit debrief debtless debtor debug debunk decade
+decaf decal decathlon decay deceased deceit deceiver deceiving december decency decent deception deceptive decibel
+decidable decimal decimeter decipher deck declared decline decode decompose decorated decorator decoy decrease
+decree dedicate dedicator deduce deduct deed deem deepen deeply deepness deface defacing defame default defeat
+defection defective defendant defender defense defensive deferral deferred defiance defiant defile defiling define
+definite deflate deflation deflator deflected deflector defog deforest defraud defrost deftly defuse defy degraded
+degrading degrease degree dehydrate deity dejected delay delegate delegator delete deletion delicacy delicate
+delicious delighted delirious delirium deliverer delivery delouse delta deluge delusion deluxe demanding demeaning
+demeanor demise democracy democrat demote demotion demystify denatured deniable denial denim denote dense density
+dental dentist denture deny deodorant deodorize departed departure depict deplete depletion deplored deploy deport
+depose depraved depravity deprecate depress deprive depth deputize deputy derail deranged derby derived desecrate
+deserve deserving designate designed designer designing deskbound desktop deskwork desolate despair despise
+despite destiny destitute destruct detached detail detection detective detector detention detergent detest
+detonate detonator detoxify detract deuce devalue deviancy deviant deviate deviation deviator device devious
+devotedly devotee devotion devourer devouring devoutly dexterity dexterous diabetes diabetic diabolic diagnoses
+diagnosis diagram dial diameter diaper diaphragm diary dice dicing dictate dictation dictator difficult diffused
+diffuser diffusion diffusive dig dilation diligence diligent dill dilute dime diminish dimly dimmed dimmer dimness
+dimple diner dingbat dinghy dinginess dingo dingy dining dinner diocese dioxide diploma dipped dipper dipping
+directed direction directive directly directory direness dirtiness disabled disagree disallow disarm disarray
+disaster disband disbelief disburse discard discern discharge disclose discolor discount discourse discover
+discuss disdain disengage disfigure disgrace dish disinfect disjoin disk dislike disliking dislocate dislodge
+disloyal dismantle dismay dismiss dismount disobey disorder disown disparate disparity dispatch dispense dispersal
+dispersed disperser displace display displease disposal dispose disprove dispute disregard disrupt dissuade
+distance distant distaste distill distinct distort distract distress district distrust ditch ditto ditzy dividable
+divided dividend dividers dividing divinely diving divinity divisible divisibly division divisive divorcee
+dizziness dizzy doable docile dock doctrine document dodge dodgy doily doing dole dollar dollhouse dollop dolly
+dolphin domain domelike domestic dominion dominoes donated donation donator donor donut doodle doorbell doorframe
+doorknob doorman doormat doornail doorpost doorstep doorstop doorway doozy dork dormitory dorsal dosage dose
+dotted doubling douche dove down dowry doze drab dragging dragonfly dragonish dragster drainable drainage drained
+drainer drainpipe dramatic dramatize drank drapery drastic draw dreaded dreadful dreadlock dreamboat dreamily
+dreamland dreamless dreamlike dreamt dreamy drearily dreary drench dress drew dribble dried drier drift driller
+drilling drinkable drinking dripping drippy drivable driven driver driveway driving drizzle drizzly drone drool
+droop dropbox dropkick droplet dropout dropper drove drown drowsily drudge drum dry dubbed dubiously duchess
+duckbill ducking duckling ducktail ducky duct dude duffel dugout duh duke duller dullness duly dumping dumpling
+dumpster duo dupe duplex duplicate duplicity durable durably duration duress during dusk dust dutiful duty duvet
+dwarf dweeb dwelled dweller dwelling dwindle dwindling dynamic dynamite dynasty dyslexia dyslexic each eagle
+earache eardrum earflap earful earlobe early earmark earmuff earphone earpiece earplugs earring earshot earthen
+earthlike earthling earthly earthworm earthy earwig easeful easel easiest easily easiness easing eastbound
+eastcoast easter eastward eatable eaten eatery eating eats ebay ebony ebook ecard eccentric echo eclair eclipse
+ecologist ecology economic economist economy ecosphere ecosystem edge edginess edging edgy edition editor educated
+education educator eel effective effects efficient effort eggbeater egging eggnog eggplant eggshell egomaniac
+egotism egotistic either eject elaborate elastic elated elbow eldercare elderly eldest electable election elective
+elephant elevate elevating elevation elevator eleven elf eligible eligibly eliminate elite elitism elixir elk
+ellipse elliptic elm elongated elope eloquence eloquent elsewhere elude elusive elves email embargo embark embassy
+embattled embellish ember embezzle emblaze emblem embody embolism emboss embroider emcee emerald emergency
+emission emit emote emoticon emotion empathic empathy emperor emphases emphasis emphasize emphatic empirical
+employed employee employer emporium empower emptier emptiness empty emu enable enactment enamel enchanted
+enchilada encircle enclose enclosure encode encore encounter encourage encroach encrust encrypt endanger endeared
+endearing ended ending endless endnote endocrine endorphin endorse endowment endpoint endurable endurance enduring
+energetic energize energy enforced enforcer engaged engaging engine engorge engraved engraver engraving engross
+engulf enhance enigmatic enjoyable enjoyably enjoyer enjoying enjoyment enlarged enlarging enlighten enlisted
+enquirer enrage enrich enroll enslave ensnare ensure entail entangled entering entertain enticing entire entitle
+entity entomb entourage entrap entree entrench entrust entryway entwine enunciate envelope enviable enviably
+envious envision envoy envy enzyme epic epidemic epidermal epidermis epidural epilepsy epileptic epilogue epiphany
+episode equal equate equation equator equinox equipment equity equivocal eradicate erasable erased eraser erasure
+ergonomic errand errant erratic error erupt escalate escalator escapable escapade escapist escargot eskimo
+esophagus espionage espresso esquire essay essence essential establish estate esteemed estimate estimator
+estranged estrogen etching eternal eternity ethanol ether ethically ethics euphemism evacuate evacuee evade
+evaluate evaluator evaporate evasion evasive even everglade evergreen everybody everyday everyone evict evidence
+evident evil evoke evolution evolve exact exalted example excavate excavator exceeding exception excess exchange
+excitable exciting exclaim exclude excluding exclusion exclusive excretion excretory excursion excusable excusably
+excuse exemplary exemplify exemption exerciser exert exes exfoliate exhale exhaust exhume exile existing exit
+exodus exonerate exorcism exorcist expand expanse expansion expansive expectant expedited expediter expel expend
+expenses expensive expert expire expiring explain expletive explicit explode exploit explore exploring exponent
+exporter exposable expose exposure express expulsion exquisite extended extending extent extenuate exterior
+external extinct extortion extradite extras extrovert extrude extruding exuberant fable fabric fabulous facebook
+facecloth facedown faceless facelift faceplate faceted facial facility facing facsimile faction factoid factor
+factsheet factual faculty fade fading failing falcon fall false falsify fame familiar family famine famished
+fanatic fancied fanciness fancy fanfare fang fanning fantasize fantastic fantasy fascism fastball faster fasting
+fastness faucet favorable favorably favored favoring favorite fax feast federal fedora feeble feed feel feisty
+feline feminine feminism feminist feminize femur fence fencing fender ferment fernlike ferocious ferocity ferret
+ferris ferry fervor fester festival festive festivity fetal fetch fever fiber fiction fiddle fiddling fidelity
+fidgeting fidgety fifteen fifth fiftieth fifty figment figure figurine filing filled filler filling film filter
+filth filtrate finale finalist finalize finally finance financial finch fineness finer finicky finished finisher
+finishing finite finless finlike fiscally fit five flaccid flagman flagpole flagship flagstick flagstone flail
+flakily flaky flame flammable flanked flanking flannels flap flaring flashback flashbulb flashcard flashily
+flashing flashy flask flatbed flatfoot flatly flatness flatten flattered flatterer flattery flattop flatware
+flatworm flavored flavorful flavoring flaxseed fled fleshed fleshy flick flier flight flinch fling flint flip
+flirt float flock flogging flop floral florist floss flounder flyable flyaway flyer flying flyover flypaper foam
+foe fog foil folic folk follicle follow fondling fondly fondness fondue font food fool footage football footbath
+footboard footer footgear foothill foothold footing footless footman footnote footpad footpath footprint footrest
+footsie footsore footwear footwork fossil foster founder founding fountain fox foyer fraction fracture fragile
+fragility fragment fragrance fragrant frail frame framing frantic fraternal frayed fraying frays freckled freckles
+freebase freebee freebie freedom freefall freehand freeing freeload freely freemason freeness freestyle freeware
+freeway freewill freezable freezing freight french frenzied frenzy frequency frequent fresh fretful fretted
+friction friday fridge fried friend frighten frightful frigidity frigidly frill fringe frisbee frisk fritter
+frivolous frolic from front frostbite frosted frostily frosting frostlike frosty froth frown frozen fructose
+frugality frugally fruit frustrate frying gab gaffe gag gainfully gaining gains gala gallantly galleria gallery
+galley gallon gallows gallstone galore galvanize gambling game gaming gamma gander gangly gangrene gangway gap
+garage garbage garden gargle garland garlic garment garnet garnish garter gas gatherer gathering gating gauging
+gauntlet gauze gave gawk gazing gear gecko geek geiger gem gender generic generous genetics genre gentile
+gentleman gently gents geography geologic geologist geology geometric geometry geranium gerbil geriatric germicide
+germinate germless germproof gestate gestation gesture getaway getting getup giant gibberish giblet giddily
+giddiness giddy gift gigabyte gigahertz gigantic giggle giggling giggly gigolo gilled gills gimmick girdle
+giveaway given giver giving gizmo gizzard glacial glacier glade gladiator gladly glamorous glamour glance glancing
+glandular glare glaring glass glaucoma glazing gleaming gleeful glider gliding glimmer glimpse glisten glitch
+glitter glitzy gloater gloating gloomily gloomy glorified glorifier glorify glorious glory gloss glove glowing
+glowworm glucose glue gluten glutinous glutton gnarly gnat goal goatskin goes goggles going goldfish goldmine
+goldsmith golf goliath gonad gondola gone gong good gooey goofball goofiness goofy google goon gopher gore gorged
+gorgeous gory gosling gossip gothic gotten gout gown grab graceful graceless gracious gradation graded grader
+gradient grading gradually graduate graffiti grafted grafting grain granddad grandkid grandly grandma grandpa
+grandson granite granny granola grant granular grape graph grapple grappling grasp grass gratified gratify grating
+gratitude gratuity gravel graveness graves graveyard gravitate gravity gravy gray grazing greasily greedily
+greedless greedy green greeter greeting grew greyhound grid grief grievance grieving grievous grill grimace
+grimacing grime griminess grimy grinch grinning grip gristle grit groggily groggy groin groom groove grooving
+groovy grope ground grouped grout grove grower growing growl grub grudge grudging grueling gruffly grumble
+grumbling grumbly grumpily grunge grunt guacamole guidable guidance guide guiding guileless guise gulf gullible
+gully gulp gumball gumdrop gumminess gumming gummy gurgle gurgling guru gush gusto gusty gutless guts gutter guy
+guzzler gyration habitable habitant habitat habitual hacked hacker hacking hacksaw had haggler haiku half halogen
+halt halved halves hamburger hamlet hammock hamper hamster hamstring handbag handball handbook handbrake handcart
+handclap handclasp handcraft handcuff handed handful handgrip handgun handheld handiness handiwork handlebar
+handled handler handling handmade handoff handpick handprint handrail handsaw handset handsfree handshake
+handstand handwash handwork handwoven handwrite handyman hangnail hangout hangover hangup hankering hankie hanky
+haphazard happening happier happiest happily happiness happy harbor hardcopy hardcore hardcover harddisk hardened
+hardener hardening hardhat hardhead hardiness hardly hardness hardship hardware hardwired hardwood hardy harmful
+harmless harmonica harmonics harmonize harmony harness harpist harsh harvest hash hassle haste hastily hastiness
+hasty hatbox hatchback hatchery hatchet hatching hatchling hate hatless hatred haunt haven hazard hazelnut hazily
+haziness hazing hazy headache headband headboard headcount headdress headed header headfirst headgear heading
+headlamp headless headlock headphone headpiece headrest headroom headscarf headset headsman headstand headstone
+headway headwear heap heat heave heavily heaviness heaving hedge hedging heftiness hefty helium helmet helper
+helpful helping helpless helpline hemlock hemstitch hence henchman henna herald herbal herbicide herbs heritage
+hermit heroics heroism herring herself hertz hesitancy hesitant hesitate hexagon hexagram hubcap huddle huddling
+huff hug hula hulk hull human humble humbling humbly humid humiliate humility humming hummus humongous humorist
+humorless humorous humpback humped humvee hunchback hundredth hunger hungrily hungry hunk hunter hunting huntress
+huntsman hurdle hurled hurler hurling hurray hurricane hurried hurry hurt husband hush husked huskiness hut hybrid
+hydrant hydrated hydration hydrogen hydroxide hyperlink hypertext hyphen hypnoses hypnosis hypnotic hypnotism
+hypnotist hypnotize hypocrisy hypocrite ibuprofen ice iciness icing icky icon icy idealism idealist idealize
+ideally idealness identical identify identity ideology idiocy idiom idly igloo ignition ignore iguana illicitly
+illusion illusive image imaginary imagines imaging imbecile imitate imitation immature immerse immersion imminent
+immobile immodest immorally immortal immovable immovably immunity immunize impaired impale impart impatient
+impeach impeding impending imperfect imperial impish implant implement implicate implicit implode implosion
+implosive imply impolite important importer impose imposing impotence impotency impotent impound imprecise imprint
+imprison impromptu improper improve improving improvise imprudent impulse impulsive impure impurity iodine iodize
+ion ipad iphone ipod irate irk iron irregular irrigate irritable irritably irritant irritate islamic islamist
+isolated isolating isolation isotope issue issuing italicize italics item itinerary itunes ivory ivy jab jackal
+jacket jackknife jackpot jailbird jailbreak jailer jailhouse jalapeno jam janitor january jargon jarring jasmine
+jaundice jaunt java jawed jawless jawline jaws jaybird jaywalker jazz jeep jeeringly jellied jelly jersey jester
+jet jiffy jigsaw jimmy jingle jingling jinx jitters jittery job jockey jockstrap jogger jogging john joining
+jokester jokingly jolliness jolly jolt jot jovial joyfully joylessly joyous joyride joystick jubilance jubilant
+judge judgingly judicial judiciary judo juggle juggling jugular juice juiciness juicy jujitsu jukebox july jumble
+jumbo jump junction juncture june junior juniper junkie junkman junkyard jurist juror jury justice justifier
+justify justly justness juvenile kabob kangaroo karaoke karate karma kebab keenly keenness keep keg kelp kennel
+kept kerchief kerosene kettle kick kiln kilobyte kilogram kilometer kilowatt kilt kimono kindle kindling kindly
+kindness kindred kinetic kinfolk king kinship kinsman kinswoman kissable kisser kissing kitchen kite kitten kitty
+kiwi kleenex knapsack knee knelt knickers knoll koala kooky kosher krypton kudos kung labored laborer laboring
+laborious labrador ladder ladies ladle ladybug ladylike lagged lagging lagoon lair lake lance landed landfall
+landfill landing landlady landless landline landlord landmark landmass landmine landowner landscape landside
+landslide language lankiness lanky lantern lapdog lapel lapped lapping laptop lard large lark lash lasso last
+latch late lather latitude latrine latter latticed launch launder laundry laurel lavender lavish laxative lazily
+laziness lazy lecturer left legacy legal legend legged leggings legible legibly legislate lego legroom legume
+legwarmer legwork lemon lend length lens lent leotard lesser letdown lethargic lethargy letter lettuce level
+leverage levers levitate levitator liability liable liberty librarian library licking licorice lid life lifter
+lifting liftoff ligament likely likeness likewise liking lilac lilly lily limb limeade limelight limes limit
+limping limpness line lingo linguini linguist lining linked linoleum linseed lint lion lip liquefy liqueur liquid
+lisp list litigate litigator litmus litter little livable lived lively liver livestock lividly living lizard
+lubricant lubricate lucid luckily luckiness luckless lucrative ludicrous lugged lukewarm lullaby lumber luminance
+luminous lumpiness lumping lumpish lunacy lunar lunchbox luncheon lunchroom lunchtime lung lurch lure luridness
+lurk lushly lushness luster lustfully lustily lustiness lustrous lusty luxurious luxury lying lyrically lyricism
+lyricist lyrics macarena macaroni macaw mace machine machinist magazine magenta maggot magical magician magma
+magnesium magnetic magnetism magnetize magnifier magnify magnitude magnolia mahogany maimed majestic majesty
+majorette majority makeover maker makeshift making malformed malt mama mammal mammary mammogram manager managing
+manatee mandarin mandate mandatory mandolin manger mangle mango mangy manhandle manhole manhood manhunt manicotti
+manicure manifesto manila mankind manlike manliness manly manmade manned mannish manor manpower mantis mantra
+manual many map marathon marauding marbled marbles marbling march mardi margarine margarita margin marigold marina
+marine marital maritime marlin marmalade maroon married marrow marry marshland marshy marsupial marvelous marxism
+mascot masculine mashed mashing massager masses massive mastiff matador matchbook matchbox matcher matching
+matchless material maternal maternity math mating matriarch matrimony matrix matron matted matter maturely
+maturing maturity mauve maverick maximize maximum maybe mayday mayflower moaner moaning mobile mobility mobilize
+mobster mocha mocker mockup modified modify modular modulator module moisten moistness moisture molar molasses
+mold molecular molecule molehill mollusk mom monastery monday monetary monetize moneybags moneyless moneywise
+mongoose mongrel monitor monkhood monogamy monogram monologue monopoly monorail monotone monotype monoxide
+monsieur monsoon monstrous monthly monument moocher moodiness moody mooing moonbeam mooned moonlight moonlike
+moonlit moonrise moonscape moonshine moonstone moonwalk mop morale morality morally morbidity morbidly morphine
+morphing morse mortality mortally mortician mortified mortify mortuary mosaic mossy most mothball mothproof motion
+motivate motivator motive motocross motor motto mountable mountain mounted mounting mourner mournful mouse
+mousiness moustache mousy mouth movable move movie moving mower mowing much muck mud mug mulberry mulch mule
+mulled mullets multiple multiply multitask multitude mumble mumbling mumbo mummified mummify mummy mumps munchkin
+mundane municipal muppet mural murkiness murky murmuring muscular museum mushily mushiness mushroom mushy music
+musket muskiness musky mustang mustard muster mustiness musty mutable mutate mutation mute mutilated mutilator
+mutiny mutt mutual muzzle myself myspace mystified mystify myth nacho nag nail name naming nanny nanometer nape
+napkin napped napping nappy narrow nastily nastiness national native nativity natural nature naturist nautical
+navigate navigator navy nearby nearest nearly nearness neatly neatness nebula nebulizer nectar negate negation
+negative neglector negligee negligent negotiate nemeses nemesis neon nephew nerd nervous nervy nest net neurology
+neuron neurosis neurotic neuter neutron never next nibble nickname nicotine niece nifty nimble nimbly nineteen
+ninetieth ninja nintendo ninth nuclear nuclei nucleus nugget nullify number numbing numbly numbness numeral
+numerate numerator numeric numerous nuptials nursery nursing nurture nutcase nutlike nutmeg nutrient nutshell
+nuttiness nutty nuzzle nylon oaf oak oasis oat obedience obedient obituary object obligate obliged oblivion
+oblivious oblong obnoxious oboe obscure obscurity observant observer observing obsessed obsession obsessive
+obsolete obstacle obstinate obstruct obtain obtrusive obtuse obvious occultist occupancy occupant occupier occupy
+ocean ocelot octagon octane october octopus ogle oil oink ointment okay old olive olympics omega omen ominous
+omission omit omnivore onboard oncoming ongoing onion online onlooker only onscreen onset onshore onslaught
+onstage onto onward onyx oops ooze oozy opacity opal open operable operate operating operation operative operator
+opium opossum opponent oppose opposing opposite oppressed oppressor opt opulently osmosis other otter ouch ought
+ounce outage outback outbid outboard outbound outbreak outburst outcast outclass outcome outdated outdoors outer
+outfield outfit outflank outgoing outgrow outhouse outing outlast outlet outline outlook outlying outmatch outmost
+outnumber outplayed outpost outpour output outrage outrank outreach outright outscore outsell outshine outshoot
+outsider outskirts outsmart outsource outspoken outtakes outthink outward outweigh outwit oval ovary oven overact
+overall overarch overbid overbill overbite overblown overboard overbook overbuilt overcast overcoat overcome
+overcook overcrowd overdraft overdrawn overdress overdrive overdue overeager overeater overexert overfed overfeed
+overfill overflow overfull overgrown overhand overhang overhaul overhead overhear overheat overhung overjoyed
+overkill overlabor overlaid overlap overlay overload overlook overlord overlying overnight overpass overpay
+overplant overplay overpower overprice overrate overreach overreact override overripe overrule overrun overshoot
+overshot oversight oversized oversleep oversold overspend overstate overstay overstep overstock overstuff
+oversweet overtake overthrow overtime overtly overtone overture overturn overuse overvalue overview overwrite owl
+oxford oxidant oxidation oxidize oxidizing oxygen oxymoron oyster ozone paced pacemaker pacific pacifier pacifism
+pacifist pacify padded padding paddle paddling padlock pagan pager paging pajamas palace palatable palm palpable
+palpitate paltry pampered pamperer pampers pamphlet panama pancake pancreas panda pandemic pang panhandle panic
+panning panorama panoramic panther pantomime pantry pants pantyhose paparazzi papaya paper paprika papyrus
+parabola parachute parade paradox paragraph parakeet paralegal paralyses paralysis paralyze paramedic parameter
+paramount parasail parasite parasitic parcel parched parchment pardon parish parka parking parkway parlor parmesan
+parole parrot parsley parsnip partake parted parting partition partly partner partridge party passable passably
+passage passcode passenger passerby passing passion passive passivism passover passport password pasta pasted
+pastel pastime pastor pastrami pasture pasty patchwork patchy paternal paternity path patience patient patio
+patriarch patriot patrol patronage patronize pauper pavement paver pavestone pavilion paving pawing payable
+payback paycheck payday payee payer paying payment payphone payroll pebble pebbly pecan pectin peculiar peddling
+pediatric pedicure pedigree pedometer pegboard pelican pellet pelt pelvis penalize penalty pencil pendant pending
+penholder penknife pennant penniless penny penpal pension pentagon pentagram pep perceive percent perch percolate
+perennial perfected perfectly perfume periscope perish perjurer perjury perkiness perky perm peroxide perpetual
+perplexed persecute persevere persuaded persuader pesky peso pessimism pessimist pester pesticide petal petite
+petition petri petroleum petted petticoat pettiness petty petunia phantom phobia phoenix phonebook phoney phonics
+phoniness phony phosphate photo phrase phrasing placard placate placidly plank planner plant plasma plaster
+plastic plated platform plating platinum platonic platter platypus plausible plausibly playable playback player
+playful playgroup playhouse playing playlist playmaker playmate playoff playpen playroom playset plaything
+playtime plaza pleading pleat pledge plentiful plenty plethora plexiglas pliable plod plop plot plow ploy pluck
+plug plunder plunging plural plus plutonium plywood poach pod poem poet pogo pointed pointer pointing pointless
+pointy poise poison poker poking polar police policy polio polish politely polka polo polyester polygon polygraph
+polymer poncho pond pony popcorn pope poplar popper poppy popsicle populace popular populate porcupine pork porous
+porridge portable portal portfolio porthole portion portly portside poser posh posing possible possibly possum
+postage postal postbox postcard posted poster posting postnasal posture postwar pouch pounce pouncing pound
+pouring pout powdered powdering powdery power powwow pox praising prance prancing pranker prankish prankster
+prayer praying preacher preaching preachy preamble precinct precise precision precook precut predator predefine
+predict preface prefix preflight preformed pregame pregnancy pregnant preheated prelaunch prelaw prelude premiere
+premises premium prenatal preoccupy preorder prepaid prepay preplan preppy preschool prescribe preseason preset
+preshow president presoak press presume presuming preteen pretended pretender pretense pretext pretty pretzel
+prevail prevalent prevent preview previous prewar prewashed prideful pried primal primarily primary primate primer
+primp princess print prior prism prison prissy pristine privacy private privatize prize proactive probable
+probably probation probe probing probiotic problem procedure process proclaim procreate procurer prodigal prodigy
+produce product profane profanity professed professor profile profound profusely progeny prognosis program
+progress projector prologue prolonged promenade prominent promoter promotion prompter promptly prone prong
+pronounce pronto proofing proofread proofs propeller properly property proponent proposal propose props prorate
+protector protegee proton prototype protozoan protract protrude proud provable proved proven provided provider
+providing province proving provoke provoking provolone prowess prowler prowling proximity proxy prozac prude
+prudishly prune pruning pry psychic public publisher pucker pueblo pug pull pulmonary pulp pulsate pulse pulverize
+puma pumice pummel punch punctual punctuate punctured pungent punisher punk pupil puppet puppy purchase pureblood
+purebred purely pureness purgatory purge purging purifier purify purist puritan purity purple purplish purposely
+purr purse pursuable pursuant pursuit purveyor pushcart pushchair pusher pushiness pushing pushover pushpin pushup
+pushy putdown putt puzzle puzzling pyramid pyromania python quack quadrant quail quaintly quake quaking qualified
+qualifier qualify quality qualm quantum quarrel quarry quartered quarterly quarters quartet quench query quicken
+quickly quickness quicksand quickstep quiet quill quilt quintet quintuple quirk quit quiver quizzical quotable
+quotation quote rabid race racing racism rack racoon radar radial radiance radiantly radiated radiation radiator
+radio radish raffle raft rage ragged raging ragweed raider railcar railing railroad railway raisin rake raking
+rally ramble rambling ramp ramrod ranch rancidity random ranged ranger ranging ranked ranking ransack ranting
+rants rare rarity rascal rash rasping ravage raven ravine raving ravioli ravishing reabsorb reach reacquire
+reaction reactive reactor reaffirm ream reanalyze reappear reapply reappoint reapprove rearrange rearview reason
+reassign reassure reattach reawake rebalance rebate rebel rebirth reboot reborn rebound rebuff rebuild rebuilt
+reburial rebuttal recall recant recapture recast recede recent recess recharger recipient recital recite reckless
+reclaim recliner reclining recluse reclusive recognize recoil recollect recolor reconcile reconfirm reconvene
+recopy record recount recoup recovery recreate rectal rectangle rectified rectify recycled recycler recycling
+reemerge reenact reenter reentry reexamine referable referee reference refill refinance refined refinery refining
+refinish reflected reflector reflex reflux refocus refold reforest reformat reformed reformer reformist refract
+refrain refreeze refresh refried refueling refund refurbish refurnish refusal refuse refusing refutable refute
+regain regalia regally reggae regime region register registrar registry regress regretful regroup regular regulate
+regulator rehab reheat rehire rehydrate reimburse reissue reiterate rejoice rejoicing rejoin rekindle relapse
+relapsing relatable related relation relative relax relay relearn release relenting reliable reliably reliance
+reliant relic relieve relieving relight relish relive reload relocate relock reluctant rely remake remark remarry
+rematch remedial remedy remember reminder remindful remission remix remnant remodeler remold remorse remote
+removable removal removed remover removing rename renderer rendering rendition renegade renewable renewably
+renewal renewed renounce renovate renovator rentable rental rented renter reoccupy reoccur reopen reorder
+repackage repacking repaint repair repave repaying repayment repeal repeated repeater repent rephrase replace
+replay replica reply reporter repose repossess repost repressed reprimand reprint reprise reproach reprocess
+reproduce reprogram reps reptile reptilian repugnant repulsion repulsive repurpose reputable reputably request
+require requisite reroute rerun resale resample rescuer reseal research reselect reseller resemble resend resent
+reset reshape reshoot reshuffle residence residency resident residual residue resigned resilient resistant
+resisting resize resolute resolved resonant resonate resort resource respect resubmit result resume resupply
+resurface resurrect retail retainer retaining retake retaliate retention rethink retinal retired retiree retiring
+retold retool retorted retouch retrace retract retrain retread retreat retrial retrieval retriever retry return
+retying retype reunion reunite reusable reuse reveal reveler revenge revenue reverb revered reverence reverend
+reversal reverse reversing reversion revert revisable revise revision revisit revivable revival reviver reviving
+revocable revoke revolt revolver revolving reward rewash rewind rewire reword rework rewrap rewrite rhyme ribbon
+ribcage rice riches richly richness rickety ricotta riddance ridden ride riding rifling rift rigging rigid rigor
+rimless rimmed rind rink rinse rinsing riot ripcord ripeness ripening ripping ripple rippling riptide rise rising
+risk risotto ritalin ritzy rival riverbank riverbed riverboat riverside riveter riveting roamer roaming roast
+robbing robe robin robotics robust rockband rocker rocket rockfish rockiness rocking rocklike rockslide rockstar
+rocky rogue roman romp rope roping roster rosy rotten rotting rotunda roulette rounding roundish roundness roundup
+roundworm routine routing rover roving royal rubbed rubber rubbing rubble rubdown ruby ruckus rudder rug ruined
+rule rumble rumbling rummage rumor runaround rundown runner running runny runt runway rupture rural ruse rush rust
+rut sabbath sabotage sacrament sacred sacrifice sadden saddlebag saddled saddling sadly sadness safari safeguard
+safehouse safely safeness saffron saga sage sagging saggy said saint sake salad salami salaried salary saline
+salon saloon salsa salt salutary salute salvage salvaging salvation same sample sampling sanction sanctity
+sanctuary sandal sandbag sandbank sandbar sandblast sandbox sanded sandfish sanding sandlot sandpaper sandpit
+sandstone sandstorm sandworm sandy sanitary sanitizer sank santa sapling sappiness sappy sarcasm sarcastic sardine
+sash sasquatch sassy satchel satiable satin satirical satisfied satisfy saturate saturday sauciness saucy sauna
+savage savanna saved savings savior savor saxophone say scabbed scabby scalded scalding scale scaling scallion
+scallop scalping scam scandal scanner scanning scant scapegoat scarce scarcity scarecrow scared scarf scarily
+scariness scarring scary scavenger scenic schedule schematic scheme scheming schilling schnapps scholar science
+scientist scion scoff scolding scone scoop scooter scope scorch scorebook scorecard scored scoreless scorer
+scoring scorn scorpion scotch scoundrel scoured scouring scouting scouts scowling scrabble scraggly scrambled
+scrambler scrap scratch scrawny screen scribble scribe scribing scrimmage script scroll scrooge scrounger scrubbed
+scrubber scruffy scrunch scrutiny scuba scuff sculptor sculpture scurvy scuttle secluded secluding seclusion
+second secrecy secret sectional sector secular securely security sedan sedate sedation sedative sediment seduce
+seducing segment seismic seizing seldom selected selection selective selector self seltzer semantic semester
+semicolon semifinal seminar semisoft semisweet senate senator send senior senorita sensation sensitive sensitize
+sensually sensuous sepia september septic septum sequel sequence sequester series sermon serotonin serpent
+serrated serve service serving sesame sessions setback setting settle settling setup sevenfold seventeen seventh
+seventy severity shabby shack shaded shadily shadiness shading shadow shady shaft shakable shakily shakiness
+shaking shaky shale shallot shallow shame shampoo shamrock shank shanty shape shaping share sharpener sharper
+sharpie sharply sharpness shawl sheath shed sheep sheet shelf shell shelter shelve shelving sherry shield shifter
+shifting shiftless shifty shimmer shimmy shindig shine shingle shininess shining shiny ship shirt shivering shock
+shone shoplift shopper shopping shoptalk shore shortage shortcake shortcut shorten shorter shorthand shortlist
+shortly shortness shorts shortwave shorty shout shove showbiz showcase showdown shower showgirl showing showman
+shown showoff showpiece showplace showroom showy shrank shrapnel shredder shredding shrewdly shriek shrill shrimp
+shrine shrink shrivel shrouded shrubbery shrubs shrug shrunk shucking shudder shuffle shuffling shun shush shut
+shy siamese siberian sibling siding sierra siesta sift sighing silenced silencer silent silica silicon silk
+silliness silly silo silt silver similarly simile simmering simple simplify simply sincere sincerity singer
+singing single singular sinister sinless sinner sinuous sip siren sister sitcom sitter sitting situated situation
+sixfold sixteen sixth sixties sixtieth sixtyfold sizable sizably size sizing sizzle sizzling skater skating
+skedaddle skeletal skeleton skeptic sketch skewed skewer skid skied skier skies skiing skilled skillet skillful
+skimmed skimmer skimming skimpily skincare skinhead skinless skinning skinny skintight skipper skipping skirmish
+skirt skittle skydiver skylight skyline skype skyrocket skyward slab slacked slacker slacking slackness slacks
+slain slam slander slang slapping slapstick slashed slashing slate slather slaw sled sleek sleep sleet sleeve
+slept sliceable sliced slicer slicing slick slider slideshow sliding slighted slighting slightly slimness slimy
+slinging slingshot slinky slip slit sliver slobbery slogan sloped sloping sloppily sloppy slot slouching slouchy
+sludge slug slum slurp slush sly small smartly smartness smasher smashing smashup smell smelting smile smilingly
+smirk smite smith smitten smock smog smoked smokeless smokiness smoking smoky smolder smooth smother smudge smudgy
+smuggler smuggling smugly smugness snack snagged snaking snap snare snarl snazzy sneak sneer sneeze sneezing snide
+sniff snippet snipping snitch snooper snooze snore snoring snorkel snort snout snowbird snowboard snowbound
+snowcap snowdrift snowdrop snowfall snowfield snowflake snowiness snowless snowman snowplow snowshoe snowstorm
+snowsuit snowy snub snuff snuggle snugly snugness speak spearfish spearhead spearman spearmint species specimen
+specked speckled specks spectacle spectator spectrum speculate speech speed spellbind speller spelling spendable
+spender spending spent spew sphere spherical sphinx spider spied spiffy spill spilt spinach spinal spindle spinner
+spinning spinout spinster spiny spiral spirited spiritism spirits spiritual splashed splashing splashy splatter
+spleen splendid splendor splice splicing splinter splotchy splurge spoilage spoiled spoiler spoiling spoils spoken
+spokesman sponge spongy sponsor spoof spookily spooky spool spoon spore sporting sports sporty spotless spotlight
+spotted spotter spotting spotty spousal spouse spout sprain sprang sprawl spray spree sprig spring sprinkled
+sprinkler sprint sprite sprout spruce sprung spry spud spur sputter spyglass squabble squad squall squander squash
+squatted squatter squatting squeak squealer squealing squeamish squeegee squeeze squeezing squid squiggle squiggly
+squint squire squirt squishier squishy stability stabilize stable stack stadium staff stage staging stagnant
+stagnate stainable stained staining stainless stalemate staleness stalling stallion stamina stammer stamp stand
+stank staple stapling starboard starch stardom stardust starfish stargazer staring stark starless starlet
+starlight starlit starring starry starship starter starting startle startling startup starved starving stash state
+static statistic statue stature status statute statutory staunch stays steadfast steadier steadily steadying steam
+steed steep steerable steering steersman stegosaur stellar stem stench stencil step stereo sterile sterility
+sterilize sterling sternness sternum stew stick stiffen stiffly stiffness stifle stifling stillness stilt
+stimulant stimulate stimuli stimulus stinger stingily stinging stingray stingy stinking stinky stipend stipulate
+stir stitch stock stoic stoke stole stomp stonewall stoneware stonework stoning stony stood stooge stool stoop
+stoplight stoppable stoppage stopped stopper stopping stopwatch storable storage storeroom storewide storm stout
+stove stowaway stowing straddle straggler strained strainer straining strangely stranger strangle strategic
+strategy stratus straw stray streak stream street strength strenuous strep stress stretch strewn stricken strict
+stride strife strike striking strive striving strobe strode stroller strongbox strongly strongman struck structure
+strudel struggle strum strung strut stubbed stubble stubbly stubborn stucco stuck student studied studio study
+stuffed stuffing stuffy stumble stumbling stump stung stunned stunner stunning stunt stupor sturdily sturdy
+styling stylishly stylist stylized stylus suave subarctic subatomic subdivide subdued subduing subfloor subgroup
+subheader subject sublease sublet sublevel sublime submarine submerge submersed submitter subpanel subpar subplot
+subprime subscribe subscript subsector subside subsiding subsidize subsidy subsoil subsonic substance subsystem
+subtext subtitle subtly subtotal subtract subtype suburb subway subwoofer subzero succulent such suction sudden
+sudoku suds sufferer suffering suffice suffix suffocate suffrage sugar suggest suing suitable suitably suitcase
+suitor sulfate sulfide sulfite sulfur sulk sullen sulphate sulphuric sultry superbowl superglue superhero superior
+superjet superman supermom supernova supervise supper supplier supply support supremacy supreme surcharge surely
+sureness surface surfacing surfboard surfer surgery surgical surging surname surpass surplus surprise surreal
+surrender surrogate surround survey survival survive surviving survivor sushi suspect suspend suspense sustained
+sustainer swab swaddling swagger swampland swan swapping swarm sway swear sweat sweep swell swept swerve swifter
+swiftly swiftness swimmable swimmer swimming swimsuit swimwear swinger swinging swipe swirl switch swivel swizzle
+swooned swoop swoosh swore sworn swung sycamore sympathy symphonic symphony symptom synapse syndrome synergy
+synopses synopsis synthesis synthetic syrup system tabasco tabby tableful tables tablet tableware tabloid
+tackiness tacking tackle tackling tacky taco tactful tactical tactics tactile tactless tadpole taekwondo tag
+tainted take taking talcum talisman tall talon tamale tameness tamer tamper tank tanned tannery tanning tantrum
+tapeless tapered tapering tapestry tapioca tapping taps tarantula target tarmac tarnish tarot tartar tartly
+tartness task tassel taste tastiness tasting tasty tattered tattle tattling tattoo taunt tavern thank that thaw
+theater theatrics thee theft theme theology theorize thermal thermos thesaurus these thesis thespian thicken
+thicket thickness thieving thievish thigh thimble thing think thinly thinner thinness thinning thirstily thirsting
+thirsty thirteen thirty thong thorn those thousand thrash thread threaten threefold thrift thrill thrive thriving
+throat throbbing throng throttle throwaway throwback thrower throwing thud thumb thumping thursday thus thwarting
+thyself tiara tibia tidal tidbit tidiness tidings tidy tiger tighten tightly tightness tightrope tightwad tigress
+tile tiling till tilt timid timing timothy tinderbox tinfoil tingle tingling tingly tinker tinkling tinsel
+tinsmith tint tinwork tiny tipoff tipped tipper tipping tiptoeing tiptop tiring tissue trace tracing track
+traction tractor trade trading tradition traffic tragedy trailing trailside train traitor trance tranquil transfer
+transform translate transpire transport transpose trapdoor trapeze trapezoid trapped trapper trapping traps trash
+travel traverse travesty tray treachery treading treadmill treason treat treble tree trekker tremble trembling
+tremor trench trend trespass triage trial triangle tribesman tribunal tribune tributary tribute triceps trickery
+trickily tricking trickle trickster tricky tricolor tricycle trident tried trifle trifocals trillion trilogy
+trimester trimmer trimming trimness trinity trio tripod tripping triumph trivial trodden trolling trombone trophy
+tropical tropics trouble troubling trough trousers trout trowel truce truck truffle trump trunks trustable trustee
+trustful trusting trustless truth try tubby tubeless tubular tucking tuesday tug tuition tulip tumble tumbling
+tummy turban turbine turbofan turbojet turbulent turf turkey turmoil turret turtle tusk tutor tutu tux tweak tweed
+tweet tweezers twelve twentieth twenty twerp twice twiddle twiddling twig twilight twine twins twirl twistable
+twisted twister twisting twisty twitch twitter tycoon tying tyke udder ultimate ultimatum ultra umbilical umbrella
+umpire unabashed unable unadorned unadvised unafraid unaired unaligned unaltered unarmored unashamed unaudited
+unawake unaware unbaked unbalance unbeaten unbend unbent unbiased unbitten unblended unblessed unblock unbolted
+unbounded unboxed unbraided unbridle unbroken unbuckled unbundle unburned unbutton uncanny uncapped uncaring
+uncertain unchain unchanged uncharted uncheck uncivil unclad unclaimed unclamped unclasp uncle unclip uncloak
+unclog unclothed uncoated uncoiled uncolored uncombed uncommon uncooked uncork uncorrupt uncounted uncouple
+uncouth uncover uncross uncrown uncrushed uncured uncurious uncurled uncut undamaged undated undaunted undead
+undecided undefined underage underarm undercoat undercook undercut underdog underdone underfed underfeed underfoot
+undergo undergrad underhand underline underling undermine undermost underpaid underpass underpay underrate
+undertake undertone undertook undertow underuse underwear underwent underwire undesired undiluted undivided
+undocked undoing undone undrafted undress undrilled undusted undying unearned unearth unease uneasily uneasy
+uneatable uneaten unedited unelected unending unengaged unenvied unequal unethical uneven unexpired unexposed
+unfailing unfair unfasten unfazed unfeeling unfiled unfilled unfitted unfitting unfixable unfixed unflawed
+unfocused unfold unfounded unframed unfreeze unfrosted unfrozen unfunded unglazed ungloved unglue ungodly ungraded
+ungreased unguarded unguided unhappily unhappy unharmed unhealthy unheard unhearing unheated unhelpful unhidden
+unhinge unhitched unholy unhook unicorn unicycle unified unifier uniformed uniformly unify unimpeded uninjured
+uninstall uninsured uninvited union uniquely unisexual unison unissued unit universal universe unjustly unkempt
+unkind unknotted unknowing unknown unlaced unlatch unlawful unleaded unlearned unleash unless unleveled unlighted
+unlikable unlimited unlined unlinked unlisted unlit unlivable unloaded unloader unlocked unlocking unlovable
+unloved unlovely unloving unluckily unlucky unmade unmanaged unmanned unmapped unmarked unmasked unmasking
+unmatched unmindful unmixable unmixed unmolded unmoral unmovable unmoved unmoving unnamable unnamed unnatural
+unneeded unnerve unnerving unnoticed unopened unopposed unpack unpadded unpaid unpainted unpaired unpaved unpeeled
+unpicked unpiloted unpinned unplanned unplanted unpleased unpledged unplowed unplug unpopular unproven unquote
+unranked unrated unraveled unreached unread unreal unreeling unrefined unrelated unrented unrest unretired
+unrevised unrigged unripe unrivaled unroasted unrobed unroll unruffled unruly unrushed unsaddle unsafe unsaid
+unsalted unsaved unsavory unscathed unscented unscrew unsealed unseated unsecured unseeing unseemly unseen
+unselect unselfish unsent unsettled unshackle unshaken unshaved unshaven unsheathe unshipped unsightly unsigned
+unskilled unsliced unsmooth unsnap unsocial unsoiled unsold unsolved unsorted unspoiled unspoken unstable
+unstaffed unstamped unsteady unsterile unstirred unstitch unstopped unstuck unstuffed unstylish unsubtle unsubtly
+unsuited unsure unsworn untagged untainted untaken untamed untangled untapped untaxed unthawed unthread untidy
+untie until untimed untimely untitled untoasted untold untouched untracked untrained untreated untried untrimmed
+untrue untruth unturned untwist untying unusable unused unusual unvalued unvaried unvarying unveiled unveiling
+unvented unviable unvisited unvocal unwanted unwarlike unwary unwashed unwatched unweave unwed unwelcome unwell
+unwieldy unwilling unwind unwired unwitting unwomanly unworldly unworn unworried unworthy unwound unwoven
+unwrapped unwritten unzip upbeat upchuck upcoming upcountry update upfront upgrade upheaval upheld uphill uphold
+uplifted uplifting upload upon upper upright uprising upriver uproar uproot upscale upside upstage upstairs
+upstart upstate upstream upstroke upswing uptake uptight uptown upturned upward upwind uranium urban urchin
+urethane urgency urgent urging urologist urology usable usage useable used uselessly user usher usual utensil
+utility utilize utmost utopia utter vacancy vacant vacate vacation vagabond vagrancy vagrantly vaguely vagueness
+valiant valid valium valley valuables value vanilla vanish vanity vanquish vantage vaporizer variable variably
+varied variety various varmint varnish varsity varying vascular vaseline vastly vastness veal vegan veggie
+vehicular velcro velocity velvet vendetta vending vendor veneering vengeful venomous ventricle venture venue venus
+verbalize verbally verbose verdict verify verse version versus vertebrae vertical vertigo very vessel vest veteran
+veto vexingly viability viable vibes vice vicinity victory video viewable viewer viewing viewless viewpoint
+vigorous village villain vindicate vineyard vintage violate violation violator violet violin viper viral virtual
+virtuous virus visa viscosity viscous viselike visible visibly vision visiting visitor visor vista vitality
+vitalize vitally vitamins vivacious vividly vividness vixen vocalist vocalize vocally vocation voice voicing void
+volatile volley voltage volumes voter voting voucher vowed vowel voyage wackiness wad wafer waffle waged wager
+wages waggle wagon wake waking walk walmart walnut walrus waltz wand wannabe wanted wanting wasabi washable
+washbasin washboard washbowl washcloth washday washed washer washhouse washing washout washroom washstand washtub
+wasp wasting watch water waviness waving wavy whacking whacky wham wharf wheat whenever whiff whimsical whinny
+whiny whisking whoever whole whomever whoopee whooping whoops why wick widely widen widget widow width wieldable
+wielder wife wifi wikipedia wildcard wildcat wilder wildfire wildfowl wildland wildlife wildly wildness willed
+willfully willing willow willpower wilt wimp wince wincing wind wing winking winner winnings winter wipe wired
+wireless wiring wiry wisdom wise wish wisplike wispy wistful wizard wobble wobbling wobbly wok wolf wolverine
+womanhood womankind womanless womanlike womanly womb woof wooing wool woozy word work worried worrier worrisome
+worry worsening worshiper worst wound woven wow wrangle wrath wreath wreckage wrecker wrecking wrench wriggle
+wriggly wrinkle wrinkly wrist writing written wrongdoer wronged wrongful wrongly wrongness wrought xbox xerox
+yahoo yam yanking yapping yard yarn yeah yearbook yearling yearly yearning yeast yelling yelp yen yesterday
+yiddish yield yin yippee yodel yoga yogurt yonder yoyo yummy zap zealous zebra zen zeppelin zero zestfully zesty
+zigzagged zipfile zipping zippy zips zit zodiac zombie zone zoning zookeeper zoologist zoology zoom
+`.trim().split(/\s+/);var jt=(e,t,n)=>`<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AT1C Deed of Life</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style id="css">${e}</style>
+</head>
+<body>
+<header class="scene"><div class="bar"><b>AT1C Deed of Life</b><span>Nothing you type leaves this computer.</span></div><div class="cross" id="cross"><div class="bank l"></div><div class="bank r"></div><div class="ripple" style="left:20%;top:48%;width:70px"></div><div class="ripple" style="left:44%;top:86%;width:110px"></div><div class="ripple" style="left:66%;top:42%;width:60px"></div><span></span><div class="home" id="home"><svg viewBox="0 0 120 100" role="img" aria-label="Home, on the far bank"><path d="M10 48 60 12l50 36z" fill="#8a4b36"/><path d="M20 47h80v45H20z" fill="#d9d2c3"/><path class="win" d="M30 57h18v16H30zM72 57h18v16H72z"/><path d="M53 64h14v28H53z" fill="#5b3a2b"/></svg></div></div></header>
+<main id="main" tabindex="-1" style="outline:0"></main>
+<noscript><p style="padding:20px">This page needs JavaScript. Open the file in Firefox, Chrome, Edge or Safari on a computer.</p></noscript>
+<script type="application/json" id="box">${n}<\/script>
+<script id="code">${t}<\/script>
+</body>
+</html>
+`;/*! AT1C Deed of Life. MIT licence, https://github.com/at1c-protocol/at1c-protocol-official
+ * Includes @noble/hashes and @noble/ciphers, MIT licence, (c) Paul Miller (https://paulmillr.com).
+ * Includes the EFF large word list, (c) 2016 Electronic Frontier Foundation, CC BY 3.0 US, with four words left out. */var rt="AT1C/deed/v0",bn={N:131072,r:8,p:1,dkLen:32},Oe=new TextEncoder,wn=new TextDecoder,St=e=>crypto.getRandomValues(new Uint8Array(e)),He=e=>{let t="";for(let n of e)t+=String.fromCharCode(n);return btoa(t)},ot=e=>Uint8Array.from(atob(e),t=>t.charCodeAt(0)),vn=e=>e.normalize("NFKC").toLowerCase().trim().split(/[\s,.]+/).filter(Boolean),kn=()=>{let e=Math.floor(4294967296/fe.length)*fe.length,t;do t=crypto.getRandomValues(new Uint32Array(1))[0];while(t>=e);return fe[t%fe.length]},xn=(e,t,n)=>bt(Oe.encode(e.join(" ")),t,{...bn,asyncTick:20,onProgress:n}),Tt=4096;function zn(e,t,n){let r=Oe.encode(JSON.stringify(e)),o=new Uint8Array(Math.ceil((r.length+4)/Tt)*Tt);new DataView(o.buffer).setUint32(0,r.length),o.set(r,4);let a=St(12);return{file:rt,salt:He(n),nonce:He(a),box:He(tt(t,a,Oe.encode(rt+He(n))).encrypt(o))}}function An(e,t){let n=tt(t,ot(e.nonce),Oe.encode(rt+e.salt)).decrypt(ot(e.box));return JSON.parse(wn.decode(n.subarray(4,4+new DataView(n.buffer,n.byteOffset).getUint32(0))))}var se=null,le=!1,at="",D=null,ke=JSON.parse(document.getElementById("box").textContent||"null"),En=(e,t)=>{let n=t!=="phone"&&/(\d[ -]?){8,}/.test(e.value),r=e.nextElementSibling;(!r||!r.classList.contains("nudge"))&&(r=null),n&&!r&&e.after(u("span",{className:"nudge",role:"status",textContent:"That looks like an account number. Say where to find it instead."})),!n&&r&&r.remove()},ie={ni:["Northern Ireland","\xA3","An Enduring Power of Attorney",["Sign your will on paper, with two witnesses there together. Someone who inherits should not be a witness.","An Enduring Power of Attorney covers money, not health. You can only make one while you are well."]],ew:["England or Wales","\xA3","A Lasting Power of Attorney",["Sign your will on paper, in front of two witnesses. Electronic wills are not legal here yet.","There are two Lasting Powers of Attorney: one for money and one for health. You can only make them while you are well."]],ie:["Ireland","\u20AC","An Enduring Power of Attorney",["Wills cannot be signed electronically in Ireland. Sign on paper, with two witnesses.","Ask a solicitor about an Enduring Power of Attorney while you are well."]],eu:["the EU","\u20AC","A power for when you are ill",["Each EU country sets its own rules for wills, and an electronic signature is often not allowed for them.","Ask a local notary which form you need."]],us:["United States","$","A durable power of attorney",["Every state is different. Some allow electronic wills, and many still need paper and two witnesses.","Your permission for someone to open your online accounts can go in your will, trust or power of attorney."]],ca:["Canada","$","A power of attorney",["Every province is different. British Columbia allows electronic wills. Alberta does not yet.","Ask locally before you sign anything electronically."]],xx:["Somewhere else","","A power for when you are ill",["Ask a local solicitor, lawyer or notary what makes a will valid where you live."]]},Ln=["ni","ew","ie","us","ca"],Ut="Austria,Belgium,Bulgaria,Croatia,Cyprus,Estonia,Finland,France,Germany,Greece,Italy,Latvia,Lithuania,Luxembourg,Malta,Netherlands,Portugal,Slovakia,Slovenia,Spain".split(","),It=[...Ut,"Czechia","Denmark","Hungary","Poland","Romania","Sweden"].sort(),Nt={Scotland:"\xA3",Australia:"$","New Zealand":"$",India:"\u20B9",Japan:"\xA5",Brazil:"R$","South Africa":"R",Norway:"",Switzerland:"",Iceland:""},qt=[...It,...Object.keys(Nt)].sort(),Cn=["You","Your people","An emergency","Bills","What you leave","Your agents","Your papers"],Ht=()=>({at:-1,done:[],view:"ill",copy:0,saved:"",f:{},bills:[{}],things:[{}],agents:[{}]}),h=Ht(),u=(e,t={},...n)=>{let r=document.createElement(e);for(let[o,a]of Object.entries(t))o in r&&o!=="list"?r[o]=a:r.setAttribute(o,a);return r.append(...n.filter(o=>o!=null)),r},Ot=0,x=(e,t,n,r="")=>u("input",{id:"i"+Ot++,className:r,value:e[t]||"",placeholder:n,"aria-label":n,autocomplete:"off",spellcheck:!1,oninput(){e[t]=this.value,le=!0,En(this,t)}}),ve=(e,t,n,r,o)=>{let a=u("span",{className:"pick",role:"group","aria-label":n});for(let[i,s]of r)a.append(u("button",{type:"button",textContent:s,"aria-pressed":String(e[t]===i),onclick(){if(e[t]=i,le=!0,o)W(!1);else for(let c of a.children)c.setAttribute("aria-pressed",String(c===this))}}));return a},A=(...e)=>u("p",{className:"fill"},...e),xe=()=>{let e=h.f.where;if(ie[e])return ie[e];if(!qt.includes(e))return ie.xx;let t=It.includes(e)?ie.eu:ie.xx,n=Ut.includes(e)?"\u20AC":Nt[e]||"";return[e,n,t[2],["The local rules for "+e+" are not written yet. Every other stone works the same for you today.",...t[3]]]},nt=(e,t)=>u("button",{type:"button",className:"sec",textContent:t,onclick(){e.push({}),W(!1)}}),M=(...e)=>u("div",{className:"why"},...e.map(t=>u("p",{textContent:t}))),jn=[()=>["First, you","Fill in the blanks. You can change anything later.",A("My name is ",x(h.f,"name","your name"),"."),A("I live in ",u("select",{id:"where","aria-label":"where you live",onchange(){h.f.where=this.value,le=!0}},u("option",{value:"",textContent:"choose a place"}),u("optgroup",{label:"Local notes ready"},...Ln.map(e=>u("option",{value:e,textContent:ie[e][0],selected:h.f.where===e}))),u("optgroup",{label:"Local notes coming"},...qt.map(e=>u("option",{value:e,textContent:e,selected:h.f.where===e}))),u("option",{value:"xx",textContent:ie.xx[0],selected:h.f.where==="xx"})),"."),M("Where you live matters, because each place has its own rules about wills. We bring you the right ones later.")],()=>["Who would you trust?","The same person can do more than one job.",A("If I am too ill to decide, ",x(h.f,"standin","name")," steps in for me."),A("After I die, ",x(h.f,"executor","name")," looks after everything."),A("A spare copy will be kept by ",x(h.f,"extra","a solicitor, for example","l"),"."),A("If something looks wrong, ask ",x(h.f,"t1","name")," or ",x(h.f,"t2","name"),"."),M("Are you a couple? Make one Deed each. You can choose each other to step in, and the same person to look after everything for both of you.","Choose somebody outside your home for the spare copy. Then it is safe if something happens to your home, or to both of you.","Tell these people you have chosen them. You can swap a name whenever you like.")],()=>["If something happens suddenly","This is the page your people see first.",A("Call ",x(h.f,"ring","name")," on ",x(h.f,"phone","phone number"),"."),A("My doctor is ",x(h.f,"doctor","doctor or practice","l"),"."),A("I take ",x(h.f,"meds","medicines, or nothing","l")," and I am allergic to ",x(h.f,"allergy","allergies, or nothing","l"),"."),A("My papers are in ",x(h.f,"papers","where to look","l"),"."),M("This goes on the family card, so your people know who to call and what a doctor will ask.")],()=>["Which bills must not stop?","The ones you want kept going while you are ill.",...h.bills.map(e=>A(x(e,"n","what for"),", about "+xe()[1],x(e,"a","amount","s")," a month.")),nt(h.bills,"Add another bill"),A("Please spend no more than "+xe()[1],x(h.f,"cap","limit","s")," a month in total."),M("This tells people what you want. AT1C does not pay bills. To pay from your account, the person who steps in needs a legal paper, such as a power of attorney. That is the last stone.")],()=>["What are you leaving, and to whom?","A house, savings, photographs, a recipe. One at a time.",...h.things.map(e=>u("div",{className:"item"},A("My ",x(e,"n","what is it?"),". To find it: ",x(e,"w","where to look","l"),"."),u("p",{},ve(e,"c","what happens to it",[["pass","Pass it on"],["see","Let them see it"],["end","Let it end with me"]],!0)),e.c==="pass"||e.c==="see"?A(e.c==="pass"?"It goes to ":"It can be seen by ",x(e,"to","who?"),"."):null)),nt(h.things,"Add another thing"),M("Say where things are. Never write a password, a PIN or a full account number here.","Your will is what makes a gift legal, so the two should say the same.")],()=>["Do any AI agents or machines work for you?","If not, just step on to the next stone.",...h.agents.map(e=>u("div",{className:"item"},A(x(e,"n","its name")," ",x(e,"j","what it does for you","l"),"."),A("While I am ill it ",ve(e,"ill","while I am ill",[["on","carries on"],["off","waits"]])),A("After I die it ",ve(e,"gone","after I die",[["pass","goes to someone"],["stop","stops for good"]],!0)),e.gone==="pass"?A("It goes to ",x(e,"to","who?"),", who sets its limits afresh."):null)),nt(h.agents,"Add another agent"),M("This tells your family what you want. AT1C does not switch agents on or off by itself yet, so somebody still has to do it.")],()=>{let e=xe();return["The two papers that make it legal","This page helps your family find them. It does not replace them.",A("A will: ",ve(h.f,"will","a will",[["yes","I have one"],["no","Not yet"]],!0)),h.f.will==="yes"?A("It is kept at ",x(h.f,"willAt","where","l"),"."):null,A(e[2]+": ",ve(h.f,"poa","a power of attorney",[["yes","I have one"],["no","Not yet"]],!0)),h.f.poa==="yes"?A("It is kept at ",x(h.f,"poaAt","where","l"),"."):null,u("div",{className:"why"},u("h2",{textContent:h.f.where?"The rules where you live: "+e[0]:"Choose where you live on the first stone"}),...e[3].map(t=>u("p",{textContent:t})),u("p",{textContent:"General information, checked December 2026. Not legal advice."}))]}],N=e=>{h.at=e,W(!0)},E=(e,t="not filled in yet")=>e&&e.trim()?u("b",{textContent:e.trim()}):u("span",{className:"gap",textContent:t}),B=(...e)=>u("li",{},...e),Bt=e=>e&&e.trim()?xe()[1]+e.trim():"";function Tn(){let e=h.f,t=h.view==="ill",n=h.bills.filter(l=>l.n),r=h.things.filter(l=>l.n),o=h.agents.filter(l=>l.n),a=[],i=(l,p,d)=>p||a.push([l,d]);i(1,e.standin,"who steps in if you are ill"),i(1,e.executor,"who looks after everything"),i(1,e.extra,"who keeps a spare copy"),i(1,e.t1&&e.t2,"two people to ask if something looks wrong"),i(2,e.ring&&e.phone,"who to call"),i(2,e.papers,"where your papers are"),i(3,n.length,"the bills that must not stop"),i(6,e.will==="yes","a will"),i(6,e.poa==="yes",xe()[2].replace(/^An? /,l=>l.toLowerCase()));let s=u("section",{className:"sheet"});t?s.append(u("h2",{textContent:"Right now"}),u("ul",{},B("Call ",E(e.ring)," on ",E(e.phone)),B("Doctor: ",E(e.doctor)),B("Medicines: ",E(e.meds)),B("Allergies: ",E(e.allergy)),B("Papers: ",E(e.papers))),u("h2",{textContent:"Who steps in"}),u("p",{},E(e.standin),", until "+(e.name||"the owner")+" is well again. If something looks wrong, ask ",E(e.t1)," or ",E(e.t2),"."),u("h2",{textContent:"Bills to keep going"}),n.length?u("ul",{},...n.map(l=>B(l.n+(l.a?", about "+Bt(l.a)+" a month":""))),B("No more than ",E(Bt(e.cap))," a month in total")):u("p",{},E("")),u("h2",{textContent:"Agents and machines"}),o.length?u("ul",{},...o.map(l=>B(u("b",{textContent:l.n}),l.ill==="on"?" should carry on":l.ill==="off"?" should wait":": not chosen yet"))):u("p",{textContent:"None listed."})):s.append(u("h2",{textContent:"Who looks after everything"}),u("p",{},E(e.executor),". The will: ",e.will==="yes"?E(e.willAt,"somewhere not filled in yet"):u("span",{className:"gap",textContent:"not made yet"}),"."),u("h2",{textContent:"What to find, and who it is for"}),r.length?u("ul",{},...r.map(l=>B(u("b",{textContent:l.n}),l.c==="end"?": ends with "+(e.name||"the owner")+". Please do not open it.":[": ",l.c==="see"?"may be seen by ":l.c==="pass"?"goes to ":"not chosen yet, ask "].join(""),l.c==="end"?null:E(l.to,"someone not named yet"),l.w&&l.c!=="end"?". To find it: "+l.w+".":null))):u("p",{},E("")),u("h2",{textContent:"Agents and machines"}),o.length?u("ul",{},...o.map(l=>B(u("b",{textContent:l.n}),l.gone==="pass"?" goes to ":l.gone==="stop"?" should be stopped for good":": not chosen yet",l.gone==="pass"?E(l.to,"someone not named yet"):null))):u("p",{textContent:"None listed."})),a.length&&s.append(u("h2",{textContent:"Still to fill in"}),u("ul",{},...a.map(([l,p])=>B(u("button",{type:"button",textContent:p,onclick(){N(l)}})))));let c=(l,p)=>u("button",{type:"button",textContent:p,"aria-pressed":String(h.view===l),onclick(){h.view=l,W(!1)}});return[u("h1",{textContent:a.length?"You are across. A few blanks are left.":"You are across."}),h.saved?u("p",{textContent:`This is copy ${h.copy}, saved on ${h.saved}${le?", with changes not saved yet":""}. If you find another copy, use the one with the highest number.`}):u("p",{textContent:"This is what your people would read. Nothing is saved yet."}),u("div",{className:"tabs"},u("span",{className:"pick"},c("ill","If I am ill"),c("gone","After I die"))),s,u("div",{className:"row"},u("button",{type:"button",className:"go",textContent:se?"Save a new copy":"Lock it and save it",onclick(){se?it():N(8)}}),se?u("button",{type:"button",className:"sec",textContent:"Who gets what",onclick(){N(9)}}):null,u("button",{type:"button",className:"sec",textContent:"Print this page",onclick(){print()}}),u("button",{type:"button",className:"sec",textContent:"Change something",onclick(){N(0)}})),M("This is not a will, and it is not a legal deed. It helps your people find things and tells them what you want.")]}var Bn=()=>new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});function it(e){e||(h.copy=(h.copy||0)+1),h.saved=Bn();let{f:t,bills:n,things:r,agents:o,done:a,copy:i,saved:s}=h,c=zn({f:t,bills:n,things:r,agents:o,done:a,copy:i,saved:s},se.key,se.salt),l=jt(document.getElementById("css").textContent,document.getElementById("code").textContent,JSON.stringify(c)),p=URL.createObjectURL(new Blob([l],{type:"text/html"})),d=u("a",{href:p,download:`Deed-of-Life-copy-${h.copy}.html`});document.body.append(d),d.click(),d.remove(),setTimeout(()=>URL.revokeObjectURL(p),6e4),le=!0,N(10)}function Sn(){return[u("h1",{textContent:"Is the file there?"}),u("p",{textContent:"This page cannot see for itself. Please look in your Downloads folder for:"}),u("section",{className:"sheet"},u("b",{textContent:`Deed-of-Life-copy-${h.copy}.html`})),u("div",{className:"row"},u("button",{type:"button",className:"go",textContent:"Yes, it is there",onclick(){le=!1,N(9)}}),u("button",{type:"button",className:"sec",textContent:"No, save it again",onclick(){it(!0)}})),M("Not there after two tries? Keep this page open, and look for a message from your browser about a blocked download.")]}var Un=e=>e.length!==6?`That is ${e.length} word${e.length===1?"":"s"}. There should be six.`:(t=>t.length?`Check the spelling of: ${t.join(", ")}.`:"")(e.filter(t=>!fe.includes(t))),_t=(e,t,n)=>{let r=u("p",{className:"msg",role:"status"}),o=u("input",{className:"long",id:"six","aria-label":e,placeholder:e,autocomplete:"off",autocapitalize:"none",spellcheck:!1});return u("form",{onsubmit(i){if(i.preventDefault(),at)return;let s=vn(o.value),c=Un(s);if(c){r.textContent=c;return}n(s,r)}},o,u("div",{className:"row"},u("button",{className:"go",textContent:t})),r)};async function Dt(e,t,n){at="y",n.textContent="Working, please wait. This takes a few seconds.",await new Promise(r=>setTimeout(r,60));try{return await xn(e,t)}finally{at=""}}function In(){D||(D={w:Array.from({length:6},kn),seen:!1});let e=u("button",{type:"button",className:"sec",textContent:"Back",onclick(){D=null,N(7)}});return D.seen?[u("h1",{textContent:"Now type them from your paper"}),u("p",{textContent:"This checks that what you wrote will really open it."}),_t("your six words","Lock it and save it",async(t,n)=>{if(t.join(" ")!==D.w.join(" ")){n.textContent="Those are not the same six words, or not in the same order. Look at them again.";return}let r=St(16);try{se={key:await Dt(t,r,n),salt:r}}catch{n.textContent="This computer could not lock it. Nothing was saved. Please try another browser.";return}D=null,it()}),u("div",{className:"row"},u("button",{type:"button",className:"sec",textContent:"Show me the words again",onclick(){D.seen=!1,W(!0)}}),e)]:[u("h1",{textContent:"Write these six words on paper"}),u("p",{textContent:"They open your Deed on any computer. Take your time."}),u("ol",{className:"words"},...D.w.map((t,n)=>u("li",{},u("span",{textContent:n+1}),t))),M("Write them by hand, in this order. Please do not photograph them or save them on a computer.","If the words are lost, nobody can open your Deed. Not you, not your family, not AT1C."),u("div",{className:"row"},u("button",{type:"button",className:"go",textContent:"I have written them down",onclick(){D.seen=!0,W(!0)}}),e)]}function Nn(){return[u("h1",{textContent:"This Deed of Life is locked"}),u("p",{textContent:"Type the six words that open it. They may be on paper, in an envelope kept with the will."}),_t("the six words","Open it",async(e,t)=>{let n=ot(ke.salt),r;try{r=await Dt(e,n,t)}catch{t.textContent="This computer could not open it. Please try another browser or another computer.";return}let o;try{o=An(ke,r)}catch{t.textContent="Those words do not open this file. Check each word, and the order.";return}h={...Ht(),...o,at:7},se={key:r,salt:n},ke=null,W(!0)})]}function qn(){let e=h.f,t=(e.standin||"").trim(),n=(e.executor||"").trim(),r=t&&t.toLowerCase()===n.toLowerCase(),o=t||"the person who steps in",a=r?"somebody else you trust":n||"the person who looks after everything",i=(l,...p)=>u("section",{className:"step"},u("h2",{textContent:l}),...p),s=l=>u("p",{textContent:l}),c=(e.extra||"").trim();return[u("h1",{textContent:"Saved. Now give each person their part."}),u("p",{textContent:"Your Deed is locked in the file you just found. Now other people need their part of it."}),i("1. Write the family card",s("Copy this onto a card by hand, or print it. Give one to "+o+" and keep one where people will look, such as inside a kitchen cupboard. It needs no computer."),u("section",{className:"sheet"},u("h2",{textContent:"Family card for "+(e.name||"...")}),u("ul",{},B("Call ",E(e.ring)," on ",E(e.phone)),B("Doctor: ",E(e.doctor)),B("Medicines: ",E(e.meds)),B("Allergies: ",E(e.allergy)),B("Papers: ",E(e.papers)),B("My Deed of Life: "+o+" has the file. "+(c?"A spare copy of it is with "+c+". ":"")+a[0].toUpperCase()+a.slice(1)+" has the six words. It takes both to open."))),u("div",{className:"row"},u("button",{type:"button",className:"sec",textContent:"Print the card",onclick(){print()}}))),i("2. Give the file to "+o,s("Put it on a memory stick, or send it. It is locked, so nobody can read it without the six words.")),i("3. Give the same file to "+(c||"somebody outside your home"),s("This is the spare. It is locked too. Do not give them the words. A solicitor is a good choice, beside your will.")),i("4. Give the six words to "+a,s("Put the paper in a sealed envelope. Never send the words with the file."),r?s("You chose the same person for both jobs. It is safer if somebody else holds the words."):null),i("Keep your own copy of both",s("Keep the words and the file in different places, and tell "+a+" where your words are. When you change your Deed, give everybody who has the file the new one. The six words stay the same.")),M("While you are ill: "+o+" uses the card, and opens the Deed with "+a+" if more is needed.","After you die: "+(n||"the person who looks after everything")+" opens it with "+(r?"the person who holds the words":o)+", and tells each person in the family what is theirs.","If something happens to both you and "+o+": "+a+" opens the spare copy.","Anyone who has both the file and the words can read all of it, at any time. Choose two people you trust."),u("div",{className:"row"},u("button",{type:"button",className:"sec",textContent:"Back to my Deed",onclick(){N(7)}}))]}function Hn(){return[u("h1",{textContent:"Whatever happens, your people know what to do."}),u("p",{textContent:"Seven stepping stones. On each one you fill in a few blanks, in plain words. At the other side you lock it and save it as one file."}),u("p",{textContent:"It is a letter to your people. It is not a will or a legal deed, and it gives nothing away."}),u("p",{textContent:"It is saved only when you press Save at the end. If you close this page before then, what you typed is gone."}),u("div",{className:"row"},u("button",{type:"button",className:"go",textContent:"Take the first step",onclick(){N(0)}}))]}function W(e){Ot=0;let t=document.getElementById("cross"),n=document.getElementById("home");t.querySelectorAll(".st").forEach(a=>a.remove()),Cn.forEach((a,i)=>{let s=h.at===i,c=u("button",{type:"button",disabled:!!ke,className:"st"+(h.done[i]?" done":"")+(s?" now":""),"aria-label":`Stone ${i+1}: ${a}${h.done[i]?", done":""}${s?", you are here":""}`,title:a,onclick(){D=null,N(i)}},u("i",{textContent:h.done[i]?"\u2713":i+1}));s&&c.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 30 56" aria-hidden="true"><circle cx="15" cy="9" r="8" fill="#f3d9bd"/><path d="M5 40V28q0-9 10-9t10 9v12z" fill="#e4572e"/><path d="M9 40h5v15H9zM16 40h5v15h-5z" fill="#e8e8e8"/></svg>'),t.insertBefore(c,n)}),n.classList.toggle("lit",h.at>=7);let r=document.getElementById("main"),o;if(ke)o=Nn();else if(h.at<0)o=Hn();else if(h.at===7)o=Tn();else if(h.at===8)o=In();else if(h.at===9)o=qn();else if(h.at===10)o=Sn();else{let[a,i,...s]=jn[h.at]();o=[u("h1",{textContent:a}),u("p",{textContent:i}),...s,u("div",{className:"row"},u("button",{type:"button",className:"go",textContent:h.at===6?"Reach the other side":"Next stone",onclick(){h.done[h.at]=!0,N(h.at+1)}}),u("button",{type:"button",className:"sec",textContent:"Back",onclick(){N(h.at-1)}}),u("button",{type:"button",className:"sec",textContent:"Skip for now",onclick(){h.done[h.at]=!1,N(h.at+1)}}))]}r.replaceChildren(...o.filter(Boolean)),e&&(scrollTo(0,0),r.focus({preventScroll:!0}))}addEventListener("beforeunload",e=>{le&&(e.preventDefault(),e.returnValue="")});W(!1);})();</script>
+</body>
+</html>
