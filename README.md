@@ -19,10 +19,25 @@ No valid receipt, no action, for everything routed through an AT1C gate.
 ## Try it
 
 ```bash
-npm install @at1c/sdk
+npx @at1c/sdk setup
 ```
 
-Or clone the repo and run the full test suite (over 100 tests):
+One command: it makes your key, a pretend agent asks you something, you answer, and you hold your first signed receipt. Nothing is sent anywhere. (Node 20.19 or newer.)
+
+Then, in your own code:
+
+```js
+import { AT1C } from '@at1c/sdk' // npm install @at1c/sdk
+
+const at1c = new AT1C({ authority: 'local#me', audience: 'my-project' }) // the names from setup
+
+await at1c.enforce(
+  { agentId: 'my-agent', action: 'send_email', resource: 'sam@example.com', payload: { text: 'Hi' } },
+  (payload) => sendEmail(payload), // runs only if you say yes
+)
+```
+
+Or clone the repo and run the full test suite (over 400 tests):
 
 ```bash
 git clone https://github.com/at1c-protocol/at1c-protocol-official.git

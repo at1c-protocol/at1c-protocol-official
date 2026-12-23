@@ -1,6 +1,6 @@
 import { AT1C } from '../../packages/sdk/src/client'
 
-// Setup (once): node tools/new-authority-key.mjs "<your authority>", then put the printed record in trusted-keys.json.
+// Setup (once): npx @at1c/sdk setup --name "<your authority>"
 // Run:          AT1C_AUTHORITY="<your authority>" npx tsx examples/ai-agent-demo/index.ts
 async function main() {
   const authority = process.env.AT1C_AUTHORITY

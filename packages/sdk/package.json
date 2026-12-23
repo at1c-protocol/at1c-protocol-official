@@ -1,6 +1,6 @@
 {
   "name": "@at1c/sdk",
-  "version": "4.4.0",
+  "version": "4.5.0",
   "description": "AI asks first: signed human approval for AI agent actions",
   "keywords": [
     "ai-agents",
@@ -14,8 +14,12 @@
   ],
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "bin": {
+    "at1c": "bin/at1c.mjs"
+  },
   "files": [
     "dist",
+    "bin",
     "README.md",
     "LICENSE"
   ],
@@ -28,7 +32,6 @@
   "author": "AT1C Protocol",
   "license": "MIT",
   "dependencies": {
-    "@noble/hashes": "^1.4.0",
     "@noble/post-quantum": "^0.7.1"
   },
   "devDependencies": {
@@ -37,7 +40,7 @@
     "vitest": "^4.1.11"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.19.0"
   },
   "repository": {
     "type": "git",

@@ -19,6 +19,8 @@ AT1C is a human-signed, single-use, scope-bound approval receipt that a gate ver
 
 The wire format is defined in `spec/receipt.md` (receipt format "3"). Where this README and the spec disagree, the spec wins.
 
+> **New in 4.5:** `npx @at1c/sdk setup`, from nothing to your first signed yes. The locked key file (`spec/key-file.md`) is included for early use. Node 20.19 or newer is needed; earlier versions said 18, but the signing library needs 20.19.
+
 > **4.0.0 is a breaking release (receipt format 3).** Your receipts no longer carry the agent's free-text description. It now travels in the private attachment, so a receipt you share or time-stamp cannot carry a hidden message in the agent's wording. Receipts are signed under a new label, `AT1C/receipt/v3`. Gates accept format 3 only; older format 2 receipts (for example in `.at1c/receipts/`) are still checked by the audit. See "Upgrading from 3.x" below.
 
 > **New in 3.1: receipts for code changes.** An AI agent's change only lands on your branch when you have signed for exactly those files. See "Repository receipts" below.
@@ -27,40 +29,30 @@ The wire format is defined in `spec/receipt.md` (receipt format "3"). Where this
 
 License: MIT
 
-## Install
+## Your first yes, in one command
+
+```bash
+npx @at1c/sdk setup
+```
+
+It makes your key, sets up the folder you are in, and lets a pretend agent ask you something. Answer `y` or `n`, and you have your first signed receipt. Nothing is sent anywhere. Needs Node 20.19 or newer.
+
+What it leaves behind:
+
+| | |
+|---|---|
+| `~/at1c-secrets/local_me.mldsa65.json` | Your secret key, in your home folder, readable only by you. Back it up. If it is lost, you can no longer sign with it; if it leaks, set `"revoked": true` for it in `trusted-keys.json`. |
+| `trusted-keys.json` | The public half. The Gate trusts only the keys listed here. |
+| `at1c.json` | Which key and gate name this folder uses. No secrets. |
+| `receipts.json`, `.at1c/` | What you approved, and the used receipts. Git is told to ignore them. |
+
+Run it again any time: it never replaces a key or changes what is already there. To choose the names yourself: `npx @at1c/sdk setup --name "did:web:example.com#user-1" --gate gate.example.com`.
+
+Then add it to your project:
 
 ```bash
 npm install @at1c/sdk
 ```
-
-## Setup (once)
-
-1. Create an approver key. The secret stays in a mode-600 file and is never printed:
-
-   ```bash
-   node tools/new-authority-key.mjs "did:web:example.com#user-1"
-   ```
-
-   This prints a public key record.
-
-2. Put that record in `trusted-keys.json` (the Gate pins this; see `trusted-keys.example.json`):
-
-   ```json
-   {
-     "allowed_algs": ["ML-DSA-65"],
-     "keys": {
-       "did:web:example.com#user-1": {
-         "alg": "ML-DSA-65",
-         "public_key": "<b64url>",
-         "valid_from": "2026-10-13T00:00:00Z",
-         "valid_until": "2027-10-13T00:00:00Z",
-         "revoked": false
-       }
-     }
-   }
-   ```
-
-3. Back up the secret key file. If it is lost, receipts can no longer be signed; if it leaks, set `"revoked": true`.
 
 ## Quick start
 
@@ -68,8 +60,8 @@ npm install @at1c/sdk
 import { AT1C } from '@at1c/sdk'
 
 const at1c = new AT1C({
-  authority: 'did:web:example.com#user-1',
-  audience:  'gate.example.com', // the name of this gate; every receipt is made for exactly this name
+  authority: 'local#me',    // the two names in your at1c.json
+  audience:  'my-project',  // the name of this gate; every receipt is made for exactly this name
 })
 
 const result = await at1c.enforce(
