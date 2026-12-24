@@ -77,13 +77,24 @@
   .hero-rule { border: none; border-top: 1px solid var(--gold-deep); width: 60%; margin: 0 auto 2.5rem; }
   .hero-sub { font-size: clamp(0.95rem, 2.5vw, 1.25rem); color: #FFFFFF; max-width: 56ch; margin: 0 auto 1rem; line-height: 1.6; }
   .hero-sub em { color: #FFFFFF; font-style: normal; font-weight: bold; }
-  .hero-tagline { font-size: 0.9rem; color: #FFFFFF; margin-bottom: 3rem; font-style: italic; }
+  .hero-tagline { font-size: 0.9rem; color: #FFFFFF; margin: 0 auto 3rem; font-style: italic; }
   .hero-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-bottom: 2.5rem; }
+  .deed { background: #F5F8F7; color: #1C2B30; padding: 5rem 0; }
+  .deed .section-label { color: #1F5560; }
+  .deed .section-title, .deed h3, .deed p { color: #1C2B30; }
+  .deed-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.1rem; margin: 2rem 0; }
+  .deed-grid > div { background: #E2EDEC; border-radius: 8px; padding: 1.3rem 1.4rem; }
+  .deed-grid h3 { margin: 0 0 0.5rem; font-size: 1.15rem; }
+  .deed-grid p { margin: 0; }
+  .deed-actions { display: flex; flex-wrap: wrap; gap: 1rem 1.6rem; align-items: center; }
+  .deed-go { background: #1F5560; color: #FFFFFF; padding: 0.9rem 2rem; border-radius: 8px; font-weight: bold; text-decoration: none; display: inline-block; }
+  .deed-go:hover, .deed-go:focus { background: #17434C; color: #FFFFFF; }
+  .deed-more { color: #1F5560; text-decoration: underline; }
   .btn-primary { background: var(--gold-deep); color: var(--white); padding: 0.8rem 2rem; font-family: var(--serif); font-size: 1rem; font-weight: bold; border: 1px solid var(--gold-mid); cursor: pointer; transition: background 0.15s; text-decoration: none; display: inline-block; }
   .btn-primary:hover { background: var(--gold-mid); color: var(--white); text-decoration: none; }
   .btn-secondary { background: transparent; color: #FFFFFF; padding: 0.8rem 2rem; font-family: var(--serif); font-size: 1rem; border: 1px solid var(--gold-deep); cursor: pointer; transition: all 0.15s; text-decoration: none; display: inline-block; }
   .btn-secondary:hover { background: var(--gold-deep); color: var(--white); text-decoration: none; }
-  .hero-meta { font-size: 0.8rem; color: #FFFFFF; letter-spacing: 0.06em; }
+  .hero-meta { margin-left: auto; margin-right: auto; font-size: 0.8rem; color: #FFFFFF; letter-spacing: 0.06em; }
   .hero-meta span { color: #FFFFFF; margin: 0 0.4em; }
 
   /* TRUST QUOTE */
@@ -286,7 +297,8 @@
     </p>
     <p class="hero-tagline">The evidence layer for proof of human control of AI</p>
     <div class="hero-actions">
-      <a href="https://at1c.com/users/join.php" class="btn-primary">Register your agent</a>
+      <a href="https://at1c.com/Deed-of-Life.html" class="btn-primary">Create your Deed of Life</a>
+      <a href="https://at1c.com/users/join.php" class="btn-secondary">Register your agent</a>
       <a href="https://github.com/at1c-protocol/at1c-protocol-official" class="btn-secondary">AT1C Human Proof</a>
     </div>
     <p class="hero-meta">
@@ -299,11 +311,29 @@
 <div class="trust-quote">
   <div class="wrap">
     <blockquote>"Don't trust us. Verify the receipt."</blockquote>
-    <p style="margin-top:1.2rem;font-size:0.88rem;color:#FFFFFF;letter-spacing:0.04em;">
-      Read the <a href="https://at1c.com/AT1C_Founding_Document.html" style="color:#FFFFFF;font-weight:bold;text-decoration:underline;">AT1C Founding Document</a> the principles, architecture, and vision behind the protocol.
+    <p style="margin:1.2rem auto 0;font-size:0.88rem;color:#FFFFFF;letter-spacing:0.04em;">
+      Read the <a href="https://at1c.com/AT1C_Founding_Document.html" style="color:#FFFFFF;font-weight:bold;text-decoration:underline;">AT1C Founding Document</a>: the principles, architecture, and vision behind the protocol.
     </p>
   </div>
 </div>
+
+<!-- DEED OF LIFE -->
+<section class="deed" id="deed">
+  <div class="wrap">
+    <div class="section-label">AT1C Deed of Life</div>
+    <h2 class="section-title">Your instructions. Your authority. Your continuity.</h2>
+    <p>Record whom you nominate, what you own, and how your affairs and AI agents are to be managed during incapacity and after death. Seven guided steps, signed with your own key.</p>
+    <div class="deed-grid">
+      <div><h3>Certainty</h3><p>The people you choose know whom to call, what to pay and what you decided, from the first hour.</p></div>
+      <div><h3>Confidentiality</h3><p>Your representative sees what is needed to act. Who inherits stays sealed until after your death.</p></div>
+      <div><h3>Sovereignty</h3><p>Encrypted on your device and held by you. Free and open source, with no account and no platform.</p></div>
+    </div>
+    <div class="deed-actions">
+      <a class="deed-go" href="https://at1c.com/Deed-of-Life.html">Create your Deed</a>
+      <a class="deed-more" href="https://github.com/at1c-protocol/at1c-protocol-official/tree/main/deed">Legal standing and security design</a>
+    </div>
+  </div>
+</section>
 
 <!-- PROBLEM -->
 <section class="problem">
