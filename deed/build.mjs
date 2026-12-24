@@ -10,7 +10,8 @@ import { shell } from './src/shell.mjs'
 
 const here = import.meta.dirname
 const out = path.join(here, 'Deed-of-Life.html')
-const args = [path.join(here, 'src/app.js'), '--bundle', '--minify', '--format=iife', '--charset=ascii', '--target=es2020', '--legal-comments=inline']
+const args = [path.join(here, 'src/app.js'), '--bundle', '--minify', '--format=iife', '--charset=ascii', '--target=es2020', '--legal-comments=inline',
+  '--alias:crypto=' + path.join(here, 'src/shim-crypto.mjs'), '--alias:child_process=' + path.join(here, 'src/shim-crypto.mjs'), '--inject:' + path.join(here, 'src/shim-crypto.mjs')]
 const env = { ...process.env, NODE_PATH: path.join(here, '../packages/sdk/node_modules') }
 const [cmd, first] = process.env.ESBUILD ? [process.env.ESBUILD, []] : ['npx', ['--yes', 'esbuild@0.28.2']]
 const js = execFileSync(cmd, [...first, ...args], { env, encoding: 'utf8', cwd: path.join(here, 'src') }).trimEnd()
