@@ -1,4 +1,4 @@
-// The three things AT1C's receipt code asks of Node, given by the browser instead. Lets deed/src/app.js use the
+// The three things AT1C's receipt code asks of Node, given by the browser instead. Lets keys-of-life/src/app.js use the
 // SDK's own approver and verifier unchanged. build.mjs puts these in place.
 import { sha256 } from '@noble/hashes/sha2.js'
 const te = new TextEncoder()
@@ -23,5 +23,5 @@ export const Buffer = {
     return { toString(to) { if (to === 'base64url') return b64u(u); if (to === 'hex') return hex(u); throw new Error('only base64url or hex') } }
   },
 }
-// The SDK's repository code is never used by the Deed. If it were ever reached, it stops here.
+// The SDK's repository code is never used by Keys of Life. If it were ever reached, it stops here.
 export const execFileSync = () => { throw new Error('not available in a browser') }

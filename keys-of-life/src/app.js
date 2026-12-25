@@ -1,7 +1,7 @@
-/*! AT1C Deed of Life. MIT licence, https://github.com/at1c-protocol/at1c-protocol-official
+/*! AT1C Keys of Life. MIT licence, https://github.com/at1c-protocol/at1c-protocol-official
  * Includes @noble/hashes, @noble/ciphers, @noble/curves and @noble/post-quantum, MIT licence, (c) Paul Miller (https://paulmillr.com).
  * Includes the EFF large word list, (c) 2016 Electronic Frontier Foundation, CC BY 3.0 US, with four words left out. */
-// One file, any computer with a browser, no internet connection. The format is described in deed/README.md.
+// One file, any computer with a browser, no internet connection. The format is described in keys-of-life/README.md.
 import { scryptAsync } from '@noble/hashes/scrypt.js'
 import { sha256 } from '@noble/hashes/sha2.js'
 import { gcm } from '@noble/ciphers/aes.js'
@@ -12,7 +12,7 @@ import { verifyReceiptV3, attachmentHashOf, jcs } from '../../packages/sdk/src/v
 import { shell } from './shell.mjs'
 
 // ---------------------------------------------------------------- encryption
-const LABEL='AT1C/deed/v1',OLD='AT1C/deed/v0',KDF={N:131072,r:8,p:1,dkLen:32},enc=new TextEncoder(),dec=new TextDecoder()
+const LABEL='AT1C/keys/v1',DEED1='AT1C/deed/v1',OLD='AT1C/deed/v0',KDF={N:131072,r:8,p:1,dkLen:32},enc=new TextEncoder(),dec=new TextDecoder()
 const rnd=k=>crypto.getRandomValues(new Uint8Array(k))
 const b64=u=>{let s='';for(const c of u)s+=String.fromCharCode(c);return btoa(s)},un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
 const hex=u=>Array.from(u,x=>x.toString(16).padStart(2,'0')).join('')
@@ -24,14 +24,15 @@ const keyFrom=(w,salt)=>scryptAsync(enc.encode(w.join(' ')),salt,{...KDF,asyncTi
 const PAD=4096 // the size of the encrypted part says little about how much it holds
 const pack=o=>{const j=enc.encode(JSON.stringify(o)),p=new Uint8Array(Math.ceil((j.length+4)/PAD)*PAD);new DataView(p.buffer).setUint32(0,j.length);p.set(j,4);return p}
 const unpack=p=>JSON.parse(dec.decode(p.subarray(4,4+new DataView(p.buffer,p.byteOffset).getUint32(0))))
-// The Deed has two parts, each encrypted under its own random key: `care` (incapacity) and `estate` (after death).
+// The record has two parts, each encrypted under its own random key: `care` (incapacity) and `estate` (after death).
 // Four phrases, three slots:
 //   sign    Signing Phrase                                  both keys and the signing seed
 //   care    Continuity Phrase                               the care key alone
 //   estate  Executor's Phrase + Custodian's Phrase together both keys
 // AES-GCM does not tie a box to one key, so `bind` holds a mark of each part's key, checked on opening.
+// The product was first named Deed of Life. The 'deed' in these inner labels stays, so files made under that name still open.
 const mark=(part,key)=>b64(sha256.create().update(enc.encode('AT1C/deed-key/v1/'+part)).update(key).digest())
-const ROLES={sign:96,care:32,estate:64},aad=(r,what)=>enc.encode([LABEL,what,r.salt,r.bind.care,r.bind.estate,r.key].join('|'))
+const ROLES={sign:96,care:32,estate:64},aad=(r,what)=>enc.encode([r.file,what,r.salt,r.bind.care,r.bind.estate,r.key].join('|'))
 const seal=(key,bytes,ad)=>{const nonce=rnd(12);return{nonce:b64(nonce),box:b64(gcm(key,nonce,ad).encrypt(bytes))}}
 const unseal=(key,x,ad)=>gcm(key,un(x.nonce),ad).decrypt(un(x.box))
 const cat=(...a)=>{const u=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let i=0;for(const x of a){u.set(x,i);i+=x.length}return u}
@@ -48,24 +49,24 @@ function open(r,kek,roles){for(const role of roles){let p;try{p=unseal(kek,r.slo
 const CARE=['name','where','standin','executor','extra','t1','t2','ring','phone','doctor','meds','allergy','papers','cap','poa','poaAt'],some=(o,ks)=>Object.fromEntries(ks.filter(k=>o[k]!==undefined).map(k=>[k,o[k]]))
 const split=({f,bills,things,agents,done},copy,saved)=>[{f:some(f,CARE),bills,agents:agents.map(a=>some(a,['n','j','at','reg','lim','state','ill'])),copy,saved},{f:some(f,Object.keys(f).filter(k=>!CARE.includes(k))),things,agents:agents.map(a=>some(a,['own','ent','share','shareTo','gone','to'])),done}]
 const join=(c,e)=>({f:{...c.f,...(e?e.f:{})},bills:c.bills,things:e?e.things:[],agents:c.agents.map((a,i)=>({...a,...(e?e.agents[i]:{})})),done:e?e.done:[],copy:c.copy,saved:c.saved})
-// Deeds made with the first release (23 Dec 2026) had one phrase and no signature. They still open.
+// Files made with the first release (23 Dec 2026) had one phrase and no signature. They still open.
 const openOld=(b,key)=>unpack(gcm(key,un(b.nonce),enc.encode(OLD+b.salt)).decrypt(un(b.box)))
 
 // ---------------------------------------------------------------- signature: an AT1C receipt, format 3, made and checked by the SDK's own code
-const AUDIENCE='AT1C Deed of Life',AGENT='deed-of-life',TYPE='deed.execute'
-const STATEMENT='I have reviewed this Deed of Life and adopt it as my recorded instructions and consent.'
+const NAMES_IN={[LABEL]:{audience:'AT1C Keys of Life',agent:'keys-of-life',type:'keys.execute',resource:'Keys of Life, copy ',id:'keys#',statement:'I have reviewed these instructions and adopt them as my recorded wishes and consent.'},
+ [DEED1]:{audience:'AT1C Deed of Life',agent:'deed-of-life',type:'deed.execute',resource:'Deed of Life, copy ',id:'deed#',statement:'I have reviewed this Deed of Life and adopt it as my recorded instructions and consent.'}}
 const recordHash=r=>'sha256:'+hex(sha256(enc.encode(jcs(r))))
-const authorityOf=r=>'deed#'+hex(sha256(un(r.key))).slice(0,32)
-const request=(r,copy)=>({audience:AUDIENCE,agent_id:AGENT,agent_public_key:'',type:TYPE,class:'compensable',resource:'Deed of Life, copy '+copy,payload:{copy,record:recordHash(r),statement:STATEMENT}})
-function signatureOk(d){try{const r=d.record,{receipt,attachment}=d,p=attachment.payload,want=request(r,p.copy).payload
+const authorityOf=r=>NAMES_IN[r.file].id+hex(sha256(un(r.key))).slice(0,32)
+const request=(r,copy)=>{const x=NAMES_IN[r.file];return{audience:x.audience,agent_id:x.agent,agent_public_key:'',type:x.type,class:'compensable',resource:x.resource+copy,payload:{copy,record:recordHash(r),statement:x.statement}}}
+function signatureOk(d){try{const r=d.record,{receipt,attachment}=d,p=attachment.payload,x=NAMES_IN[r.file],want=request(r,p.copy).payload
  if(!Number.isSafeInteger(p.copy)||jcs(p)!==jcs(want))return false
  // Checked as an archive record: valid at the moment it was made. The key comes from the file, so the fingerprint on the Record of Execution is what ties it to a person.
  const at=new Date(receipt.issued_at),day=864e5
  return verifyReceiptV3(receipt,{now:at,pinned:{[authorityOf(r)]:{alg:'ML-DSA-65',public_key:b64(un(r.key)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),valid_from:new Date(+at-day).toISOString(),valid_until:new Date(+at+day).toISOString(),revoked:false}},allowedAlgs:['ML-DSA-65'],
-  expected:{audience:AUDIENCE,agent_id:AGENT,type:TYPE,resource:'Deed of Life, copy '+p.copy,payload_hash:attachmentHashOf(attachment)},nonces:{checkAndRecord:()=>true},revoked:new Set()}).ok}catch{return false}}
+  expected:{audience:x.audience,agent_id:x.agent,type:x.type,resource:x.resource+p.copy,payload_hash:attachmentHashOf(attachment)},nonces:{checkAndRecord:()=>true},revoked:new Set()}).ok}catch{return false}}
 
 // ---------------------------------------------------------------- document fingerprint: 40 digits covering the encrypted record, the key and the receipt
-// SHA-256, then scrypt so that each attempt to find a second Deed with the same fingerprint is slow, then 40 decimal digits.
+// SHA-256, then scrypt so that each attempt to find a second file with the same fingerprint is slow, then 40 decimal digits.
 async function fingerprint(d){const h=await scryptAsync(sha256(enc.encode(jcs(d))),enc.encode('AT1C/deed-check/v1'),{...KDF,asyncTick:20});let x=0n;for(const c of h)x=x*256n+BigInt(c);return(x%10n**40n).toString().padStart(40,'0')}
 const groups=t=>t.match(/.{1,5}/g).join(' ')
 let DOC=null,NUM='',SIGNED=false
@@ -76,7 +77,7 @@ const numEl=()=>$('b',{className:'num',textContent:NUM?groups(NUM):'Calculating.
 const isB64=(s,len)=>typeof s==='string'&&/^[A-Za-z0-9+/]+={0,2}$/.test(s)&&s.length%4===0&&(!len||un(s).length===len)
 const isOld=b=>!!b&&b.file===OLD&&isB64(b.salt,16)&&isB64(b.nonce,12)&&isB64(b.box)
 const boxOk=(x,len)=>!!x&&typeof x==='object'&&isB64(x.nonce,12)&&isB64(x.box,len)
-const isDoc=d=>{const r=d&&d.record;return!!r&&r.file===LABEL&&isB64(r.salt,16)&&!!r.bind&&isB64(r.bind.care,32)&&isB64(r.bind.estate,32)&&isB64(r.key,1952)&&!!r.slots&&Object.entries(ROLES).every(([k,n])=>boxOk(r.slots[k],n+16))&&boxOk(r.care)&&boxOk(r.estate)&&!!d.receipt&&!!d.attachment}
+const isDoc=d=>{const r=d&&d.record;return!!r&&(r.file===LABEL||r.file===DEED1)&&isB64(r.salt,16)&&!!r.bind&&isB64(r.bind.care,32)&&isB64(r.bind.estate,32)&&isB64(r.key,1952)&&!!r.slots&&Object.entries(ROLES).every(([k,n])=>boxOk(r.slots[k],n+16))&&boxOk(r.care)&&boxOk(r.estate)&&!!d.receipt&&!!d.attachment}
 const parse=t=>{try{const b=JSON.parse(t);return isOld(b)||isDoc(b)?b:null}catch{return null}}
 function docIn(html){const all=[...html.matchAll(/<script type="application\/json" id="box">([^<]*)<\/script>/g)];return all.length===1?parse(all[0][1]):null}
 let K=null,dirty=false,busy=false,issue=null,pending=null,reading='',LOCKED=parse(document.getElementById('box').textContent||'null')
@@ -113,7 +114,7 @@ const law=()=>{const w=S.f.where;if(LAW[w])return LAW[w];if(!COMING.includes(w))
 const more=(list,text)=>btn(text,()=>{list.push({});draw(false)})
 const why=(...t)=>$('div',{className:'why'},...t.map(P))
 const STONES=[
- ()=>['Your details','The Deed is prepared in your name and adapts to where you live.',
+ ()=>['Your details','Your record is prepared in your name and adapts to where you live.',
   say('Full name: ',inp(S.f,'name','your full name','l')),
   say('Country of residence: ',$('select',{id:'where','aria-label':'country of residence',onchange(){S.f.where=this.value;dirty=true}},$('option',{value:'',textContent:'select'}),$('optgroup',{label:'Local guidance available'},...NOW.map(v=>$('option',{value:v,textContent:LAW[v][0],selected:S.f.where===v}))),$('optgroup',{label:'Regional guidance, local detail to follow'},...COMING.map(v=>$('option',{value:v,textContent:v,selected:S.f.where===v}))),$('option',{value:'xx',textContent:LAW.xx[0],selected:S.f.where==='xx'}))),
   why('Your country of residence usually determines the rules for wills and powers of attorney. The final step shows the guidance that applies to you.')],
@@ -122,7 +123,7 @@ const STONES=[
   say('After my death, my executor is ',inp(S.f,'executor','executor'),'.'),
   say('A sealed copy is to be held by my custodian, ',inp(S.f,'extra','custodian, such as your solicitor','l'),'.'),
   say('In the event of a dispute, consult my protectors, ',inp(S.f,'t1','first protector'),' and ',inp(S.f,'t2','second protector'),'.'),
-  why('Couples complete one Deed each, and may name one another and the same executor.','Your custodian keeps a spare copy of your Deed. Choose someone at a different address, such as your solicitor, so that a copy is safe if your home is damaged by fire or flood.','Your will and power of attorney give these roles their legal authority. You record both in the final step.')],
+  why('Couples complete one record each, and may name one another and the same executor.','Your custodian keeps a spare copy of your sealed file. Choose someone at a different address, such as your solicitor, so that a copy is safe if your home is damaged by fire or flood.','Your will and power of attorney give these roles their legal authority. You record both in the final step.')],
  ()=>['Emergency information','The first page your representatives will need, available within minutes.',
   say('Primary contact: ',inp(S.f,'ring','contact name'),' Telephone: ',inp(S.f,'phone','telephone number')),
   say('Medical practice: ',inp(S.f,'doctor','doctor or practice','l')),
@@ -135,12 +136,12 @@ const STONES=[
   more(S.bills,'Add a payment'),
   say('Monthly limit for all payments: '+law()[1],inp(S.f,'cap','limit','s')),
   why('Your representative receives a clear schedule and a firm limit from the first day. Your power of attorney authorises them to pay on your behalf.')],
- ()=>['Assets and beneficiaries','Property, savings, photographs, digital assets: decide what happens to each.',
+ ()=>['Assets and beneficiaries','Property, savings, shares, royalties, photographs, digital assets: decide what happens to each.',
   ...S.things.map(t=>$('div',{className:'item'},say('Asset: ',inp(t,'n','asset'),' Held at: ',inp(t,'w','location or provider','l')),
    $('p',{},pick(t,'c','instruction for this asset',[['pass','Transfer'],['see','Share access'],['end','Destroy unread']],true)),
    t.c==='pass'||t.c==='see'?say(t.c==='pass'?'Transfer to ':'Share with ',inp(t,'to','beneficiary')):null)),
   more(S.things,'Add an asset'),
-  why('Beneficiaries stay confidential: this part is sealed until after your death.','Record where each asset is held, so nothing is lost or overlooked.','Keep passwords, PINs and full account numbers separate from this Deed, in a place you control. The choice is yours: on paper in a safe, on a hardware key, or in a password manager that you hold yourself.','Your will is what makes each gift legally binding. Check that your will and your Deed say the same thing.')],
+  why('Beneficiaries stay confidential: this part is sealed until after your death.','Record where each asset is held, so nothing is lost or overlooked.','Keep passwords, PINs and full account numbers separate from this record, in a place you control. The choice is yours: on paper in a safe, on a hardware key, or in a password manager that you hold yourself.','Your will is what makes each gift legally binding. Check that your will and this record say the same thing.')],
  ()=>['AI agents and systems','An agent is anything that acts for you: an AI assistant, a trading or booking system, a smart home, a robot. Decide who takes responsibility for each one, and which should stop.',
   ...S.agents.map((a,i)=>$('div',{className:'item'},H(`Agent ${i+1}`),
    say('Name: ',inp(a,'n','agent name'),' Its work for me: ',inp(a,'j','what it does for you','l')),
@@ -155,7 +156,7 @@ const STONES=[
    a.own!=='co'&&a.gone==='pass'?say('Transfer to ',inp(a,'to','new owner')):null)),
   more(S.agents,'Add an agent'),
   why('Every agent should answer to a named person. When an agent is transferred, the new owner approves its work with their own key and sets new limits, and your authority over it ends.','An agent owned by a business stays with that business. What passes on is your share and your role in approving its work, so check the shareholder or partnership agreement.','Some agents run under a provider\'s account or licence. Record the provider, so your representatives can ask how it is transferred.','Your choice of new owner is sealed until after your death.')],
- ()=>{const L=law();return['Legal instruments','Your Deed works beside these documents and helps your representatives act on them without delay.',
+ ()=>{const L=law();return['Legal instruments','Your Keys of Life work beside these documents and help your representatives act on them without delay.',
   say('Will: ',pick(S.f,'will','will',[['yes','In place'],['no','To be made']],true)),
   S.f.will==='yes'?say('Held at ',inp(S.f,'willAt','where the will is held','l')):null,
   say(L[2]+': ',pick(S.f,'poa','power of attorney',[['yes','In place'],['no','To be made']],true)),
@@ -166,10 +167,10 @@ const STONES=[
 const go=i=>{S.at=i;draw(true)}
 const T=(v,g='not yet provided')=>v&&v.trim()?$('b',{textContent:v.trim()}):$('span',{className:'gap',textContent:g})
 const li=(...k)=>$('li',{},...k),money=v=>v&&v.trim()?law()[1]+v.trim():'',H=t=>$('h2',{textContent:t})
-const notice=()=>$('p',{className:'legal'},$('b',{textContent:'Legal notice. '}),'The Deed of Life is a record of your instructions and consent. It supports a will, power of attorney or trust, and those instruments take precedence. Requirements differ between jurisdictions. Guidance shown is general information, not legal advice. This is an early release and has not yet been independently audited.')
+const notice=()=>$('p',{className:'legal'},$('b',{textContent:'Legal notice. '}),'AT1C Keys of Life is a record of your instructions and consent. It supports a will, power of attorney or trust, and those instruments take precedence. It does not transfer property. Requirements differ between jurisdictions. Guidance shown is general information, not legal advice. This is an early release and has not yet been independently audited.')
 
 const tidyEnd=t=>t.trim().replace(/[.\s]+$/,'')
-const facts=x=>[['j','Purpose'],['at','Runs on'],['reg','Registration'],['lim','Limits']].filter(([k])=>x[k]&&x[k].trim()).map(([k,l])=>` ${l}: ${tidyEnd(x[k])}.`).join('')+(x.state==='off'?' Paused when this Deed was signed.':'')
+const facts=x=>[['j','Purpose'],['at','Runs on'],['reg','Registration'],['lim','Limits']].filter(([k])=>x[k]&&x[k].trim()).map(([k,l])=>` ${l}: ${tidyEnd(x[k])}.`).join('')+(x.state==='off'?' Paused when this record was signed.':'')
 const after=x=>x.own==='co'?[': held through ',T(x.ent,'business not yet named'),'. Share',x.share&&x.share.trim()?' ('+x.share.trim()+')':'',' passes to ',T(x.shareTo,'new shareholder not yet named'),'. Approval role passes to ',T(x.to,'new approver not yet named'),'.']:x.gone==='pass'?[': transfer to ',T(x.to,'new owner not yet named'),'.']:[x.gone==='stop'?': terminate.':': not yet decided.']
 function deed(){const f=S.f,ill=S.view==='ill'||reading==='care',b=S.bills.filter(x=>x.n),t=S.things.filter(x=>x.n),a=S.agents.filter(x=>x.n)
  const gaps=[],need=(i,ok,x)=>ok||gaps.push([i,x])
@@ -184,11 +185,11 @@ function deed(){const f=S.f,ill=S.view==='ill'||reading==='care',b=S.bills.filte
   H('AI agents and systems'),a.length?$('ul',{},...a.map(x=>li($('b',{textContent:x.n}),...after(x)))):P('None recorded.'))
  if(gaps.length&&!reading)sheet.append(H('To complete'),$('ul',{},...gaps.map(([i,x])=>li($('button',{type:'button',textContent:x[0].toUpperCase()+x.slice(1),onclick(){go(i)}})))))
  const tab=(v,x)=>$('button',{type:'button',textContent:x,'aria-pressed':String(S.view===v),onclick(){S.view=v;draw(false)}})
- return[$('h1',{textContent:reading?'Deed of Life: '+who:gaps.length?'Your Deed is taking shape':'Your Deed is complete'}),
+ return[$('h1',{textContent:reading?'Keys of Life: '+who:gaps.length?'Your instructions are taking shape':'Your instructions are complete'}),
   reading==='care'?P('This part covers incapacity. Instructions after death are sealed separately, and open with the Executor\'s and Custodian\'s Phrases together.'):null,
   P(S.saved?`Copy ${S.copy}, executed ${S.saved}${dirty?', with changes not yet signed':''}. The highest copy number is the current one.`:'Review what your representatives will see, then sign it.'),
   reading==='care'?null:$('div',{className:'tabs'},$('span',{className:'pick'},tab('ill','During incapacity'),tab('gone','After death'))),sheet,
-  reading?row(btn('Print',()=>printOnly(sheet))):row(btn(K&&DOC?'Sign a new copy':'Sign your Deed',()=>K?execute():go(8),1),K&&DOC?btn('Distribution',()=>go(9)):null,btn('Edit',()=>go(0)),btn('Print',()=>printOnly(sheet))),
+  reading?row(btn('Print',()=>printOnly(sheet))):row(btn(K&&DOC?'Sign a new copy':'Sign your instructions',()=>K?execute():go(8),1),K&&DOC?btn('Distribution',()=>go(9)):null,btn('Edit',()=>go(0)),btn('Print',()=>printOnly(sheet))),
   ...(DOC?verifyPanel():[]),notice()]}
 // Print one sheet, not every sheet on the page.
 function printOnly(el){const all=[...document.querySelectorAll('.sheet')];all.forEach(e=>e.classList.toggle('skip',e!==el));addEventListener('afterprint',()=>all.forEach(e=>e.classList.remove('skip')),{once:true});print()}
@@ -207,11 +208,11 @@ function verifyPanel(){const m=$('p',{className:'msg',role:'status'}),i=$('input
 function download(text,name,type){const u=URL.createObjectURL(new Blob([text],{type})),a=$('a',{href:u,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 
 // ---------------------------------------------------------------- execution
-const fileName=()=>`Deed-of-Life-copy-${S.copy}.html`
+const fileName=()=>`Keys-of-Life-copy-${S.copy}.html`
 function execute(){const copy=(S.copy||0)+1,saved=longDate(Date.now()),record=lock(...split(S,copy,saved)),req=request(record,copy)
  pending={copy,saved,record,req,text:renderRequest(req,'')};go(11)}
 function executePage(){const m=$('p',{className:'msg',role:'status'})
- return[$('h1',{textContent:'Sign your Deed'}),$('p',{className:'statement',textContent:STATEMENT}),
+ return[$('h1',{textContent:'Sign your instructions'}),$('p',{className:'statement',textContent:pending.req.payload.statement}),
   P('Your signature is made on this device with your own post-quantum key. It is issued as an AT1C receipt and travels inside the document.'),
   row(btn('Sign and save',async()=>{if(busy)return;busy=true;const p=pending
    try{const a=new LocalKeyApprover({authority:authorityOf(p.record),seed:K.seed,prompt:async t=>t===p.text}),{receipt,attachment}=await a.approve(p.req),d={record:p.record,receipt,attachment}
@@ -220,7 +221,7 @@ function executePage(){const m=$('p',{className:'msg',role:'status'})
   $('details',{},$('summary',{textContent:'The exact text you are signing'}),$('p',{className:'mono',textContent:pending.text}))]}
 function saveFile(){download(shell(document.getElementById('css').textContent,document.getElementById('code').textContent,JSON.stringify(DOC)),fileName(),'text/html')}
 // The page cannot see whether the browser kept the file, so it asks before it says "saved".
-function checkPage(){return[$('h1',{textContent:'Confirm your file'}),P('Your signed Deed has been sent to your Downloads folder. Please confirm that this file is there:'),
+function checkPage(){return[$('h1',{textContent:'Confirm your file'}),P('Your signed file has been sent to your Downloads folder. Please confirm that this file is there:'),
  $('section',{className:'sheet'},$('b',{textContent:fileName()})),
  row(btn('Confirmed',()=>{dirty=false;go(9)},1),btn('Save it again',saveFile)),
  why('If the file does not appear, check for a blocked download notice in your browser, and keep this page open.')]}
@@ -228,9 +229,9 @@ const wrongWords=w=>w.length!==6?`${w.length} word${w.length===1?'':'s'} entered
 const typed=(label,button,then)=>{const m=$('p',{className:'msg',role:'status'}),i=$('input',{className:'long',id:'six','aria-label':label,placeholder:label,autocomplete:'off',autocapitalize:'none',spellcheck:false})
  return $('form',{async onsubmit(e){e.preventDefault();if(busy)return;const w=tidy(i.value),bad=wrongWords(w);if(bad){m.textContent=bad;return}busy=true;try{await then(w,m)}finally{busy=false}}},i,row($('button',{className:'go',textContent:button})),m)}
 const named=k=>(S.f[k]||'').trim()
-const PH=()=>[['Signing Phrase',named('name'),'Yours alone. It opens, amends and signs your whole Deed.','Keep it private. It is the authority behind your signature.'],
- ['Continuity Phrase',named('standin')||'Representative','For your representative. It opens the instructions for incapacity, and nothing about your estate.','Opens the incapacity instructions in the Deed of Life. Use it if the owner is unable to act.'],
- ['Executor\'s Phrase',named('executor')||'Executor','For your executor. It opens your instructions after death, only together with the Custodian\'s Phrase.','After the owner\'s death, take the death certificate, or a court declaration of presumed death, to the custodian: '+(named('extra')||'the custodian')+'. The two phrases together open the Deed of Life.'],
+const PH=()=>[['Signing Phrase',named('name'),'Yours alone. It opens, amends and signs your whole record.','Keep it private. It is the authority behind your signature.'],
+ ['Continuity Phrase',named('standin')||'Representative','For your representative. It opens the instructions for incapacity, and nothing about your estate.','Opens the incapacity instructions in the Keys of Life file. Use it if the owner is unable to act.'],
+ ['Executor\'s Phrase',named('executor')||'Executor','For your executor. It opens your instructions after death, only together with the Custodian\'s Phrase.','After the owner\'s death, take the death certificate, or a court declaration of presumed death, to the custodian: '+(named('extra')||'the custodian')+'. The two phrases together open the Keys of Life file.'],
  ['Custodian\'s Phrase',named('extra')||'Custodian','For your custodian. It opens nothing alone, and is released to your executor only after death.','Release this phrase only to the executor, '+(named('executor')||'as named by the owner')+', on sight of a death certificate or a court declaration of presumed death.']]
 function issuePage(){if(!issue)issue={w:Array.from({length:4},phrase),k:0,seen:false}
  const{k,w,seen}=issue,[name,who,what,keep]=PH()[k],leave=btn('Cancel',()=>{issue=null;go(7)}),count=$('p',{className:'count',textContent:`Phrase ${k+1} of 4`})
@@ -251,9 +252,9 @@ function openPage(){const old=isOld(LOCKED),d=LOCKED,salt=un((old?d:d.record).sa
  const NO='This browser could not open the file. Please try another browser or computer.',got=x=>x&&{...x,data:join(x.care,x.estate)}
  const one=typed(old?'six words':'Continuity Phrase or Signing Phrase','Open',async(w,m)=>{await tell(m);let k;try{k=await keyFrom(w,salt)}catch{m.textContent=NO;return}
   let o=null;try{o=old?{data:openOld(d,k),keys:null}:got(open(d.record,k,['sign','care']))}catch{}show(o,m)})
- if(old)return[$('h1',{textContent:'This Deed of Life is sealed'}),P('Enter the six words to open it.'),one]
+ if(old)return[$('h1',{textContent:'These Keys of Life are sealed'}),P('Enter the six words to open it.'),one]
  const m=$('p',{className:'msg',role:'status'}),field=(id,l)=>$('input',{className:'long',id,'aria-label':l,placeholder:l,autocomplete:'off',autocapitalize:'none',spellcheck:false}),a=field('exec','Executor\'s Phrase'),b=field('cust','Custodian\'s Phrase')
- return[$('h1',{textContent:'This Deed of Life is sealed'}),
+ return[$('h1',{textContent:'These Keys of Life are sealed'}),
   $('section',{className:'step'},H('During incapacity'),P('Representatives enter the Continuity Phrase. The owner may enter the Signing Phrase.'),one),
   $('section',{className:'step'},H('After death'),P('The executor and the custodian enter their phrases together.'),
    $('form',{async onsubmit(e){e.preventDefault();if(busy)return;const x=tidy(a.value),y=tidy(b.value),bad=[['Executor\'s Phrase',x],['Custodian\'s Phrase',y]].map(([l,w])=>[l,wrongWords(w)]).find(z=>z[1]);if(bad){m.textContent=bad[0]+': '+bad[1];return}
@@ -261,26 +262,27 @@ function openPage(){const old=isOld(LOCKED),d=LOCKED,salt=un((old?d:d.record).sa
   ...verifyPanel()]}
 function handPage(){const f=S.f,a=(f.standin||'').trim(),b=(f.executor||'').trim(),x=(f.extra||'').trim(),A=a||'your representative',B=b||'your executor',X=x||'your custodian',one=a&&a.toLowerCase()===b.toLowerCase()
  const step=(h,...k)=>$('section',{className:'step'},H(h),...k),print1=t=>row(btn(t,e=>printOnly(e.target.closest('.step').querySelector('.sheet')))),line=t=>$('p',{className:'line',textContent:t})
- return[$('h1',{textContent:'Your Deed is signed and sealed'}),P('Six short steps put it in the right hands.'),
+ return[$('h1',{textContent:'Your Keys of Life are signed and sealed'}),P('Six short steps put them in the right hands.'),
   step('1. Emergency Information Card',P('Print it or copy it by hand. Give one to '+A+' and keep one in a prominent place at home.'),
-   $('section',{className:'sheet'},H('Emergency Information: '+(f.name||'...')),$('ul',{},li('Call ',T(f.ring),' on ',T(f.phone)),li('Medical practice: ',T(f.doctor)),li('Medication: ',T(f.meds)),li('Allergies: ',T(f.allergy)),li('Documents: ',T(f.papers)),li('Deed of Life: file held by '+(a||'my representative')+(x?' and '+x:'')+'. Executor: '+(b||'to be named')+'.'))),print1('Print the card')),
+   $('section',{className:'sheet'},H('Emergency Information: '+(f.name||'...')),$('ul',{},li('Call ',T(f.ring),' on ',T(f.phone)),li('Medical practice: ',T(f.doctor)),li('Medication: ',T(f.meds)),li('Allergies: ',T(f.allergy)),li('Documents: ',T(f.papers)),li('Keys of Life: file held by '+(a||'my representative')+(x?' and '+x:'')+'. Executor: '+(b||'to be named')+'.'))),print1('Print the card')),
   step('2. Record of Execution',P('Your handwritten signature confirms that this document, and the key that signed it, are yours.'),
-   $('section',{className:'sheet'},H('Record of Execution'),P('AT1C Deed of Life, copy '+S.copy),P('Executed by: '+(f.name||'...')),P('Document fingerprint:'),$('p',{className:'big'},numEl()),line('Signature: ______________________   Date: ______________'),line('Received by custodian: ____________________________'),line('Signature: ______________________   Date: ______________')),print1('Print the record')),
+   $('section',{className:'sheet'},H('Record of Execution'),P('AT1C Keys of Life, copy '+S.copy),P('Executed by: '+(f.name||'...')),P('Document fingerprint:'),$('p',{className:'big'},numEl()),line('Signature: ______________________   Date: ______________'),line('Received by custodian: ____________________________'),line('Signature: ______________________   Date: ______________')),print1('Print the record')),
   step('3. Sealed file: '+A,P('Send it or provide it on a memory stick. It is encrypted, and opens only with the right phrase.')),
-  step('4. Sealed file and Record of Execution: '+X,P('Your custodian signs and dates the record on receipt, which provides independent evidence that your Deed existed by that date. They can verify the signature and fingerprint without opening it.')),
+  step('4. Sealed file and Record of Execution: '+X,P('Your custodian signs and dates the record on receipt, which provides independent evidence that your record existed by that date. They can verify the signature and fingerprint without opening it.')),
   step('5. Four phrases, four envelopes',$('ul',{},li($('b',{textContent:'Continuity Phrase: '}),A),li($('b',{textContent:'Executor\'s Phrase: '}),B),li($('b',{textContent:'Custodian\'s Phrase: '}),X),li($('b',{textContent:'Signing Phrase: '}),'you alone')),P('Seal each one separately, and keep phrases apart from the file.')),
   step('6. Reserve envelope',P('Place a second copy of the Executor\'s and Custodian\'s Phrases in one sealed envelope, and lodge it with someone who holds neither the file nor another role, such as a bank. It safeguards your instructions if either phrase is lost.')),
   why('During incapacity: '+A+' opens the instructions needed to act. Your estate stays sealed.','After death: '+B+' presents the death certificate, or a court declaration of presumed death, to '+X+'. Their two phrases together open your instructions.','When you sign a new copy, replace the files and the Record of Execution. Your phrases stay the same.'),
-  row(btn('Return to my Deed',()=>go(7)))]}
-function start(){const said=$('p',{className:'msg',role:'status'}),pick=$('input',{type:'file',accept:'.html,text/html',hidden:true,id:'pick','aria-label':'saved Deed',async onchange(){const f=pick.files[0];pick.value='';if(!f)return
-  const b=f.size<2e7?docIn(await f.text()):null;if(!b){said.textContent='No Deed of Life was found in that file.';return}
+  row(btn('Return to my instructions',()=>go(7)))]}
+function start(){const said=$('p',{className:'msg',role:'status'}),pick=$('input',{type:'file',accept:'.html,text/html',hidden:true,id:'pick','aria-label':'saved file',async onchange(){const f=pick.files[0];pick.value='';if(!f)return
+  const b=f.size<2e7?docIn(await f.text()):null;if(!b){said.textContent='No Keys of Life were found in that file.';return}
   LOCKED=b;K=null;reading='';S=blank();setDoc(isOld(b)?null:b);draw(true)}})
  const card=(h,t)=>$('div',{className:'card'},H(h),P(t))
  return[$('h1',{textContent:'Your instructions. Your authority. Your continuity.'}),
- P('The AT1C Deed of Life records whom you nominate, what you own, and how your affairs and AI agents are to be managed during incapacity and after death.'),
- $('div',{className:'cards'},card('Certainty','The people you choose know whom to call, what to pay and what you decided, from the first hour.'),card('Authority','You sign with your own post-quantum key. Every Deed carries an AT1C receipt: verifiable evidence of your consent.'),card('Sovereignty','Encrypted on your device and held by you. Free and open source, with no account and no platform.')),
- row(btn('Create your Deed',()=>go(0),1),btn('Open or verify a Deed',()=>pick.click())),pick,said,
- $('section',{className:'step'},H('Legal standing'),P('Electronic signatures are recognised in law in the United Kingdom, the European Union, the United States, Canada and most countries worldwide. Your signed Deed is evidence of your consent and instructions, supporting your will, power of attorney or trust. As jurisdictions adopt electronic wills, the Deed is designed to develop with them.')),
+ P('AT1C Keys of Life records whom you nominate, what you own, and how your affairs and AI agents are to be managed during incapacity and after death.'),
+ $('div',{className:'cards'},card('Certainty','The people you choose know whom to call, what to pay and what you decided, from the first hour.'),card('Authority','You sign with your own post-quantum key. Every signed copy carries an AT1C receipt: verifiable evidence of your consent.'),card('Sovereignty','Encrypted on your device and held by you. Free and open source, with no account and no platform.')),
+ P('Four phrases act as four keys: yours opens everything, and each person you trust holds only the part they need.'),
+ row(btn('Create your Keys of Life',()=>go(0),1),btn('Open or verify a saved file',()=>pick.click())),pick,said,
+ $('section',{className:'step'},H('Legal standing'),P('Electronic signatures are recognised in law in the United Kingdom, the European Union, the United States, Canada and most countries worldwide. Your signed record is evidence of your consent and instructions, supporting your will, power of attorney or trust. As jurisdictions adopt electronic wills, Keys of Life is designed to develop with them.')),
  P('Seven guided steps. Your work is saved when you sign, and you can amend and sign again at any time.'),notice()]}
 function draw(move){n=0
  const cross=document.getElementById('cross'),home=document.getElementById('home');cross.querySelectorAll('.st').forEach(e=>e.remove())
@@ -289,7 +291,7 @@ function draw(move){n=0
   cross.insertBefore(b,home)})
  home.classList.toggle('lit',S.at>=7)
  const main=document.getElementById('main'),pages={7:deed,8:issuePage,9:handPage,10:checkPage,11:executePage};let k
- if(DAMAGED)k=[$('h1',{textContent:'This file is damaged'}),P('It contains a Deed of Life that can no longer be read. Please open another copy, such as the one held by the custodian.')];else if(LOCKED)k=openPage();else if(S.at<0)k=start();else if(pages[S.at])k=pages[S.at]();else{const[h,p,...r]=STONES[S.at]();k=[$('p',{className:'count',textContent:`Step ${S.at+1} of 7`}),$('h1',{textContent:h}),P(p),...r,row(btn(S.at===6?'Review your Deed':'Continue',()=>{S.done[S.at]=true;go(S.at+1)},1),btn('Back',()=>go(S.at-1)),btn('Complete later',()=>{S.done[S.at]=false;go(S.at+1)}))]}
+ if(DAMAGED)k=[$('h1',{textContent:'This file is damaged'}),P('It contains Keys of Life that can no longer be read. Please open another copy, such as the one held by the custodian.')];else if(LOCKED)k=openPage();else if(S.at<0)k=start();else if(pages[S.at])k=pages[S.at]();else{const[h,p,...r]=STONES[S.at]();k=[$('p',{className:'count',textContent:`Step ${S.at+1} of 7`}),$('h1',{textContent:h}),P(p),...r,row(btn(S.at===6?'Review your Deed':'Continue',()=>{S.done[S.at]=true;go(S.at+1)},1),btn('Back',()=>go(S.at-1)),btn('Complete later',()=>{S.done[S.at]=false;go(S.at+1)}))]}
  main.replaceChildren(...k.filter(Boolean))
  if(move){scrollTo(0,0);main.focus({preventScroll:true})}}
 addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})

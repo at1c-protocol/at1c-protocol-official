@@ -1,10 +1,10 @@
 # Walks the Deed of Life as its owner, then as an executor on another computer, and tries to break it.
 # The receipt is also checked by the AT1C SDK in Node, and the fingerprint by Python, neither using the page's code.
-# (cd packages/sdk && npm ci && npm run build) then: python3 deed/test/walk.py
+# (cd packages/sdk && npm ci && npm run build) then: python3 keys-of-life/test/walk.py
 # Needs Python Playwright and Chrome (set CHROME to its path). OLD_APP: path of the first release, to test that its Deeds still open.
 from playwright.sync_api import sync_playwright
 import os,re,tempfile,json,hashlib,base64,shutil,subprocess
-ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));DEED=os.path.join(ROOT,'deed','Deed-of-Life.html')
+ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));DEED=os.path.join(ROOT,'keys-of-life','Keys-of-Life.html')
 os.chdir(os.environ.get('WALK_DIR') or tempfile.mkdtemp());os.makedirs('out',exist_ok=True);HERE='file://'+os.getcwd()
 F='file://'+DEED;fails=0
 def ok(n,c):
@@ -18,12 +18,12 @@ def number(d):
     n=str(int.from_bytes(hashlib.scrypt(hashlib.sha256(jcs(d)).digest(),salt=b'AT1C/deed-check/v1',n=131072,r=8,p=1,maxmem=2**28,dklen=32),'big')%10**40).zfill(40)
     return ' '.join(n[i:i+5] for i in range(0,40,5))
 def sdk(d): # verify with the SDK's compiled package
-    js='''const {verifyReceiptV3,attachmentHashOf}=await import(process.argv[1]);const d=JSON.parse(require("fs").readFileSync(0));const r=d.receipt,a=d.attachment,at=new Date(r.issued_at);
+    js='''const {verifyReceiptV3,attachmentHashOf}=await import(process.argv[1]);const d=JSON.parse(require("fs").readFileSync(0));const r=d.receipt,a=d.attachment,at=new Date(r.issued_at),N=d.record.file==="AT1C/deed/v1"?"Deed":"Keys";
     const x=verifyReceiptV3(r,{now:at,pinned:{[r.approval.authority]:{alg:"ML-DSA-65",public_key:Buffer.from(d.record.key,"base64").toString("base64url"),valid_from:"2000-01-01T00:00:00Z",valid_until:"2100-01-01T00:00:00Z",revoked:false}},allowedAlgs:["ML-DSA-65"],
-    expected:{audience:"AT1C Deed of Life",agent_id:"deed-of-life",type:"deed.execute",resource:"Deed of Life, copy "+a.payload.copy,payload_hash:attachmentHashOf(a)},nonces:{checkAndRecord:()=>true},revoked:new Set()});console.log(x.code)'''
+    expected:{audience:"AT1C "+N+" of Life",agent_id:N.toLowerCase()+"-of-life",type:N.toLowerCase()+".execute",resource:N+" of Life, copy "+a.payload.copy,payload_hash:attachmentHashOf(a)},nonces:{checkAndRecord:()=>true},revoked:new Set()});console.log(x.code)'''
     return subprocess.run(['node','-e','(async()=>{'+js+'})()',os.path.join(ROOT,'packages/sdk/dist/src/verify.js')],input=json.dumps(d),capture_output=True,text=True).stdout.strip()
 def part(d,role,words,name): # unlock one part with one phrase, using Node's own crypto and none of the page's code
-    js='''const c=require("crypto"),[d,role,words,name]=JSON.parse(require("fs").readFileSync(0)),r=d.record,ad=w=>Buffer.from(["AT1C/deed/v1",w,r.salt,r.bind.care,r.bind.estate,r.key].join("|")),B=x=>Buffer.from(x,"base64");
+    js='''const c=require("crypto"),[d,role,words,name]=JSON.parse(require("fs").readFileSync(0)),r=d.record,ad=w=>Buffer.from([r.file,w,r.salt,r.bind.care,r.bind.estate,r.key].join("|")),B=x=>Buffer.from(x,"base64");
     const un=(k,x,a)=>{const b=B(x.box),g=c.createDecipheriv("aes-256-gcm",k,B(x.nonce));g.setAAD(a);g.setAuthTag(b.subarray(-16));return Buffer.concat([g.update(b.subarray(0,-16)),g.final()])};
     try{const k=c.scryptSync(words.join(" "),B(r.salt),32,{N:131072,r:8,p:1,maxmem:3e8}),s=un(k,r.slots[role],ad("slot "+role)),key=name==="care"?s.subarray(0,32):s.subarray(32,64),o=un(key,r[name],ad(name));console.log(o.subarray(4,4+o.readUInt32BE(0)).toString())}catch(e){console.log("REFUSED")}'''
     return subprocess.run(['node','-e',js],input=json.dumps([d,role,words,name]),capture_output=True,text=True).stdout.strip()
@@ -46,7 +46,7 @@ with sync_playwright() as p:
         g.click('text=I have a paper copy');g.fill('#six',' '.join(w));return w
     g=page();g.goto(F);g.screenshot(path='out/0.png',full_page=True)
     m=main();ok('opens with the benefits; the legal notice comes last',m.index('Your instructions')<m.index('Certainty')<m.index('Legal standing')<m.index('Legal notice'))
-    g.click('text=Create your Deed');fill('your full name','Rose </script><b>Example');g.select_option('#where','ni');nxt()
+    g.click('text=Create your Keys of Life');fill('your full name','Rose </script><b>Example');g.select_option('#where','ni');nxt()
     for l,v in(('representative','Thomas Example'),('executor','Maureen Example'),('custodian, such as your solicitor','Mill Street Solicitors'),('first protector','A. Green'),('second protector','B. Brown')):fill(l,v)
     g.screenshot(path='out/2.png',full_page=True);nxt()
     for l,v in(('contact name','Thomas Example'),('telephone number','01632 960 123'),('doctor or practice','Dr Patel'),('medication, or none','none'),('allergies, or none','penicillin'),('location of documents','blue box, study')):fill(l,v)
@@ -61,15 +61,15 @@ with sync_playwright() as p:
     g.screenshot(path='out/6.png',full_page=True);nxt()
     for i in(0,1):g.click(f'text="In place" >> nth={i}')
     fill('where the will is held','Mill Street Solicitors');fill('where the power of attorney is held','Mill Street Solicitors');g.screenshot(path='out/7.png',full_page=True);nxt()
-    ok('complete Deed says so','Your Deed is complete' in main());g.screenshot(path='out/8.png',full_page=True)
-    g.click('text=Sign your Deed');sign=words();g.click('text=I have a paper copy')
+    ok('a complete record says so','Your instructions are complete' in main());g.screenshot(path='out/8.png',full_page=True)
+    g.click('text=Sign your instructions');sign=words();g.click('text=I have a paper copy')
     say=lambda t:(g.fill('#six',t),nxt(),g.inner_text('.msg'))[2]
     ok('five words refused','has six' in say(' '.join(sign[:5])));ok('misspelling named','zzqq' in say(' '.join(sign[:5]+['zzqq'])));ok('wrong order refused','different order' in say(' '.join(sign[1:]+sign[:1])))
     g.fill('#six','  '+' '.join(sign).upper()+' ');nxt();cont=issue(2);nxt();exe=issue(3);nxt();cus=issue(4,'out/9.png');nxt()
     ok('four different phrases',len({tuple(x) for x in(sign,cont,exe,cus)})==4 and all(len(x)==6 for x in(sign,cont,exe,cus)))
     g.wait_for_selector('text=Sign and save',timeout=60000);g.screenshot(path='out/10.png',full_page=True)
     with g.expect_download(timeout=60000) as d:g.click('text=Sign and save')
-    d.value.save_as('out/c1.html');g.wait_for_selector('text=Confirm your file');ok('asks before saying it is saved',d.value.suggested_filename=='Deed-of-Life-copy-1.html')
+    d.value.save_as('out/c1.html');g.wait_for_selector('text=Confirm your file');ok('asks before saying it is saved',d.value.suggested_filename=='Keys-of-Life-copy-1.html')
     with g.expect_download() as d2:g.click('text=Save it again')
     ok('saving again gives the same file',read(d2.value.path())==read('out/c1.html'));g.click('text=Confirmed');g.wait_for_selector('text=signed and sealed');done();g.screenshot(path='out/11.png',full_page=True)
     d1=doc('out/c1.html');n1=number(d1)
@@ -116,21 +116,30 @@ with sync_playwright() as p:
     x=c(d1);x['attachment']['payload']['copy']=9;attack('copy number altered: fails',x)
     x=c(d1);x['receipt']['issued_at']='2020-01-01T00:00:00Z';attack('date altered: fails',x)
     x=c(d1);x['record']['key']=base64.b64encode(os.urandom(1952)).decode();attack('key swapped: fails',x);opens(sign,REFUSED);ok('key swapped: will not open',True)
-    x=c(d1);x['record']['slots']['sign']=c(x['record']['slots']['care']);write('out/c1.html',x,'out/x.html');g=page();g.goto(HERE+'/out/x.html');ok('a damaged file says so, and never looks like a new Deed','This file is damaged' in main() and g.locator('text=Create your Deed').count()==0)
+    x=c(d1);x['record']['slots']['sign']=c(x['record']['slots']['care']);write('out/c1.html',x,'out/x.html');g=page();g.goto(HERE+'/out/x.html');ok('a damaged file says so, and never looks like a new Deed','This file is damaged' in main() and g.locator('text=Create your Keys of Life').count()==0)
     # a clean page reads a file it did not make
-    g=page();g.goto(F);g.set_input_files('#pick',DEED);g.wait_for_selector('text=No Deed of Life was found');ok('an empty Deed is refused',True)
+    g=page();g.goto(F);g.set_input_files('#pick',DEED);g.wait_for_selector('text=No Keys of Life were found');ok('an empty Deed is refused',True)
     open('out/evil.html','w',encoding='utf8').write(read('out/c1.html').replace('<script id="code">','<script>window.name="ran"</script><script id="code">'))
-    g.set_input_files('#pick','out/evil.html');g.wait_for_selector('text=is sealed');done();ok('a clean page verifies it and runs nothing from the file',n1 in main() and 'Signature valid' in main() and g.evaluate('window.name')=='')
+    g.set_input_files('#pick','out/evil.html');g.wait_for_selector('text=are sealed');done();ok('a clean page verifies it and runs nothing from the file',n1 in main() and 'Signature valid' in main() and g.evaluate('window.name')=='')
     opens(cont);ok('a clean page opens it','Dr Patel' in main())
     if os.environ.get('OLD_APP'):
         g=page();g.goto('file://'+os.environ['OLD_APP']);g.click('text=Take the first step');g.get_by_label('your name').fill('Old Rose')
         for _ in range(7):nxt()
         nxt();ow=[re.sub(r'^\d\s*','',x) for x in g.locator('.words li').all_inner_texts()];nxt()
         with g.expect_download(timeout=60000) as d:g.fill('#six',' '.join(ow));nxt()
-        d.value.save_as('out/old.html');g=page();g.goto(F);g.set_input_files('#pick','out/old.html');g.wait_for_selector('text=is sealed');opens(ow);ok('a Deed from the first release opens','Old Rose' in main())
-        g.click('text=Sign your Deed');[(issue(k),nxt()) for k in(1,2,3,4)];g.wait_for_selector('text=Sign and save',timeout=60000)
+        d.value.save_as('out/old.html');g=page();g.goto(F);g.set_input_files('#pick','out/old.html');g.wait_for_selector('text=are sealed');opens(ow);ok('a Deed from the first release opens','Old Rose' in main())
+        g.click('text=Sign your instructions');[(issue(k),nxt()) for k in(1,2,3,4)];g.wait_for_selector('text=Sign and save',timeout=60000)
         with g.expect_download(timeout=60000) as d:g.click('text=Sign and save')
         d.value.save_as('out/new.html');ok('and can be signed',sdk(doc('out/new.html'))=='OK')
+    if os.environ.get('DEED_APP'): # a file made under the first name, 24 Dec 2026
+        g=page();g.goto('file://'+os.environ['DEED_APP']);g.click('text=Create your Deed');fill('your full name','Early Rose')
+        for _ in range(7):nxt()
+        g.click('text=Sign your Deed');pw=[(issue(k),nxt())[0] for k in(1,2,3,4)];g.wait_for_selector('text=Sign and save',timeout=60000)
+        with g.expect_download(timeout=60000) as d:g.click('text=Sign and save')
+        d.value.save_as('out/deed1.html');g=page();g.goto(F);g.set_input_files('#pick','out/deed1.html');g.wait_for_selector('text=are sealed');done();ok('a signed Deed of Life still verifies','Signature valid' in main() and sdk(doc('out/deed1.html'))=='OK')
+        opens(pw[0]);ok('and opens','Early Rose' in main());g.click('text=Sign a new copy')
+        with g.expect_download(timeout=60000) as d:g.click('text=Sign and save')
+        d.value.save_as('out/deed2.html');ok('and signs a new copy',sdk(doc('out/deed2.html'))=='OK');g=page();g.goto(HERE+'/out/deed2.html');both(pw[2],pw[3]);ok('with its phrases unchanged','Early Rose' in main())
     strip=lambda f:BOX.sub(r'\1\3',read(f),count=1);ok('the program inside every copy is identical',strip('out/c1.html')==strip('out/c2.html')==strip(DEED).replace('id="box">null','id="box">'))
     ok('no network requests',not net);ok('no page errors',not err);print(err[:3]) if err else 0;b.close()
 raise SystemExit(1 if fails else 0)

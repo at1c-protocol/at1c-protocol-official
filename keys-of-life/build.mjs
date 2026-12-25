@@ -1,15 +1,15 @@
-// Puts deed/src together into one file, deed/Deed-of-Life.html.
+// Puts keys-of-life/src together into one file, keys-of-life/Keys-of-Life.html.
 //   cd packages/sdk && npm ci && cd ../..      (the two signing-family parts it uses)
 //   npx esbuild@0.28.2 --version               (or set ESBUILD to an esbuild you already have)
-//   node deed/build.mjs            write the file
-//   node deed/build.mjs --check    say whether the file here is exactly what the source makes
+//   node keys-of-life/build.mjs            write the file
+//   node keys-of-life/build.mjs --check    say whether the file here is exactly what the source makes
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { shell } from './src/shell.mjs'
 
 const here = import.meta.dirname
-const out = path.join(here, 'Deed-of-Life.html')
+const out = path.join(here, 'Keys-of-Life.html')
 const args = [path.join(here, 'src/app.js'), '--bundle', '--minify', '--format=iife', '--charset=ascii', '--target=es2020', '--legal-comments=inline',
   '--alias:crypto=' + path.join(here, 'src/shim-crypto.mjs'), '--alias:child_process=' + path.join(here, 'src/shim-crypto.mjs'), '--inject:' + path.join(here, 'src/shim-crypto.mjs')]
 const env = { ...process.env, NODE_PATH: path.join(here, '../packages/sdk/node_modules') }
@@ -19,7 +19,7 @@ if (/<\/script|<!--/i.test(js)) throw new Error('the program holds text that wou
 const html = shell(fs.readFileSync(path.join(here, 'src/style.css'), 'utf8'), js, 'null')
 if (process.argv.includes('--check')) {
   const same = fs.readFileSync(out, 'utf8') === html
-  console.log(same ? 'ok: Deed-of-Life.html is exactly what the source makes' : 'DIFFERENT: Deed-of-Life.html does not match the source')
+  console.log(same ? 'ok: Keys-of-Life.html is exactly what the source makes' : 'DIFFERENT: Keys-of-Life.html does not match the source')
   process.exit(same ? 0 : 1)
 }
 fs.writeFileSync(out, html)

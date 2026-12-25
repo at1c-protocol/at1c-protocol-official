@@ -1,22 +1,22 @@
-# AT1C Deed of Life
+# AT1C Keys of Life
 
 **Your instructions. Your authority. Your continuity.**
 
-The Deed of Life records whom you nominate, what you own, and how your affairs and AI agents are to be managed during incapacity and after death. You sign it with your own post-quantum key, seal it, and hold it yourself.
+AT1C Keys of Life records whom you nominate, what you own, and how your affairs and AI agents are to be managed during incapacity and after death. You sign it with your own post-quantum key, seal it, and hold it yourself.
 
 - **Certainty.** The people you choose know whom to call, what to pay and what you decided, from the first hour.
-- **Authority.** Every Deed carries an AT1C receipt: verifiable evidence of your consent.
+- **Authority.** Every signed copy carries an AT1C receipt: verifiable evidence of your consent.
 - **Sovereignty.** Encrypted on your device and held by you. Free and open source, with no account and no platform.
 
 ## Start
 
-Download [`Deed-of-Life.html`](Deed-of-Life.html) and open it in a browser. There is nothing to install, and it makes no network connections. Seven guided steps lead to one signed, sealed file.
+Download [`Keys-of-Life.html`](Keys-of-Life.html) and open it in a browser. There is nothing to install, and it makes no network connections. Seven guided steps lead to one signed, sealed file.
 
 ## Legal standing
 
 Electronic signatures are recognised in law in the United Kingdom, the European Union, the United States, Canada and most countries worldwide. A United Nations survey in 2020 found e-transaction laws in [81% of countries](https://unctad.org/news/data-and-privacy-unprotected-one-third-countries-despite-progress). In the United Kingdom they are admissible as evidence under [section 7 of the Electronic Communications Act 2000](https://www.legislation.gov.uk/ukpga/2000/7/section/7), and the Law Commission has [confirmed](https://lawcom.gov.uk/document/electronic-execution-of-documents) for England and Wales that they can execute documents, including deeds, where formalities such as witnessing are met.
 
-The Deed is the consent and evidence layer beside your will, power of attorney or trust. The instrument creates the obligation; the receipt creates the evidence. As jurisdictions adopt electronic wills, the Deed is designed to develop with them.
+Keys of Life is the consent and evidence layer beside your will, power of attorney or trust. The instrument creates the obligation; the receipt creates the evidence. As jurisdictions adopt electronic wills, Keys of Life is designed to develop with them.
 
 ## Two parts, sealed separately
 
@@ -40,7 +40,7 @@ A Reserve Envelope, holding second copies of the Executor's and Custodian's Phra
 
 ## AI agents
 
-An agent is anything that acts on a person's behalf, whatever a provider or a jurisdiction calls it. For each one the Deed records its purpose, where it runs, its registration, its limits and its status, and then:
+An agent is anything that acts on a person's behalf, whatever a provider or a jurisdiction calls it. For each one the record holds its purpose, where it runs, its registration, its limits and its status, and then:
 
 - **During incapacity:** continue or suspend.
 - **After death, if owned personally:** transfer to a named new owner, or terminate. A new owner approves under their own key and sets new limits.
@@ -52,9 +52,9 @@ The law on inheriting AI agents is still developing, and a provider's terms or a
 
 1. **Signature.** An AT1C receipt (format 3, ML-DSA-65, FIPS 204) made by the same code as the [`@at1c/sdk`](../packages/sdk) approver. It names the exact encrypted record, and the SDK can verify it independently.
 2. **Document fingerprint.** Forty digits covering the encrypted record, the signing key and the receipt. Any alteration gives a different fingerprint.
-3. **Record of Execution.** A one-page paper record bearing the fingerprint and your handwritten signature. It links the key to you. The custodian's dated signature is independent evidence that the Deed existed by that date.
+3. **Record of Execution.** A one-page paper record bearing the fingerprint and your handwritten signature. It links the key to you. The custodian's dated signature is independent evidence that the record existed by that date.
 
-To verify a file from someone else, open a clean `Deed-of-Life.html` and choose **Open or verify a Deed**. Only the data is read from the file; nothing in it is run.
+To verify a file from someone else, open a clean `Keys-of-Life.html` and choose **Open or verify a saved file**. Only the data is read from the file; nothing in it is run.
 
 ## Security design
 
@@ -84,14 +84,18 @@ The algorithms are established standards. The way they are combined here is AT1C
 
 Early release, tested in Chrome. Not yet independently audited, and not reviewed by a legal professional. Contributions and review are welcome.
 
+## Earlier name
+
+This was first released on 23 December 2026 as *AT1C Deed of Life*. Files made under that name still open here.
+
 ## Build and test
 
 ```bash
 cd packages/sdk && npm ci && npm run build && cd ../..
-node deed/build.mjs --check     # confirms the page is exactly what the source produces
-python3 deed/test/walk.py       # full journey, forgery attempts, SDK and Python cross-checks
+node keys-of-life/build.mjs --check     # confirms the page is exactly what the source produces
+python3 keys-of-life/test/walk.py       # full journey, forgery attempts, SDK and Python cross-checks
 ```
 
 ## Legal notice
 
-The Deed of Life is a record of your instructions and consent. It supports a will, power of attorney or trust, and those instruments take precedence. Requirements differ between jurisdictions. Guidance shown is general information, not legal advice.
+AT1C Keys of Life is a record of your instructions and consent. It supports a will, power of attorney or trust, and those instruments take precedence. It does not transfer property or create an interest in it. Requirements differ between jurisdictions. Guidance shown is general information, not legal advice.
