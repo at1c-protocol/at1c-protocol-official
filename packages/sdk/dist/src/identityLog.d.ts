@@ -170,6 +170,10 @@ export declare function dualKeygen(seeds?: {
     ml_dsa_65?: Uint8Array;
     slh_dsa_sha2_192s?: Uint8Array;
 }, rand?: (n: number) => Uint8Array): DualKeyPair;
+/** Internal: shared with keyCard.ts. Not exported from the package; callers sign through typed functions only. */
+export declare function dualSign(msg: Uint8Array, key: DualKeyPair, context: Uint8Array): DualSignature;
+/** Both halves must verify, and the signature must name this key. Never throws. (Internal: shared with keyCard.ts.) */
+export declare function dualVerify(sig: DualSignature, msg: Uint8Array, pub: DualPublicKey, context: Uint8Array): boolean;
 /** sha256 over the JCS form of the entry without its signatures. */
 export declare function entryDigest(entry: Omit<LogEntry, 'signatures'> | LogEntry): string;
 /** The identity's ID: the digest of its create entry. */

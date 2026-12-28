@@ -37,6 +37,8 @@ exports.identityAuthority = exports.MAX_HEIR_DEPTH = exports.FileIdentityMemory 
 exports.keyIdOf = keyIdOf;
 exports.isDualPublicKey = isDualPublicKey;
 exports.dualKeygen = dualKeygen;
+exports.dualSign = dualSign;
+exports.dualVerify = dualVerify;
 exports.entryDigest = entryDigest;
 exports.identityIdOf = identityIdOf;
 exports.buildCreate = buildCreate;
@@ -146,6 +148,7 @@ function dualKeygen(seeds = {}, rand = crypto_1.randomBytes) {
     const pub = { ml_dsa_65: enc(ml.publicKey), slh_dsa_sha2_192s: enc(slh.publicKey) };
     return { keyId: keyIdOf(pub), public: pub, secret: { ml_dsa_65: ml.secretKey, slh_dsa_sha2_192s: slh.secretKey } };
 }
+/** Internal: shared with keyCard.ts. Not exported from the package; callers sign through typed functions only. */
 function dualSign(msg, key, context) {
     return {
         key: key.keyId,
@@ -153,7 +156,7 @@ function dualSign(msg, key, context) {
         slh_dsa_sha2_192s: enc(slh_dsa_js_1.slh_dsa_sha2_192s.sign(msg, key.secret.slh_dsa_sha2_192s, { context })),
     };
 }
-/** Both halves must verify, and the signature must name this key. Never throws. */
+/** Both halves must verify, and the signature must name this key. Never throws. (Internal: shared with keyCard.ts.) */
 function dualVerify(sig, msg, pub, context) {
     try {
         if (!isDualSignature(sig) || !isDualPublicKey(pub) || sig.key !== keyIdOf(pub))

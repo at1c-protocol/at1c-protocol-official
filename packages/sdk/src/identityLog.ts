@@ -266,7 +266,8 @@ export function dualKeygen(
   return { keyId: keyIdOf(pub), public: pub, secret: { ml_dsa_65: ml.secretKey, slh_dsa_sha2_192s: slh.secretKey } }
 }
 
-function dualSign(msg: Uint8Array, key: DualKeyPair, context: Uint8Array): DualSignature {
+/** Internal: shared with keyCard.ts. Not exported from the package; callers sign through typed functions only. */
+export function dualSign(msg: Uint8Array, key: DualKeyPair, context: Uint8Array): DualSignature {
   return {
     key: key.keyId,
     ml_dsa_65: enc(ml_dsa65.sign(msg, key.secret.ml_dsa_65, { context })),
@@ -274,8 +275,8 @@ function dualSign(msg: Uint8Array, key: DualKeyPair, context: Uint8Array): DualS
   }
 }
 
-/** Both halves must verify, and the signature must name this key. Never throws. */
-function dualVerify(sig: DualSignature, msg: Uint8Array, pub: DualPublicKey, context: Uint8Array): boolean {
+/** Both halves must verify, and the signature must name this key. Never throws. (Internal: shared with keyCard.ts.) */
+export function dualVerify(sig: DualSignature, msg: Uint8Array, pub: DualPublicKey, context: Uint8Array): boolean {
   try {
     if (!isDualSignature(sig) || !isDualPublicKey(pub) || sig.key !== keyIdOf(pub)) return false
     if (!ml_dsa65.verify(b64u(sig.ml_dsa_65), msg, b64u(pub.ml_dsa_65), { context })) return false

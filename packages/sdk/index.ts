@@ -220,3 +220,10 @@ export {
   UnlockedKey,
 } from './src/keyFile'
 export type { KeyFile, KeyFileContents, KeyFileCode, OpenKeyFileResult, CodeAnswer, KeyState, Clock } from './src/keyFile'
+
+// ── Home key and key cards (one human, one home key, a separate key for each use) ─────────────────────────────────
+export {
+  buildKeyCard, verifyKeyCard, cardKeyId, KEY_CARD_CONTEXT, KEY_CARD_ACCEPT_CONTEXT, KEY_CARD_PURPOSES,
+  DEFAULT_CARD_DAYS, MAX_CARD_DAYS,
+} from './src/keyCard'
+export type { KeyCard, CardPurpose, CardCode, CardCheck, VerifyKeyCardOptions } from './src/keyCard'

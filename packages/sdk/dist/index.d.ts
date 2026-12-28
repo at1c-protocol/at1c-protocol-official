@@ -57,4 +57,6 @@ export { DURESS_NOTE_CONTEXT, NOTE_SIZE, alarmKeygen, makeNote, sealNote, openNo
 export type { DuressNote, SealedNote, NoteStatus, OpenResult } from './src/duressNote';
 export { KEY_FILE_LABEL, PHRASE_WORDS, CODE_DIGITS, MAX_WRONG_CODES, IDLE_REST_MS, newLongPhrase, codeProblem, codesTooClose, lockKey, unlockKey, writeKeyFile, openKeyFile, UnlockedKey, } from './src/keyFile';
 export type { KeyFile, KeyFileContents, KeyFileCode, OpenKeyFileResult, CodeAnswer, KeyState, Clock } from './src/keyFile';
+export { buildKeyCard, verifyKeyCard, cardKeyId, KEY_CARD_CONTEXT, KEY_CARD_ACCEPT_CONTEXT, KEY_CARD_PURPOSES, DEFAULT_CARD_DAYS, MAX_CARD_DAYS, } from './src/keyCard';
+export type { KeyCard, CardPurpose, CardCode, CardCheck, VerifyKeyCardOptions } from './src/keyCard';
 //# sourceMappingURL=index.d.ts.map
