@@ -57,7 +57,7 @@ git pull -q --ff-only || stop "merged, but your copy could not be updated. Run: 
 now=$(git rev-parse HEAD)
 [ "$now" != "$base" ] || { echo "Nothing was merged."; exit 0; }
 # What reached main must be this patch and one receipt, nothing else.
-git diff "$base" "$now" -- . ':!.at1c/receipts' | git patch-id --stable | cut -d' ' -f1 > "$tmp/a"
+git diff --no-renames "$base" "$now" -- . ':!.at1c/receipts' | git patch-id --stable | cut -d' ' -f1 > "$tmp/a"
 git patch-id --stable < "$tmp/p" | cut -d' ' -f1 > "$tmp/b"
 cmp -s "$tmp/a" "$tmp/b" || stop "merged, but main is not the same as the patch. Show this to Claude."
 echo "Your copy is up to date, and main holds exactly this change."
