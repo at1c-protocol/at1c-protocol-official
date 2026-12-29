@@ -1,6 +1,6 @@
 # AT1C Key Cards — format 1
 
-**Status:** Draft. Built in the repository (`packages/sdk/src/keyCard.ts`), not yet on npm, not yet used by any AT1C page or program. Not externally reviewed.
+**Status:** Draft. Built in the repository (`packages/sdk/src/keyCard.ts`), not yet on npm. Used by Keys of Life (`keys-of-life/README.md`) since 29 December 2026. Not externally reviewed.
 
 Normative words (MUST, SHOULD) follow RFC 2119. **[standard]** marks an established pattern; **[AT1C choice]** marks a judgment call specific to this protocol. Conventions follow `receipt.md` and `identity-log.md`: JSON, RFC 8785 JCS, base64url without padding, `YYYY-MM-DDTHH:MM:SSZ` times.
 

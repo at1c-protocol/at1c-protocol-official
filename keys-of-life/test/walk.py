@@ -27,6 +27,12 @@ def part(d,role,words,name): # unlock one part with one phrase, using Node's own
     const un=(k,x,a)=>{const b=B(x.box),g=c.createDecipheriv("aes-256-gcm",k,B(x.nonce));g.setAAD(a);g.setAuthTag(b.subarray(-16));return Buffer.concat([g.update(b.subarray(0,-16)),g.final()])};
     try{const k=c.scryptSync(words.join(" "),B(r.salt),32,{N:131072,r:8,p:1,maxmem:3e8}),s=un(k,r.slots[role],ad("slot "+role)),key=name==="care"?s.subarray(0,32):s.subarray(32,64),o=un(key,r[name],ad(name));console.log(o.subarray(4,4+o.readUInt32BE(0)).toString())}catch(e){console.log("REFUSED")}'''
     return subprocess.run(['node','-e',js],input=json.dumps([d,role,words,name]),capture_output=True,text=True).stdout.strip()
+def home(d,sign): # from the Signing Phrase to the home key and its card, with Node's crypto and the SDK, none of the page's code
+    js='''const c=require("crypto"),[d,words,sdkPath]=JSON.parse(require("fs").readFileSync(0)),S=require(sdkPath),r=d.record,ad=w=>Buffer.from([r.file,w,r.salt,r.bind.care,r.bind.estate,r.key].join("|")),B=x=>Buffer.from(x,"base64");
+    const un=(k,x,a)=>{const b=B(x.box),g=c.createDecipheriv("aes-256-gcm",k,B(x.nonce));g.setAAD(a);g.setAuthTag(b.subarray(-16));return Buffer.concat([g.update(b.subarray(0,-16)),g.final()])},hk=(s,l,n)=>new Uint8Array(c.hkdfSync("sha256",s,Buffer.alloc(0),l,n));
+    try{const k=c.scryptSync(words.join(" "),B(r.salt),32,{N:131072,r:8,p:1,maxmem:3e8}),seed=un(k,r.slots.sign,ad("slot sign")).subarray(64),o=un(hk(seed,"AT1C/keys-own/v1",32),r.own,ad("own")),card=JSON.parse(o.subarray(4,4+o.readUInt32BE(0))).cards[0],h=hk(seed,"AT1C/home-key/v1",104),id=S.dualKeygen({ml_dsa_65:h.slice(0,32),slh_dsa_sha2_192s:h.slice(32)}).keyId,v=S.verifyKeyCard(card,{purpose:"keys-of-life",now:new Date(),home:id});
+    console.log(JSON.stringify({id,ok:v.ok&&v.key===S.cardKeyId(B(r.key).toString("base64url")),card}))}catch(e){console.log("null")}'''
+    return json.loads(subprocess.run(['node','-e',js],input=json.dumps([d,sign,os.path.join(ROOT,'packages/sdk/dist/index.js')]),capture_output=True,text=True).stdout)
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox']);err=[];net=[]
     def page(w=900,h=900):
@@ -76,6 +82,9 @@ with sync_playwright() as p:
     ok('Python reaches the same fingerprint',n1 in main())
     ok('the SDK in Node accepts the receipt',sdk(d1)=='OK')
     ok('the receipt names this exact encrypted record',d1['attachment']['payload']['record']=='sha256:'+hashlib.sha256(jcs(d1['record'])).hexdigest())
+    h1=home(d1,sign);ok('home key: Node and the SDK reach the same one from the Signing Phrase, and its card is good',bool(h1) and h1['ok'])
+    ok('home key: no other phrase leads to it',home(d1,cont) is None and home(d1,exe+cus) is None);ok('home key: its ID is not readable in the file',h1['id'] not in read('out/c1.html') and h1['card']['home']['ml_dsa_65'] not in read('out/c1.html'))
+    g.click('text=Return to my instructions');ok('home key: shown to the owner',h1['id'] in g.locator('#homekey').text_content());g.screenshot(path='out/home.png',full_page=True);g.click('text="Distribution"')
     g.evaluate("window.print=()=>0");g.click('text=Print the record');g.emulate_media(media='print');v=g.locator('.sheet').evaluate_all('a=>a.map(e=>getComputedStyle(e).display)');ok('prints only the record',v[0]=='none' and v[1]!='none');g.pdf(path='out/record.pdf')
     t=read('out/c1.html');ok('no personal detail is readable in the file',not any(x in t for x in['Patel','Mill Street','Maureen','01632','penicillin','Rose <','Anna','House Agent','Harbour','Declan','Siobhan',' '.join(sign),' '.join(cont),' '.join(exe),' '.join(cus)]))
     # the parts, checked without the page's code
@@ -92,7 +101,7 @@ with sync_playwright() as p:
     ok('one wrong digit names its group','group 3' in cmp_(n1[:12]+str((int(n1[12])+1)%10)+n1[13:]));ok('39 digits refused','39 digits' in cmp_(n1[:-1]));ok('another fingerprint refused','No match' in cmp_('1'*40))
     opens(cont[1:]+cont[:1],REFUSED);opens(exe,REFUSED);opens(cus,REFUSED);ok('wrong or lone phrases stay sealed',g.locator('.sheet').count()==0)
     ro=lambda:g.locator('text="Edit"').count()==0 and g.locator('text=Sign a new copy').count()==0 and g.locator('.st:not([disabled])').count()==0
-    opens(cont);ok('representative sees what is needed to act','Dr Patel' in main() and 'Rose </script><b>Example' in main() and 'House Agent: continue. Purpose: orders heating oil. Registration: AT1C 1234567890. Limits: £310 a month.' in main() and 'Trading Agent: suspend.' in main());ok('and nothing about beneficiaries',not any(x in g.content().split('<main')[1].split('</main')[0] for x in['Anna','Savings','After death','Harbour','Declan','Siobhan']));ok('and cannot edit or sign',ro());g.screenshot(path='out/care.png',full_page=True)
+    opens(cont);ok('representative is not told of a home key',g.locator('#homekey').count()==0 and 'home key' not in main());ok('representative sees what is needed to act','Dr Patel' in main() and 'Rose </script><b>Example' in main() and 'House Agent: continue. Purpose: orders heating oil. Registration: AT1C 1234567890. Limits: £310 a month.' in main() and 'Trading Agent: suspend.' in main());ok('and nothing about beneficiaries',not any(x in g.content().split('<main')[1].split('</main')[0] for x in['Anna','Savings','After death','Harbour','Declan','Siobhan']));ok('and cannot edit or sign',ro());g.screenshot(path='out/care.png',full_page=True)
     # after death
     g=page(360,740);g.goto(HERE+'/out/c1.html');both(exe,cont,REFUSED);ok('executor with representative stays sealed',g.locator('.sheet').count()==0)
     both(exe,cus);ok('a share and its approval role are passed on','held through Harbour Ltd. Share (25%) passes to Declan. Approval role passes to Siobhan.' in main());ok('executor and custodian open the estate','Savings: transfer to Anna' in main() and 'House Agent: transfer to Anna.' in main() and 'é€' in main());ok('and cannot edit or sign',ro());g.click('text="During incapacity"');ok('and see both parts','Dr Patel' in main());ok('no sideways scroll',g.evaluate('document.documentElement.scrollWidth')<=360)
@@ -104,6 +113,7 @@ with sync_playwright() as p:
     d.value.save_as('out/c2.html');g.click('text=Confirmed');done();ok('no sideways scroll, distribution',g.evaluate('document.documentElement.scrollWidth')<=360);d2=doc('out/c2.html')
     ok('copy 2: same key, new receipt, new fingerprint, SDK accepts',d2['record']['key']==d1['record']['key'] and d2['receipt']['receipt_id']!=d1['receipt']['receipt_id'] and number(d2)!=n1 and sdk(d2)=='OK')
     g=page();g.goto(HERE+'/out/c2.html');opens(cont);ok('the same phrases open copy 2','Rose Two' in main() and 'Copy 2' in main())
+    h2=home(d2,sign);ok('home key: copy 2 keeps the same key and card',h2['card']==h1['card'])
     # attacks
     def attack(name,d,src='out/c1.html'):
         global g
@@ -112,6 +122,8 @@ with sync_playwright() as p:
     x=c(d1);x['record']['estate']['box']=flip(x['record']['estate']['box']);attack('altered estate: signature fails',x);both(exe,cus,REFUSED);ok('altered estate: will not open',True)
     x=c(d1);x['record']['care']['box']=flip(x['record']['care']['box']);attack('altered incapacity part: signature fails',x);opens(cont,REFUSED);ok('altered incapacity part: will not open',True)
     x=c(d1);x['record']['estate']=c(d2['record']['estate']);attack('estate taken from another copy: fails',x)
+    x=c(d1);del x['record']['own'];attack('home key part removed: fails',x);opens(sign);ok('and it can be made again',True)
+    x=c(d1);x['record']['own']['box']=flip(x['record']['own']['box']);attack('home key part altered: fails',x)
     x=c(d1);x['record']=c(d2['record']);attack('receipt moved to another Deed: fails',x)
     x=c(d1);x['attachment']['payload']['copy']=9;attack('copy number altered: fails',x)
     x=c(d1);x['receipt']['issued_at']='2020-01-01T00:00:00Z';attack('date altered: fails',x)
@@ -140,6 +152,22 @@ with sync_playwright() as p:
         opens(pw[0]);ok('and opens','Early Rose' in main());g.click('text=Sign a new copy')
         with g.expect_download(timeout=60000) as d:g.click('text=Sign and save')
         d.value.save_as('out/deed2.html');ok('and signs a new copy',sdk(doc('out/deed2.html'))=='OK');g=page();g.goto(HERE+'/out/deed2.html');both(pw[2],pw[3]);ok('with its phrases unchanged','Early Rose' in main())
+    if os.environ.get('LIVE_APP'): # the release of 25 Dec 2026, made before the home key
+        L='file://'+os.environ['LIVE_APP'];g=page();g.goto(L);g.click('text=Create your Keys of Life');fill('your full name','Live Rose')
+        for _ in range(7):nxt()
+        g.click('text=Sign your instructions');pw=[(issue(k),nxt())[0] for k in(1,2,3,4)];g.wait_for_selector('text=Sign and save',timeout=60000)
+        with g.expect_download(timeout=60000) as d:g.click('text=Sign and save')
+        d.value.save_as('out/live1.html');ok('an earlier file has no home key',home(doc('out/live1.html'),pw[0]) is None)
+        g=page();g.goto(F);g.set_input_files('#pick','out/live1.html');g.wait_for_selector('text=are sealed');opens(pw[0]);g.click('text=Sign a new copy');g.wait_for_selector('text=Making your home key');g.screenshot(path='out/wait.png');a=g.evaluate('new Promise(r=>{const t=performance.now();setTimeout(()=>r(performance.now()-t),50)})');ok('the page keeps answering while the home key is made',a<700)
+        g.wait_for_selector('text=Sign and save',timeout=120000)
+        with g.expect_download(timeout=60000) as d:g.click('text=Sign and save')
+        d.value.save_as('out/live2.html');l2=doc('out/live2.html');hl=home(l2,pw[0]);ok('an earlier file gains a home key and keeps its phrases',bool(hl) and hl['ok'] and sdk(l2)=='OK' and part(l2,'care',pw[1],'care')!='REFUSED')
+        g=page();g.goto(L);g.set_input_files('#pick','out/live2.html');g.wait_for_selector('text=are sealed');done();ok('the earlier page still verifies and opens the new file','Signature valid' in main());opens(pw[1]);ok('and shows it','Live Rose' in main())
+    g=page();g.add_init_script('delete window.Worker');g.goto(HERE+'/out/c1.html');g.set_input_files('#pick','out/x.html') if g.locator('#pick').count() else None
+    x=c(d1);del x['record']['own'];write('out/c1.html',x,'out/x.html');g.goto(HERE+'/out/x.html');opens(sign);g.click('text=Sign a new copy')
+    g.wait_for_selector('text=Sign and save',timeout=120000)
+    with g.expect_download(timeout=60000) as d:g.click('text=Sign and save')
+    d.value.save_as('out/nw.html');hn=home(doc('out/nw.html'),sign);ok('without a worker the same home key is still made',bool(hn) and hn['ok'] and hn['id']==h1['id'])
     strip=lambda f:BOX.sub(r'\1\3',read(f),count=1);ok('the program inside every copy is identical',strip('out/c1.html')==strip('out/c2.html')==strip(DEED).replace('id="box">null','id="box">'))
     ok('no network requests',not net);ok('no page errors',not err);print(err[:3]) if err else 0;b.close()
 raise SystemExit(1 if fails else 0)

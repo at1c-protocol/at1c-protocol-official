@@ -77,3 +77,7 @@ a{color:var(--teal)}
 details{margin-top:18px}
 summary{cursor:pointer}
 @media print{.skip{display:none!important}:root{color-scheme:light}body,main{background:#fff;color:#000;padding:0}main>*:not(.sheet){display:none!important}.scene{display:none}.sheet{padding:0;border:0;background:#fff}.sheet .noprint{display:none}main .step>*:not(.sheet){display:none!important}main>.step:has(.sheet){display:block!important;border:0;margin:0;padding:0}}
+
+.working{height:30px;border:2px solid var(--ink);border-radius:8px;overflow:hidden;background:var(--white);margin:8px 0 20px}.working i{display:block;height:100%;width:30%;background:var(--teal);animation:go 1.6s ease-in-out infinite alternate}
+@keyframes go{from{transform:translateX(0)}to{transform:translateX(234%)}}
+@media (prefers-reduced-motion:reduce){.working i{width:100%;animation:none}}

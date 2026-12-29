@@ -25,3 +25,5 @@ export const Buffer = {
 }
 // The SDK's repository code is never used by Keys of Life. If it were ever reached, it stops here.
 export const execFileSync = () => { throw new Error('not available in a browser') }
+// Nor are its files on disk.
+export const existsSync = execFileSync, readFileSync = execFileSync, writeFileSync = execFileSync, mkdirSync = execFileSync, renameSync = execFileSync, rmdirSync = execFileSync, dirname = execFileSync, join = execFileSync, resolve = execFileSync

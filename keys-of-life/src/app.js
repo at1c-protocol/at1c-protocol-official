@@ -10,11 +10,13 @@ import { WORDS } from '../../packages/sdk/src/wordlist'
 import { LocalKeyApprover, renderRequest } from '../../packages/sdk/src/approver'
 import { verifyReceiptV3, attachmentHashOf, jcs } from '../../packages/sdk/src/verify'
 import { shell } from './shell.mjs'
+import { ownKey, makeCard, cardOk } from './home.js'
 
 // ---------------------------------------------------------------- encryption
 const LABEL='AT1C/keys/v1',DEED1='AT1C/deed/v1',OLD='AT1C/deed/v0',KDF={N:131072,r:8,p:1,dkLen:32},enc=new TextEncoder(),dec=new TextDecoder()
 const rnd=k=>crypto.getRandomValues(new Uint8Array(k))
 const b64=u=>{let s='';for(const c of u)s+=String.fromCharCode(c);return btoa(s)},un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
+const b64url=s=>b64(un(s)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
 const hex=u=>Array.from(u,x=>x.toString(16).padStart(2,'0')).join('')
 const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i])
 const tidy=p=>p.normalize('NFKC').toLowerCase().trim().split(/[\s,.]+/).filter(Boolean)
@@ -30,21 +32,25 @@ const unpack=p=>JSON.parse(dec.decode(p.subarray(4,4+new DataView(p.buffer,p.byt
 //   care    Continuity Phrase                               the care key alone
 //   estate  Executor's Phrase + Custodian's Phrase together both keys
 // AES-GCM does not tie a box to one key, so `bind` holds a mark of each part's key, checked on opening.
+// An optional third part, `own`, holds the owner's private things: today, the card that ties this record's key to the owner's
+// home key. Its key comes from the signing seed, so only the Signing Phrase opens it. Older pages ignore it.
 // The product was first named Deed of Life. The 'deed' in these inner labels stays, so files made under that name still open.
 const mark=(part,key)=>b64(sha256.create().update(enc.encode('AT1C/deed-key/v1/'+part)).update(key).digest())
 const ROLES={sign:96,care:32,estate:64},aad=(r,what)=>enc.encode([r.file,what,r.salt,r.bind.care,r.bind.estate,r.key].join('|'))
 const seal=(key,bytes,ad)=>{const nonce=rnd(12);return{nonce:b64(nonce),box:b64(gcm(key,nonce,ad).encrypt(bytes))}}
 const unseal=(key,x,ad)=>gcm(key,un(x.nonce),ad).decrypt(un(x.box))
 const cat=(...a)=>{const u=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let i=0;for(const x of a){u.set(x,i);i+=x.length}return u}
-const lock=(care,estate)=>({...K.head,care:seal(K.care,pack(care),aad(K.head,'care')),estate:seal(K.estate,pack(estate),aad(K.head,'estate'))})
-async function newKeys([sign,cont,exec,cust]){const care=rnd(32),estate=rnd(32),seed=rnd(32),salt=b64(rnd(16)),h={file:LABEL,salt,bind:{care:mark('care',care),estate:mark('estate',estate)},key:b64(ml_dsa65.keygen(seed).publicKey)},kek=w=>keyFrom(w,un(salt))
+const lock=(care,estate)=>({...K.head,care:seal(K.care,pack(care),aad(K.head,'care')),estate:seal(K.estate,pack(estate),aad(K.head,'estate')),...(K.card?{own:seal(ownKey(K.seed),pack({v:1,cards:[K.card]}),aad(K.head,'own'))}:{})})
+async function newKeys([sign,cont,exec,cust],seed){const care=rnd(32),estate=rnd(32),salt=b64(rnd(16)),h={file:LABEL,salt,bind:{care:mark('care',care),estate:mark('estate',estate)},key:b64(ml_dsa65.keygen(seed).publicKey)},kek=w=>keyFrom(w,un(salt))
  const slots={sign:seal(await kek(sign),cat(care,estate,seed),aad(h,'slot sign')),care:seal(await kek(cont),care,aad(h,'slot care')),estate:seal(await kek([...exec,...cust]),cat(care,estate),aad(h,'slot estate'))}
  return{care,estate,seed,head:{...h,slots}}}
 function open(r,kek,roles){for(const role of roles){let p;try{p=unseal(kek,r.slots[role],aad(r,'slot '+role))}catch{continue}
   const care=p.slice(0,32),estate=role==='care'?null:p.slice(32,64),seed=role==='sign'?p.slice(64):null
   if(mark('care',care)!==r.bind.care||(estate&&mark('estate',estate)!==r.bind.estate)||(seed&&b64(ml_dsa65.keygen(seed).publicKey)!==r.key))return null
   const{file,salt,bind,key,slots}=r
-  return{role,care:unpack(unseal(care,r.care,aad(r,'care'))),estate:estate?unpack(unseal(estate,r.estate,aad(r,'estate'))):null,keys:seed?{care,estate,seed,head:{file,salt,bind,key,slots}}:null}}return null}
+  let card=null;if(seed&&r.own)try{card=unpack(unseal(ownKey(seed),r.own,aad(r,'own'))).cards[0]||null}catch{}
+  if(card&&!cardOk(card,b64url(r.key),new Date()))card=null
+  return{role,care:unpack(unseal(care,r.care,aad(r,'care'))),estate:estate?unpack(unseal(estate,r.estate,aad(r,'estate'))):null,keys:seed?{care,estate,seed,card,head:{file,salt,bind,key,slots}}:null}}return null}
 // What goes in which part. Nothing about beneficiaries, the will or a trust is ever placed in `care`.
 const CARE=['name','where','standin','executor','extra','t1','t2','ring','phone','doctor','meds','allergy','papers','cap','poa','poaAt'],some=(o,ks)=>Object.fromEntries(ks.filter(k=>o[k]!==undefined).map(k=>[k,o[k]]))
 const split=({f,bills,things,agents,done},copy,saved)=>[{f:some(f,CARE),bills,agents:agents.map(a=>some(a,['n','j','at','reg','lim','state','ill'])),copy,saved},{f:some(f,Object.keys(f).filter(k=>!CARE.includes(k))),things,agents:agents.map(a=>some(a,['own','ent','share','shareTo','gone','to'])),done}]
@@ -62,7 +68,7 @@ function signatureOk(d){try{const r=d.record,{receipt,attachment}=d,p=attachment
  if(!Number.isSafeInteger(p.copy)||jcs(p)!==jcs(want))return false
  // Checked as an archive record: valid at the moment it was made. The key comes from the file, so the fingerprint on the Record of Execution is what ties it to a person.
  const at=new Date(receipt.issued_at),day=864e5
- return verifyReceiptV3(receipt,{now:at,pinned:{[authorityOf(r)]:{alg:'ML-DSA-65',public_key:b64(un(r.key)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),valid_from:new Date(+at-day).toISOString(),valid_until:new Date(+at+day).toISOString(),revoked:false}},allowedAlgs:['ML-DSA-65'],
+ return verifyReceiptV3(receipt,{now:at,pinned:{[authorityOf(r)]:{alg:'ML-DSA-65',public_key:b64url(r.key),valid_from:new Date(+at-day).toISOString(),valid_until:new Date(+at+day).toISOString(),revoked:false}},allowedAlgs:['ML-DSA-65'],
   expected:{audience:x.audience,agent_id:x.agent,type:x.type,resource:x.resource+p.copy,payload_hash:attachmentHashOf(attachment)},nonces:{checkAndRecord:()=>true},revoked:new Set()}).ok}catch{return false}}
 
 // ---------------------------------------------------------------- document fingerprint: 40 digits covering the encrypted record, the key and the receipt
@@ -77,7 +83,7 @@ const numEl=()=>$('b',{className:'num',textContent:NUM?groups(NUM):'Calculating.
 const isB64=(s,len)=>typeof s==='string'&&/^[A-Za-z0-9+/]+={0,2}$/.test(s)&&s.length%4===0&&(!len||un(s).length===len)
 const isOld=b=>!!b&&b.file===OLD&&isB64(b.salt,16)&&isB64(b.nonce,12)&&isB64(b.box)
 const boxOk=(x,len)=>!!x&&typeof x==='object'&&isB64(x.nonce,12)&&isB64(x.box,len)
-const isDoc=d=>{const r=d&&d.record;return!!r&&(r.file===LABEL||r.file===DEED1)&&isB64(r.salt,16)&&!!r.bind&&isB64(r.bind.care,32)&&isB64(r.bind.estate,32)&&isB64(r.key,1952)&&!!r.slots&&Object.entries(ROLES).every(([k,n])=>boxOk(r.slots[k],n+16))&&boxOk(r.care)&&boxOk(r.estate)&&!!d.receipt&&!!d.attachment}
+const isDoc=d=>{const r=d&&d.record;return!!r&&(r.file===LABEL||r.file===DEED1)&&isB64(r.salt,16)&&!!r.bind&&isB64(r.bind.care,32)&&isB64(r.bind.estate,32)&&isB64(r.key,1952)&&!!r.slots&&Object.entries(ROLES).every(([k,n])=>boxOk(r.slots[k],n+16))&&boxOk(r.care)&&boxOk(r.estate)&&(r.own===undefined||boxOk(r.own))&&!!d.receipt&&!!d.attachment}
 const parse=t=>{try{const b=JSON.parse(t);return isOld(b)||isDoc(b)?b:null}catch{return null}}
 function docIn(html){const all=[...html.matchAll(/<script type="application\/json" id="box">([^<]*)<\/script>/g)];return all.length===1?parse(all[0][1]):null}
 let K=null,dirty=false,busy=false,issue=null,pending=null,reading='',LOCKED=parse(document.getElementById('box').textContent||'null')
@@ -190,7 +196,7 @@ function deed(){const f=S.f,ill=S.view==='ill'||reading==='care',b=S.bills.filte
   P(S.saved?`Copy ${S.copy}, executed ${S.saved}${dirty?', with changes not yet signed':''}. The highest copy number is the current one.`:'Review what your representatives will see, then sign it.'),
   reading==='care'?null:$('div',{className:'tabs'},$('span',{className:'pick'},tab('ill','During incapacity'),tab('gone','After death'))),sheet,
   reading?row(btn('Print',()=>printOnly(sheet))):row(btn(K&&DOC?'Sign a new copy':'Sign your instructions',()=>K?execute():go(8),1),K&&DOC?btn('Distribution',()=>go(9)):null,btn('Edit',()=>go(0)),btn('Print',()=>printOnly(sheet))),
-  ...(DOC?verifyPanel():[]),notice()]}
+  ...(reading?[]:homePanel()),...(DOC?verifyPanel():[]),notice()]}
 // Print one sheet, not every sheet on the page.
 function printOnly(el){const all=[...document.querySelectorAll('.sheet')];all.forEach(e=>e.classList.toggle('skip',e!==el));addEventListener('afterprint',()=>all.forEach(e=>e.classList.remove('skip')),{once:true});print()}
 const longDate=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})
@@ -207,9 +213,31 @@ function verifyPanel(){const m=$('p',{className:'msg',role:'status'}),i=$('input
   $('details',{},$('summary',{textContent:'Technical details'}),$('p',{className:'mono',textContent:`AT1C receipt ${DOC.receipt.receipt_id}\nML-DSA-65 (FIPS 204)\nSigning key ${authorityOf(DOC.record)}\nIssued ${DOC.receipt.issued_at}`}),btn('Save the receipt',()=>download(JSON.stringify({receipt:DOC.receipt,attachment:DOC.attachment,public_key:DOC.record.key},null,2),`${DOC.receipt.receipt_id}.json`,'application/json'))))]}
 function download(text,name,type){const u=URL.createObjectURL(new Blob([text],{type})),a=$('a',{href:u,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 
+// ---------------------------------------------------------------- home key: made once, beside the page, while the owner copies the phrases
+const RENEW=365*864e5
+let making=null
+function beginHome(seed){if(making&&same(making.seed,seed))return making.done
+ const t0=Date.now(),me={seed,done:null,stop:()=>{}};making=me
+ const here=()=>new Promise(r=>setTimeout(()=>{try{r(makeCard(seed,new Date()))}catch{r(null)}},60)) // a browser without workers: the page pauses instead
+ me.done=new Promise(r=>{let w,u='';const end=c=>{if(w)w.terminate();if(u)URL.revokeObjectURL(u);r(c)};me.stop=()=>end(null)
+  try{u=URL.createObjectURL(new Blob([document.getElementById('code').textContent],{type:'text/javascript'}));w=new Worker(u);w.onmessage=e=>end(e.data.card);w.onerror=e=>{e.preventDefault();here().then(end)};w.postMessage({seed,now:Date.now()})}catch{here().then(end)}})
+  .then(c=>{me.secs=Math.max(1,Math.round((Date.now()-t0)/1000));return c});return me.done}
+const stopHome=()=>{if(making)making.stop();making=null}
+const homeId=()=>K&&K.card?cardOk(K.card,b64url(K.head.key),new Date()):''
+const needHome=()=>K&&(!K.card||Date.parse(K.card.ends_at)-Date.now()<RENEW)
+let waitTick=0
+function waitPage(){const s=$('span',{textContent:'0 seconds'}),t0=Date.now();clearInterval(waitTick);waitTick=setInterval(()=>{if(!s.isConnected&&Date.now()-t0>500){clearInterval(waitTick);return}const n=Math.round((Date.now()-t0)/1000);s.textContent=n+(n===1?' second':' seconds')},1000)
+ return[$('h1',{textContent:'Making your home key'}),$('div',{className:'working',role:'progressbar','aria-label':'Making your home key'},$('i')),
+  $('p',{className:'statement',role:'status',textContent:'This takes a little while, and only happens once. Please keep this page open.'}),
+  $('p',{className:'big'},'Working: ',s),P('Your home key is yours alone. It proves that your other AT1C keys belong to you, and it is signed with two kinds of post-quantum mathematics, which is why it takes time.')]}
+function homePanel(){const id=homeId();return id?[$('section',{className:'step',id:'homekey'},H('Your home key'),P('Ready, and sealed inside this file. Only your Signing Phrase opens it. As more of AT1C opens, it will let you use one file and one phrase, and prove that your other keys are yours.'),
+  P('No other phrase can read it. If you lose every copy of this file, or your Signing Phrase, nobody can replace it.'),
+  $('details',{},$('summary',{textContent:'Technical details'}),$('p',{className:'mono',textContent:`Home key ${id}\nML-DSA-65 and SLH-DSA-SHA2-192s\nCard for this record ends ${longDate(K.card.ends_at)}${making&&making.secs?`\nMade on this device in ${making.secs} seconds`:''}`})))]:[]}
+
 // ---------------------------------------------------------------- execution
 const fileName=()=>`Keys-of-Life-copy-${S.copy}.html`
-function execute(){const copy=(S.copy||0)+1,saved=longDate(Date.now()),record=lock(...split(S,copy,saved)),req=request(record,copy)
+async function execute(){if(needHome()){const k=K;S.at=12;draw(true);const c=await beginHome(K.seed);clearInterval(waitTick);if(K!==k)return;if(c&&cardOk(c,b64url(K.head.key),new Date()))K.card=c;if(S.at!==12)return}
+ const copy=(S.copy||0)+1,saved=longDate(Date.now()),record=lock(...split(S,copy,saved)),req=request(record,copy)
  pending={copy,saved,record,req,text:renderRequest(req,'')};go(11)}
 function executePage(){const m=$('p',{className:'msg',role:'status'})
  return[$('h1',{textContent:'Sign your instructions'}),$('p',{className:'statement',textContent:pending.req.payload.statement}),
@@ -233,8 +261,8 @@ const PH=()=>[['Signing Phrase',named('name'),'Yours alone. It opens, amends and
  ['Continuity Phrase',named('standin')||'Representative','For your representative. It opens the instructions for incapacity, and nothing about your estate.','Opens the incapacity instructions in the Keys of Life file. Use it if the owner is unable to act.'],
  ['Executor\'s Phrase',named('executor')||'Executor','For your executor. It opens your instructions after death, only together with the Custodian\'s Phrase.','After the owner\'s death, take the death certificate, or a court declaration of presumed death, to the custodian: '+(named('extra')||'the custodian')+'. The two phrases together open the Keys of Life file.'],
  ['Custodian\'s Phrase',named('extra')||'Custodian','For your custodian. It opens nothing alone, and is released to your executor only after death.','Release this phrase only to the executor, '+(named('executor')||'as named by the owner')+', on sight of a death certificate or a court declaration of presumed death.']]
-function issuePage(){if(!issue)issue={w:Array.from({length:4},phrase),k:0,seen:false}
- const{k,w,seen}=issue,[name,who,what,keep]=PH()[k],leave=btn('Cancel',()=>{issue=null;go(7)}),count=$('p',{className:'count',textContent:`Phrase ${k+1} of 4`})
+function issuePage(){if(!issue){issue={w:Array.from({length:4},phrase),k:0,seen:false,seed:rnd(32)};beginHome(issue.seed)}
+ const{k,w,seen}=issue,[name,who,what,keep]=PH()[k],leave=btn('Cancel',()=>{issue=null;stopHome();go(7)}),count=$('p',{className:'count',textContent:`Phrase ${k+1} of 4`})
  if(!seen){const sheet=$('section',{className:'sheet'},H(name+(who?': '+who:'')),$('ol',{className:'words'},...w[k].map((x,i)=>$('li',{},$('span',{textContent:i+1}),x))),P(keep))
   return[count,$('h1',{textContent:name}),P(what),sheet,
    why('Copy this page by hand, or print it on a printer you trust. Keep the words in order.','Phrases exist only on paper and cannot be reissued, so please store them with care.'),
@@ -243,12 +271,12 @@ function issuePage(){if(!issue)issue={w:Array.from({length:4},phrase),k:0,seen:f
   typed(name,'Confirm',async(t,m)=>{if(t.join(' ')!==w[k].join(' ')){m.textContent='The words do not match, or are in a different order. Please check your paper copy.';return}
    if(k<3){issue.k++;issue.seen=false;draw(true);return}
    m.textContent='Preparing your encryption and signing keys. This takes a few seconds.';await new Promise(r=>setTimeout(r,60))
-   try{K=await newKeys(w)}catch{m.textContent='This browser could not prepare the keys. Nothing was saved. Please try another browser.';return}issue=null;execute()}),
+   try{K=await newKeys(w,issue.seed)}catch{m.textContent='This browser could not prepare the keys. Nothing was saved. Please try another browser.';return}issue=null;execute()}),
   row(btn('Show the words again',()=>{issue.seen=false;draw(true)}),leave)]}
 function openPage(){const old=isOld(LOCKED),d=LOCKED,salt=un((old?d:d.record).salt)
  const tell=async m=>{m.textContent='Opening. This takes a few seconds.';await new Promise(r=>setTimeout(r,60))}
  const show=(o,m)=>{if(!o){m.textContent='This does not open the file. Please check each word and the order.';return}
-  S={...blank(),...o.data,at:7};if(old){S.saved='';S.copy=0;dirty=true}K=o.keys;reading=old||o.keys?'':o.role;if(reading==='estate')S.view='gone';LOCKED=null;draw(true)}
+  S={...blank(),...o.data,at:7};if(old){S.saved='';S.copy=0;dirty=true}K=o.keys;if(needHome())beginHome(K.seed);reading=old||o.keys?'':o.role;if(reading==='estate')S.view='gone';LOCKED=null;draw(true)}
  const NO='This browser could not open the file. Please try another browser or computer.',got=x=>x&&{...x,data:join(x.care,x.estate)}
  const one=typed(old?'six words':'Continuity Phrase or Signing Phrase','Open',async(w,m)=>{await tell(m);let k;try{k=await keyFrom(w,salt)}catch{m.textContent=NO;return}
   let o=null;try{o=old?{data:openOld(d,k),keys:null}:got(open(d.record,k,['sign','care']))}catch{}show(o,m)})
@@ -275,7 +303,7 @@ function handPage(){const f=S.f,a=(f.standin||'').trim(),b=(f.executor||'').trim
   row(btn('Return to my instructions',()=>go(7)))]}
 function start(){const said=$('p',{className:'msg',role:'status'}),pick=$('input',{type:'file',accept:'.html,text/html',hidden:true,id:'pick','aria-label':'saved file',async onchange(){const f=pick.files[0];pick.value='';if(!f)return
   const b=f.size<2e7?docIn(await f.text()):null;if(!b){said.textContent='No Keys of Life were found in that file.';return}
-  LOCKED=b;K=null;reading='';S=blank();setDoc(isOld(b)?null:b);draw(true)}})
+  stopHome();LOCKED=b;K=null;reading='';S=blank();setDoc(isOld(b)?null:b);draw(true)}})
  const card=(h,t)=>$('div',{className:'card'},H(h),P(t))
  return[$('h1',{textContent:'Your instructions. Your authority. Your continuity.'}),
  P('AT1C Keys of Life records whom you nominate, what you own, and how your affairs and AI agents are to be managed during incapacity and after death.'),
@@ -286,12 +314,12 @@ function start(){const said=$('p',{className:'msg',role:'status'}),pick=$('input
  P('Seven guided steps. Your work is saved when you sign, and you can amend and sign again at any time.'),notice()]}
 function draw(move){n=0
  const cross=document.getElementById('cross'),home=document.getElementById('home');cross.querySelectorAll('.st').forEach(e=>e.remove())
- NAMES.forEach((x,i)=>{const now=S.at===i,b=$('button',{type:'button',disabled:DAMAGED||!!LOCKED||!!reading,className:'st'+(S.done[i]?' done':'')+(now?' now':''),'aria-label':`Step ${i+1}: ${x}${S.done[i]?', complete':''}${now?', current step':''}`,title:x,onclick(){issue=null;pending=null;go(i)}},$('i',{textContent:S.done[i]?'✓':i+1}))
+ NAMES.forEach((x,i)=>{const now=S.at===i,b=$('button',{type:'button',disabled:DAMAGED||!!LOCKED||!!reading,className:'st'+(S.done[i]?' done':'')+(now?' now':''),'aria-label':`Step ${i+1}: ${x}${S.done[i]?', complete':''}${now?', current step':''}`,title:x,onclick(){if(issue)stopHome();issue=null;pending=null;go(i)}},$('i',{textContent:S.done[i]?'✓':i+1}))
   if(now)b.insertAdjacentHTML('beforeend','<svg viewBox="0 0 30 56" aria-hidden="true"><circle cx="15" cy="9" r="8" fill="#E9C9A8"/><path d="M5 40V28q0-9 10-9t10 9v12z" fill="#6F5F8A"/><path d="M9 40h5v15H9zM16 40h5v15h-5z" fill="#3C4A50"/></svg>')
   cross.insertBefore(b,home)})
  home.classList.toggle('lit',S.at>=7)
- const main=document.getElementById('main'),pages={7:deed,8:issuePage,9:handPage,10:checkPage,11:executePage};let k
- if(DAMAGED)k=[$('h1',{textContent:'This file is damaged'}),P('It contains Keys of Life that can no longer be read. Please open another copy, such as the one held by the custodian.')];else if(LOCKED)k=openPage();else if(S.at<0)k=start();else if(pages[S.at])k=pages[S.at]();else{const[h,p,...r]=STONES[S.at]();k=[$('p',{className:'count',textContent:`Step ${S.at+1} of 7`}),$('h1',{textContent:h}),P(p),...r,row(btn(S.at===6?'Review your Deed':'Continue',()=>{S.done[S.at]=true;go(S.at+1)},1),btn('Back',()=>go(S.at-1)),btn('Complete later',()=>{S.done[S.at]=false;go(S.at+1)}))]}
+ const main=document.getElementById('main'),pages={7:deed,8:issuePage,9:handPage,10:checkPage,11:executePage,12:waitPage};let k
+ if(DAMAGED)k=[$('h1',{textContent:'This file is damaged'}),P('It contains Keys of Life that can no longer be read. Please open another copy, such as the one held by the custodian.')];else if(LOCKED)k=openPage();else if(S.at<0)k=start();else if(pages[S.at])k=pages[S.at]();else{const[h,p,...r]=STONES[S.at]();k=[$('p',{className:'count',textContent:`Step ${S.at+1} of 7`}),$('h1',{textContent:h}),P(p),...r,row(btn(S.at===6?'Review your instructions':'Continue',()=>{S.done[S.at]=true;go(S.at+1)},1),btn('Back',()=>go(S.at-1)),btn('Complete later',()=>{S.done[S.at]=false;go(S.at+1)}))]}
  main.replaceChildren(...k.filter(Boolean))
  if(move){scrollTo(0,0);main.focus({preventScroll:true})}}
 addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})

@@ -2,7 +2,7 @@ export const shell=(css,code,box)=>`<!DOCTYPE html>
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; base-uri 'none'; form-action 'none'">
 <title>AT1C Keys of Life</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style id="css">${css}</style>

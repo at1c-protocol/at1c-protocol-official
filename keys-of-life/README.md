@@ -65,6 +65,8 @@ To verify a file from someone else, open a clean `Keys-of-Life.html` and choose 
 | Contents | AES-256-GCM, each part under its own random 256-bit key, padded to multiples of 4,096 bytes, new nonce for every copy |
 | Key slots | Signing: both part keys and the signing seed. Continuity: the incapacity key alone. Executor's and Custodian's words together (twelve): both part keys |
 | Key commitment | SHA-256 mark of each part key, checked on opening |
+| Home key | ML-DSA-65 and SLH-DSA-SHA2-192s, from the signing seed by HKDF-SHA-256 (label `AT1C/home-key/v1`, 104 bytes) |
+| Owner's private part | AES-256-GCM, key from the signing seed by HKDF-SHA-256 (label `AT1C/keys-own/v1`). Holds the card in [`spec/key-card.md`](../spec/key-card.md) that links this record's key to the home key |
 | Fingerprint | SHA-256 over the canonical document (RFC 8785), then scrypt, last 40 decimal digits (about 133 bits) |
 
 The algorithms are established standards. The way they are combined here is AT1C's own design.
@@ -76,6 +78,8 @@ The algorithms are established standards. The way they are combined here is AT1C
 - Confirming a death is a human decision. It rests with the custodian, as it does with a will today.
 - If the executor and custodian act together, or the Reserve Envelope is opened by someone who also has the file, the second part can be read early. Choose independent people.
 - Earlier copies continue to open with the same phrases. The highest copy number is current.
+- **Home key.** It belongs to the owner and is reached only through the Signing Phrase. Any copy of the file with that phrase brings it back. Nobody can replace it if every copy, or the phrase, is lost. Someone examining the file can see that a sealed private part exists, not what it holds. Anyone who obtained the signing seed would also have the home key.
+- Files made before 29 December 2026 gain a home key the next time they are signed. Their phrases do not change.
 - A phrase that is lost cannot be reissued by anyone.
 - Protection depends on a genuine copy of this page and a device free of malware.
 - Payments, agent transfers and notifications are carried out by your representatives. Automating them is on the roadmap.

@@ -1,6 +1,6 @@
 # AT1C: what works today, and what's coming
 
-Last updated: 28 December 2026.
+Last updated: 29 December 2026.
 
 AT1C is a human-signed, single-use, scope-bound approval receipt that a gate checks before an AI agent's action runs. No receipt, no action. Any blockchain is optional.
 
@@ -19,7 +19,7 @@ AT1C is a human-signed, single-use, scope-bound approval receipt that a gate che
 
 **In the repository, not yet on npm (Linux; not reviewed by an outside expert, so start with a practice key):**
 
-- **One home key, and a card for each use** (`spec/key-card.md`): a separate key for Royalty, for Keys of Life and for approving agents, each linked privately to one home key that is yours alone. Code and test data are ready; no page or program uses them yet.
+- **One home key, and a card for each use** (`spec/key-card.md`): a separate key for Royalty, for Keys of Life and for approving agents, each linked privately to one home key that is yours alone. Keys of Life now makes the home key; Royalty and agent approval come next.
 - **The locked key file** (`spec/key-file.md`): your key locked with six random words. Type them once when you start; after that, only a 6-digit code.
 - **The helper** (`tools/helper/`): a small program with its own account on the computer. It holds the key, so agents and other programs cannot read it. It signs only after you type your code. With the computer's security chip set up, that code alone opens the key after a restart, and the six words can stay on paper.
 - **The AT1C window** (`tools/helper/window.cjs`): click the icon, read the request, then press No, or type your 6-digit code to say yes. The part that shows the page is a separate program that never holds your key. Today it shows repository merges; other kinds of request come next.
