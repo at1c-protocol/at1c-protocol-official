@@ -7,6 +7,7 @@ import { sha256 } from '@noble/hashes/sha2.js'
 import { gcm } from '@noble/ciphers/aes.js'
 import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js'
 import { WORDS } from '../../packages/sdk/src/wordlist'
+import { word } from './kind-words.js'
 import { LocalKeyApprover, renderRequest } from '../../packages/sdk/src/approver'
 import { verifyReceiptV3, attachmentHashOf, jcs } from '../../packages/sdk/src/verify'
 import { shell } from './shell.mjs'
@@ -20,7 +21,6 @@ const b64url=s=>b64(un(s)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'
 const hex=u=>Array.from(u,x=>x.toString(16).padStart(2,'0')).join('')
 const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i])
 const tidy=p=>p.normalize('NFKC').toLowerCase().trim().split(/[\s,.]+/).filter(Boolean)
-const word=()=>{const top=Math.floor(4294967296/WORDS.length)*WORDS.length;let x;do x=crypto.getRandomValues(new Uint32Array(1))[0];while(x>=top);return WORDS[x%WORDS.length]}
 const phrase=()=>Array.from({length:6},word)
 const keyFrom=(w,salt)=>scryptAsync(enc.encode(w.join(' ')),salt,{...KDF,asyncTick:20})
 const PAD=4096 // the size of the encrypted part says little about how much it holds
