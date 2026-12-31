@@ -46,6 +46,18 @@ npm install
 npm test
 ```
 
+## Sign what your AI agent changed
+
+```bash
+npx @at1c/sdk@latest setup --no-try
+git add at1c.json trusted-keys.json .gitignore && git commit -m "at1c set-up"
+npx @at1c/sdk@latest merge <branch>
+```
+
+Your agent works on its own branch. You go to the branch you want it merged into, run `merge`, see every file it changed, and type `yes`. Your branch moves forward to exactly those files, with your signed receipt kept inside the project.
+
+**Know the limit:** the key and your agent share one computer account. This records your yes; it does not stop a hijacked agent, or anyone running `git merge` by hand. Nothing here has had an outside security review.
+
 ## Key Documents
 
 - 📄 **[Whitepaper](docs/whitepaper.md)** — EU AI Act context and sector analysis
