@@ -20,7 +20,7 @@ AT1C is a human-signed, single-use, scope-bound approval receipt that a gate che
 **In the repository, not yet on npm (Linux; not reviewed by an outside expert, so start with a practice key):**
 
 - **One home key, and a card for each use** (`spec/key-card.md`): a separate key for Royalty, for Keys of Life and for approving agents, each linked privately to one home key that is yours alone. Keys of Life now makes the home key; Royalty and agent approval come next.
-- **AT1C door, practice version** (`door/`): one place for every yes. Meet somebody once, then ask each other for a yes, carried by a sorting station that cannot open what it carries. For trying out only; its formats will change.
+- **AT1C questions, practice version** (`door/`): somebody asks you a question in a link, and you say yes or no with nothing to sign up for. What matters, such as money, waits until you have checked each other on a call. For trying out only; its formats will change.
 - **AT1C Royalty, practice version** (`royalty/`): an agreement between a maker and a seller that both sign in their own browser, with a signed record of every payment. Both sides can pass their part on, on the same terms. For trying out only; its formats will change.
 - **The locked key file** (`spec/key-file.md`): your key locked with six random words. Type them once when you start; after that, only a 6-digit code.
 - **The helper** (`tools/helper/`): a small program with its own account on the computer. It holds the key, so agents and other programs cannot read it. It signs only after you type your code. With the computer's security chip set up, that code alone opens the key after a restart, and the six words can stay on paper.

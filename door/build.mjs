@@ -1,4 +1,4 @@
-// Puts door/src together into one file, door/AT1C-Door-practice.html. It belongs beside at1c-station.php on a website.
+// Puts door/src together into one file, door/ask.html. It belongs beside at1c-station.php on a website.
 //   cd packages/sdk && npm ci && cd ../..      (the signing and encryption parts it uses)
 //   npx esbuild@0.28.2 --version               (or set ESBUILD to an esbuild you already have)
 //   node door/build.mjs            write the file
@@ -9,7 +9,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-const here = import.meta.dirname, out = path.join(here, 'AT1C-Door-practice.html'), shim = path.join(here, '../keys-of-life/src/shim-crypto.mjs')
+const here = import.meta.dirname, out = path.join(here, 'ask.html'), shim = path.join(here, '../keys-of-life/src/shim-crypto.mjs')
 const env = { ...process.env, NODE_PATH: path.join(here, '../packages/sdk/node_modules') }
 const [cmd, first] = process.env.ESBUILD ? [process.env.ESBUILD, []] : ['npx', ['--yes', 'esbuild@0.28.2']]
 const bundle = (entry, ...more) => execFileSync(cmd, [...first, entry, '--bundle', ...['crypto', 'child_process', 'fs', 'path'].map((m) => `--alias:${m}=${shim}`), '--inject:' + shim, ...more], { env, encoding: 'utf8', cwd: path.join(here, 'src'), maxBuffer: 2 ** 26 })
@@ -28,7 +28,10 @@ const html = `<!DOCTYPE html>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<title>AT1C practice door</title>
+<title>Somebody has a question for you</title>
+<meta name="description" content="Open it and say yes or no. No sign-up, no phone number, no card.">
+<meta property="og:title" content="Somebody has a question for you">
+<meta property="og:description" content="Open it and say yes or no. No sign-up, no phone number, no card.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>${fs.readFileSync(path.join(here, 'src/style.css'), 'utf8')}</style>
 </head>
@@ -42,7 +45,7 @@ const html = `<!DOCTYPE html>
 `
 if (process.argv.includes('--check')) {
   const same = fs.readFileSync(out, 'utf8') === html
-  console.log(same ? 'ok: AT1C-Door-practice.html is exactly what the source makes' : 'DIFFERENT: AT1C-Door-practice.html does not match the source')
+  console.log(same ? 'ok: ask.html is exactly what the source makes' : 'DIFFERENT: ask.html does not match the source')
   process.exit(same ? 0 : 1)
 }
 fs.writeFileSync(out, html)

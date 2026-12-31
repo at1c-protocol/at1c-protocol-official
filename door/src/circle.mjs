@@ -1,9 +1,11 @@
-// AT1C door: meeting somebody once, and asking them for a yes. PRACTICE VERSION, not outside reviewed; labels end in -draft.
-//   invitation   16 random bytes in a link. They open one parcel at the sorting station: the inviter's card.
-//   meeting      the newcomer answers with their own card and an ML-KEM-768 secret. Both sides then hold the same keys, and
-//                the same 12-digit number, which covers both cards. They compare it on a call.
-//   joining      each signs the meeting with their own ML-DSA-65 key (an AT1C receipt, format 3)
-//   after that   requests and answers travel through the station, encrypted, one key for each direction. A yes is a receipt.
+// AT1C, one question at a time. PRACTICE VERSION, not outside reviewed; labels end in -draft.
+//   a question   16 random bytes in a link open one parcel at the sorting station: who asks, and what. The reader answers with
+//                their own card and an ML-KEM-768 secret, and both sides then hold the same keys. Nothing is typed, and nothing
+//                is proved yet except that whoever opened the link answered.
+//   two keys     an everyday key signs small answers. A second key, locked by six digits, signs what matters.
+//   the check    before anything that matters, both compare four pictures on a call. Each side commits to its random part
+//                before it sees the other's (as ZRTP and Matrix do), so somebody in between gets one blind guess in 16,777,216.
+//   a yes        an AT1C receipt (format 3, ML-DSA-65) over the exact question and the last link of the signer's own chain
 import { sha256 } from '@noble/hashes/sha2.js'
 import { hkdf } from '@noble/hashes/hkdf.js'
 import { scryptAsync } from '@noble/hashes/scrypt.js'
@@ -24,7 +26,7 @@ const exact = (o, ks) => !!o && typeof o === 'object' && !Array.isArray(o) && jc
 /** Plain text a human can trust the look of: no hidden or direction-changing characters. */
 export const text = (s, max) => typeof s === 'string' && s === s.trim() && s.length <= max && !/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/.test(s)
 const need = (ok, why) => { if (!ok) throw new Error(why) }
-const L = 'AT1C/circle/v1-draft '
+const L = 'AT1C/circle/v2-draft '
 const derive = (secret, what, n = 32, salt) => hkdf(sha256, secret, salt, enc.encode(L + what), n)
 
 // ── Who I am ──
@@ -63,12 +65,13 @@ function good(pub, s, audience, type, resource, payload) {
 // ── Meeting ──
 const opener = (s) => ({ box: hex(derive(un(s), 'invitation box')), key: derive(un(s), 'invitation key') })
 export const isInvite = (s) => isB64(s, 16)
-const cardA = (c) => exact(c, ['v', 'name', 'key', 'kem', 'box', 'note']) && c.v === L && text(c.name, 60) && c.name && isB64(c.key, 1952) && isB64(c.kem, 1184) && isHex(c.box) && text(c.note, 300)
-const cardB = (c) => exact(c, ['v', 'name', 'key', 'ct', 'box']) && c.v === L && text(c.name, 60) && c.name && isB64(c.key, 1952) && isB64(c.ct, 1088) && isHex(c.box)
+const askOk = (q) => exact(q, ['id', 'what', 'why']) && isB64(q.id, 12) && text(q.what, 140) && q.what.length > 0 && text(q.why, 400)
+const cardA = (c) => exact(c, ['v', 'name', 'to', 'key', 'kem', 'box', 'ask']) && c.v === L && text(c.name, 60) && c.name && text(c.to, 60) && c.to && isB64(c.key, 1952) && isB64(c.kem, 1184) && isHex(c.box) && askOk(c.ask)
+const cardB = (c) => exact(c, ['v', 'key', 'ct', 'box']) && c.v === L && isB64(c.key, 1952) && isB64(c.ct, 1088) && isHex(c.box)
 /** The inviter. Returns the link's secret, the parcel to drop, and what to keep until the answer comes. */
-export function invite(me, note) {
+export function invite(me, to, what, why) {
   const s = b64(rnd(16)), kem = rnd(64), box = newBox(), o = opener(s)
-  const card = { v: L, name: me.name, key: me.pub, kem: b64(ml_kem768.keygen(kem).publicKey), box: addressOf(box), note }
+  const card = { v: L, name: me.name, to, key: me.pub, kem: b64(ml_kem768.keygen(kem).publicKey), box: addressOf(box), ask: { id: b64(rnd(12)), what, why } }
   need(cardA(card), 'this cannot be sent')
   return { s, drop: { to: addressOf(o.box), parcel: seal(o.key, card) }, keep: { s, kem: b64(kem), box, card } }
 }
@@ -78,30 +81,42 @@ export const readInvite = (s, parcel) => { const c = open(opener(s).key, parcel)
 function both(s, a, b, shared, inviter) {
   const meeting = hash({ a, b }), t = enc.encode(meeting), secret = new Uint8Array(48); secret.set(shared); secret.set(un(s), 32)
   const k1 = b64(derive(secret, 'from inviter', 32, t)), k2 = b64(derive(secret, 'from newcomer', 32, t)), o = inviter ? b : a
-  return { name: o.name, key: o.key, id: idOf(o.key), box: o.box, meeting, out: inviter ? k1 : k2, in: inviter ? k2 : k1 }
+  return { name: inviter ? a.to : a.name, key: o.key, id: idOf(o.key), box: o.box, meeting, out: inviter ? k1 : k2, in: inviter ? k2 : k1 }
 }
-/** The newcomer says yes. Returns the parcel to drop and the new person, still to be checked on a call. */
+/** The question in the link, as a request between the two of us. */
+export const first = (card, id) => ({ ...card.ask, from: idOf(card.key), to: id, big: false })
+/** The newcomer answers. Returns the parcel to drop and the person who asked, not checked yet. */
 export function answerInvite(me, s, card) {
-  need(cardA(card) && card.key !== me.pub, 'this is your own invitation')
+  need(cardA(card) && card.key !== me.pub, 'this is your own question')
   const { cipherText, sharedSecret } = ml_kem768.encapsulate(un(card.kem)), box = newBox()
-  const b = { v: L, name: me.name, key: me.pub, ct: b64(cipherText), box: addressOf(box) }
-  return { drop: { to: card.box, parcel: seal(opener(s).key, b) }, person: { ...both(s, card, b, sharedSecret, false), mybox: box, note: card.note } }
+  const b = { v: L, key: me.pub, ct: b64(cipherText), box: addressOf(box) }
+  return { drop: { to: card.box, parcel: seal(opener(s).key, b) }, person: { ...both(s, card, b, sharedSecret, false), mybox: box } }
 }
 /** The inviter reads the answer. null if it is not one. */
 export function readAnswer(keep, parcel) {
   const b = open(opener(keep.s).key, parcel); if (!cardB(b) || b.key === keep.card.key) return null
   const shared = ml_kem768.decapsulate(un(b.ct), ml_kem768.keygen(un(keep.kem)).secretKey)
-  return { ...both(keep.s, keep.card, b, shared, true), mybox: keep.box, note: keep.card.note }
+  return { ...both(keep.s, keep.card, b, shared, true), mybox: keep.box }
 }
-/** Twelve digits over both cards. scrypt makes each guess slow. */
-export async function number(p) { let x = 0n; for (const c of await scryptAsync(enc.encode(p.meeting), enc.encode(L + 'number'), { N: 131072, r: 8, p: 1, dkLen: 32, asyncTick: 20 })) x = x * 256n + BigInt(c); return (x % 10n ** 12n).toString().padStart(12, '0') }
-const JOIN = 'circle.join', where = (m) => 'Meeting ' + m.slice(7, 23)
-export const join = async (key, p) => ({ t: 'joined', proof: await sign(key, p.id, JOIN, where(p.meeting), { meeting: p.meeting }) })
-export const joinOk = (me, p, m) => good(p.key, m.proof, me.id, JOIN, where(p.meeting), { meeting: p.meeting })
+
+// ── The check: four pictures on a call ──
+export const PICTURES = '🐶 Dog|🐱 Cat|🦁 Lion|🐎 Horse|🐷 Pig|🐘 Elephant|🐰 Rabbit|🐼 Panda|🐓 Rooster|🐧 Penguin|🐢 Turtle|🐟 Fish|🐙 Octopus|🦋 Butterfly|🌷 Flower|🌳 Tree|🌵 Cactus|🍄 Mushroom|🌍 Globe|🌙 Moon|☁️ Cloud|🔥 Fire|🍌 Banana|🍎 Apple|🍓 Strawberry|🌽 Corn|🍕 Pizza|🎂 Cake|❤️ Heart|🤖 Robot|🎩 Hat|👓 Glasses|🔧 Spanner|🎅 Santa|👍 Thumb|☂️ Umbrella|⌛ Hourglass|⏰ Clock|🎁 Present|💡 Lightbulb|📖 Book|✏️ Pencil|📎 Paperclip|✂️ Scissors|🔒 Padlock|🔑 Key|🔨 Hammer|☎️ Telephone|🚩 Flag|🚂 Train|🚲 Bicycle|✈️ Aeroplane|🚀 Rocket|🏆 Trophy|⚽ Football|🎸 Guitar|🎺 Trumpet|🔔 Bell|⚓ Anchor|🎧 Headphones|📁 Folder|🕯️ Candle|🪑 Chair|🧦 Socks'.split('|')
+/** What the first side sends before it sees anything: a promise about its random part and its locked key. */
+export const promise = (p, big, n) => hash({ promise: L, meeting: p.meeting, big, n })
+export const nonceOk = (n) => isB64(n, 32)
+export const bigOk = (k) => isB64(k, 1952)
+/** Four of 64 pictures over the meeting (both everyday keys), both locked keys and both random parts. */
+export function pictures(p, bigA, bigB, nA, nB) { const u = sha256(enc.encode(jcs({ pictures: L, meeting: p.meeting, bigA, bigB, nA, nB }))); return [u[0], u[1], u[2], u[3]].map((x) => PICTURES[x & 63]) }
+const JOIN = 'circle.check', where = (m) => 'Meeting ' + m.slice(7, 23), seen = (p, pub) => ({ meeting: p.meeting, locked_key: pub })
+/** After the pictures matched: signed with my locked key. */
+export const join = async (big, p) => ({ t: 'joined', proof: await sign(big, p.id, JOIN, where(p.meeting), seen(p, big.pub)) })
+export const joinOk = (me, p, pub, m) => good(pub, m.proof, me.id, JOIN, where(p.meeting), seen(p, pub))
 
 // ── Asking, and answering ──
-export function request(me, p, what, why) { const r = { id: b64(rnd(12)), from: me.id, to: p.id, what, why }; need(requestOk(r, me.id, p.id), 'this cannot be sent'); return r }
-export const requestOk = (r, from, to) => exact(r, ['id', 'from', 'to', 'what', 'why']) && isB64(r.id, 12) && r.from === from && r.to === to && text(r.what, 140) && r.what.length > 0 && text(r.why, 400)
+export function request(me, p, what, why, big) { const r = { id: b64(rnd(12)), from: me.id, to: p.id, what, why, big: !!big || looksBig(what + ' ' + why) }; need(requestOk(r, me.id, p.id), 'this cannot be sent'); return r }
+export const requestOk = (r, from, to) => exact(r, ['id', 'from', 'to', 'what', 'why', 'big']) && typeof r.big === 'boolean' && isB64(r.id, 12) && r.from === from && r.to === to && text(r.what, 140) && r.what.length > 0 && text(r.why, 400) && (r.big || !looksBig(r.what + ' ' + r.why))
+/** A help, not a guarantee: words that usually mean money, an agreement or a secret. Either side can also say so. */
+export const looksBig = (t) => /[\u00a3$\u20ac\u00a5\u20bf]|\b(pay|pays|paid|paying|payments?|money|cash|loan|lend|borrow|bank|transfer|invoice|royalt(y|ies)|contract|agreement|passwords?|passcode|pin|crypto|bitcoin|wallet|gift ?cards?|deposit|mortgage|inheritance|deeds?|pounds?|euros?|dollars?|quid)\b/i.test(t)
 const YES = 'circle.yes', on = (r) => 'Request ' + r.id
 /** A yes: signed over the exact request, and over the last link of my own chain. */
 export const yes = async (key, r, chain) => ({ t: 'answer', id: r.id, yes: true, chain, proof: await sign(key, r.from, YES, on(r), { request: r, chain }) })
@@ -119,15 +134,19 @@ export const head = (chain) => (chain.length ? hash(chain.at(-1)) : START)
 export const link = (chain, said, about) => [...chain, { n: chain.length + 1, prev: head(chain), when: new Date().toISOString(), said, about }]
 export const chainOk = (chain) => chain.every((c, i) => c.n === i + 1 && c.prev === (i ? hash(chain[i - 1]) : START))
 
-// ── Six digits lock my key on this device. On top, where the browser allows, a key that cannot be copied out of it. ──
+// ── Keeping a key on this device. The everyday key has the browser's own lock, a key that cannot be copied out of it (where the
+//    browser can keep one). The key for what matters is locked by six digits as well. ──
 const pinKey = (digits, salt) => scryptAsync(enc.encode(digits), un(salt), { N: 131072, r: 8, p: 1, dkLen: 32, asyncTick: 20 })
 export async function lockKey(seed, digits, device) {
-  const salt = b64(rnd(16)), n = rnd(12); let u = gcm(await pinKey(digits, salt), n, enc.encode(L + 'my key')).encrypt(seed)
-  const o = { salt, nonce: b64(n) }
+  let u = seed; const o = {}
+  if (digits) { const n = rnd(12); o.salt = b64(rnd(16)); o.nonce = b64(n); u = gcm(await pinKey(digits, o.salt), n, enc.encode(L + 'my key')).encrypt(u) }
   if (device) { const d = rnd(12); u = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: d }, device, u)); o.device = b64(d) }
   return { ...o, box: b64(u) }
 }
+/** null when the digits are wrong. */
 export async function unlockKey(l, digits, device) {
   let u = un(l.box); if (l.device) { need(device, 'NO_DEVICE_KEY'); u = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un(l.device) }, device, u)) }
+  if (!l.salt) return keyFrom(u)
+  if (!digits) return null
   try { return keyFrom(gcm(await pinKey(digits, l.salt), un(l.nonce), enc.encode(L + 'my key')).decrypt(u)) } catch { return null }
 }
