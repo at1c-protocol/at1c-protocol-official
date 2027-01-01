@@ -6,22 +6,18 @@ import os from 'node:os'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { createRequire } from 'node:module'
-import readline from 'node:readline'
-import { execFileSync } from 'node:child_process'
 
 const [major, minor] = process.versions.node.split('.').map(Number)
 if (major < 20 || (major === 20 && minor < 19) || (major === 22 && minor < 12) || major === 21) {
   console.error(`AT1C needs Node 20.19 or newer (22.12 or newer on Node 22). This is Node ${process.versions.node}.`)
   process.exit(1)
 }
-const sdk = createRequire(import.meta.url)('../dist/index.js')
-const { AT1C, LocalKeyApprover, sanitiseAuthority } = sdk
+const { AT1C, LocalKeyApprover, sanitiseAuthority } = createRequire(import.meta.url)('../dist/index.js')
 
 const USAGE = `AT1C: your AI agent asks, you answer, a signed receipt proves it.
 
   npx @at1c/sdk setup          make your key, set up this folder, and try your first yes
   npx @at1c/sdk try            try it again
-  npx @at1c/sdk merge <branch> read what your agent changed, say yes, merge it with a signed receipt
 
 Options for setup:
   --name <name>      the name on your key (default: local#me). For example did:web:example.com#user-1
@@ -32,14 +28,13 @@ const stop = (m) => { console.error('\nSTOP: ' + m); process.exit(1) }
 const args = process.argv.slice(2)
 const cmd = args.shift()
 const opt = { name: undefined, gate: undefined, try: true }
-const branchArg = cmd === 'merge' ? args.shift() : undefined
 while (args.length) {
   const a = args.shift()
   if (a === '--no-try') opt.try = false
   else if ((a === '--name' || a === '--gate') && args[0] && !args[0].startsWith('--')) opt[a.slice(2)] = args.shift()
   else { console.error(USAGE); process.exit(1) }
 }
-if (!['setup', 'try', 'merge'].includes(cmd)) { console.log(USAGE); process.exit(cmd === undefined || cmd === 'help' || cmd === '--help' ? 0 : 1) }
+if (!['setup', 'try'].includes(cmd)) { console.log(USAGE); process.exit(cmd === undefined || cmd === 'help' || cmd === '--help' ? 0 : 1) }
 for (const k of ['name', 'gate']) if (opt[k] !== undefined && !/^[\w.:#@/ -]{1,120}$/.test(opt[k])) stop(`--${k} may only use letters, numbers, spaces and . : # @ / _ -`)
 
 const TRUST = 'trusted-keys.json'
@@ -103,83 +98,7 @@ async function firstYes(name, gate) {
   else stop(`the gate refused (${r.reason}). Nothing ran.`)
 }
 
-/** Read the agent's branch, ask you, sign, and move your branch forward to exactly what you read.
- *  It works on a throwaway bare copy, and trusts only the public half of your own key, never a file in the project.
- *  LIMIT: it shares one computer account with the agent, so it records your yes; it cannot stop a git merge by hand. */
-async function mergeBranch(agentBranch) {
-  const git = (dir, a) => execFileSync('git', ['-C', dir, ...a], { stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim()
-  const ok = (dir, a) => { try { git(dir, a); return true } catch { return false } }
-  if (!agentBranch || agentBranch.startsWith('-')) stop('say which branch: npx @at1c/sdk merge <branch>')
-  if (!process.stdin.isTTY) stop('a human must answer this, in a terminal. Nothing merged.')
-  if (!ok('.', ['rev-parse', '--show-toplevel'])) stop('this is not a git project.')
-  const top = git('.', ['rev-parse', '--show-toplevel'])
-  process.chdir(top)
-  if (!fs.existsSync(NOTE)) stop('this project is not set up yet. Run: npx @at1c/sdk setup --no-try')
-  const { authority, audience } = readJson(NOTE)
-  if (!ok(top, ['symbolic-ref', '--short', 'HEAD'])) stop('go to the branch you want to merge into first.')
-  const branch = git(top, ['symbolic-ref', '--short', 'HEAD'])
-  if (git(top, ['status', '--porcelain', '--untracked-files=no'])) stop('you have changes that are not committed (setup may have added two lines to .gitignore). Commit them first.')
-  if (!ok(top, ['rev-parse', '--verify', '--quiet', `refs/heads/${agentBranch}`])) stop(`there is no branch called "${agentBranch}".`)
-  if (!ok(top, ['merge-base', '--is-ancestor', branch, agentBranch])) stop(`"${agentBranch}" does not start from the latest ${branch}. Ask your agent to update it first.`)
-
-  const keyFile = path.join(os.homedir(), 'at1c-secrets', sanitiseAuthority(authority) + '.mldsa65.json')
-  if (!fs.existsSync(keyFile)) stop(`your key ${home(keyFile)} is missing. Nothing merged.`)
-  const { record } = ownKey(authority)
-
-  // Spent and cancelled receipts are remembered in your home folder, one place for each project.
-  const state = path.join(os.homedir(), 'at1c-gate', crypto.createHash('sha256').update(top).digest('hex').slice(0, 16))
-  fs.mkdirSync(path.join(state, 'denials'), { recursive: true, mode: 0o700 })
-  const revoked = sdk.fileRevocationList(path.join(state, 'revoked.json'))
-  const nonces = new sdk.FileNonceStore(path.join(state, 'nonces'))
-
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'at1c-merge-'))
-  const bare = path.join(tmp, 'gate.git')
-  const work = path.join(tmp, 'work')
-  process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }))
-  try {
-    execFileSync('git', ['clone', '-q', '--bare', top, bare], { stdio: 'pipe' })
-    const tip = git(bare, ['rev-parse', `refs/heads/${agentBranch}`])
-    const repo = path.basename(top).replace(/[^\w.-]/g, '-') || 'project'
-    const payload = sdk.repoPayloadFor(bare, `refs/heads/${branch}`, tip)
-    console.log(`To read the full change first, in another terminal:  git diff ${branch} ${agentBranch}\n`)
-    const seed = Uint8Array.from(Buffer.from(readJson(keyFile).seed_hex, 'hex'))
-    const approver = new LocalKeyApprover({
-      authority, seed,
-      prompt: (text) => new Promise((resolve) => {
-        const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
-        console.log(text + '\n')
-        rl.question('Type yes to merge, anything else to refuse: ', (a) => { rl.close(); resolve(a.trim() === 'yes') })
-      }),
-    })
-    seed.fill(0)
-    const bundle = await approver.approve(sdk.repoApprovalRequest({ audience, repo, branch, agent_id: 'agent', agent_public_key: '', payload }))
-    const id = bundle.receipt.receipt_id
-    const json = JSON.stringify(bundle, null, 2) + '\n'
-    if (bundle.receipt.decision !== 'approved') {
-      const f = path.join(state, 'denials', `${id}.json`)
-      fs.writeFileSync(f, json, { mode: 0o600 })
-      return console.log(`\nRefused. Nothing merged. Your signed no: ${home(f)}`)
-    }
-    git(bare, ['worktree', 'add', '-q', '--detach', work, tip])
-    const rel = sdk.receiptPathFor(id)
-    fs.mkdirSync(path.join(work, path.dirname(rel)), { recursive: true })
-    fs.writeFileSync(path.join(work, rel), json)
-    git(work, ['add', '-f', '--', rel])
-    git(work, ['commit', '-q', '-m', `at1c: receipt ${id}`])
-    const source = git(work, ['rev-parse', 'HEAD'])
-    const gate = new sdk.Gate({ audience, pinned: { [authority]: record }, allowedAlgs: ['ML-DSA-65'], nonces, revoked })
-    const out = await sdk.mergeWithReceipt({ repoDir: bare, repo, gate }, { branch, source, agent_id: 'agent' })
-    if (out.status !== 'merged') stop(`the gate refused (${out.code}). Nothing merged.`)
-    git(top, ['fetch', '-q', '--no-tags', bare, `refs/heads/${branch}`])
-    if (git(top, ['rev-parse', 'FETCH_HEAD']) !== out.to || !ok(top, ['merge', '-q', '--ff-only', out.to])) stop(`your ${branch} could not be moved forward. Nothing merged; run it again.`)
-    console.log(`\nMerged. Your receipt is in the project: ${rel}`)
-  } finally {
-    fs.rmSync(tmp, { recursive: true, force: true })
-  }
-}
-
-if (cmd === 'merge') await mergeBranch(branchArg)
-else if (cmd === 'setup') {
+if (cmd === 'setup') {
   // A folder that is already set up keeps its own key name and gate name.
   const note = fs.existsSync(NOTE) ? readJson(NOTE) : undefined
   if (note && opt.name && opt.name !== note.authority) stop(`this folder already uses the key "${note.authority}" (${NOTE}). Nothing was changed.`)

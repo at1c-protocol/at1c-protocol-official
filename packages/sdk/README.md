@@ -19,7 +19,7 @@ AT1C is a human-signed, single-use, scope-bound approval receipt that a gate ver
 
 The wire format is defined in `spec/receipt.md` (receipt format "3"). Where this README and the spec disagree, the spec wins.
 
-> **New in 4.6:** `npx @at1c/sdk merge <branch>`, to sign for what your agent changed and merge it.
+> **4.6.1 removes `npx @at1c/sdk merge`,** added in 4.6.0. It ran under the same computer account as the agent, so the agent could get round it. Do not rely on it. A receipt it already made still records the yes, but is not proof that the agent could not have merged without one.
 
 > **New in 4.5:** `npx @at1c/sdk setup`, from nothing to your first signed yes. The locked key file (`spec/key-file.md`) is included for early use. Node 20.19 or newer is needed; earlier versions said 18, but the signing library needs 20.19.
 
@@ -55,18 +55,6 @@ Then add it to your project:
 ```bash
 npm install @at1c/sdk
 ```
-
-## Sign what your AI agent changed
-
-```bash
-npx @at1c/sdk@latest setup --no-try
-git add at1c.json trusted-keys.json .gitignore && git commit -m "at1c set-up"
-npx @at1c/sdk@latest merge <branch>
-```
-
-Your agent works on its own branch. You go to the branch you want it merged into, run `merge`, see every file it changed, and type `yes`. Your branch moves forward to exactly those files, with your signed receipt kept inside the project.
-
-**Know the limit:** the key and your agent share one computer account. This records your yes; it does not stop a hijacked agent, or anyone running `git merge` by hand. Nothing here has had an outside security review.
 
 ## Quick start
 
