@@ -1,6 +1,6 @@
 # AT1C Protocol Specification
 
-*Overview document, revision 1.4. The normative specification is the `spec/` folder (receipt format 3): where this overview differs from it, `spec/` wins. Some chapters below still describe receipt format 1 and are being brought up to date.*
+*Overview document, revision 1.5. The normative specification is the `spec/` folder (receipt format 3): where this overview differs from it, `spec/` wins.*
 
 **Cryptographic Human Consent for AI Agent Actions**
 
@@ -62,7 +62,7 @@ The User is the root authority within the protocol. The User owns identity, gran
 
 The Agent is the autonomous system requesting permission to perform an action. Agents do not self-authorise. All agents must operate within their authorised scope and request approval for actions outside it.
 
-An agent must be registered with the AT1C registry before it can participate in the protocol. Registration binds the agent's identity to a public key — the private key never leaves the agent's device and is never held by AT1C.
+An agent can be registered, which gives it a certificate binding its identity to a public key (Chapter 8). The private key never leaves the agent's device and is never held by AT1C. A receipt does not depend on registration: a gate checks the human approver's pinned key.
 
 ### 2.3 Approver
 
@@ -84,23 +84,19 @@ The Executor performs the approved action after successful verification. Executi
 
 ## Chapter 3 — Request Model
 
-An Agent constructs a structured request describing the intended action before anything is executed.
+An Agent describes the intended action before anything is executed. With the SDK:
 
-```json
+```js
 {
-  "actor": "payment-agent",
-  "action": "send_payment",
-  "resource": "account_12345",
-  "payload": {
-    "amount": 250.00,
-    "currency": "GBP",
-    "recipient": "vendor_abc"
-  },
-  "timestamp": 1753000000
+  agentId: 'payment-agent',
+  action: 'send_payment',
+  resource: 'account_12345',
+  class: 'irreversible',
+  payload: { amountPence: 25000, currency: 'GBP', recipient: 'vendor_abc' }
 }
 ```
 
-The request defines proposed intent only. It does not authorise execution.
+The request defines proposed intent only. It does not authorise execution. The approver adds the name of the one gate the receipt is for (the audience). Numbers in a payload must be whole numbers, so money is written in pence or cents.
 
 ---
 
@@ -119,36 +115,43 @@ Requests may be approved, denied, or expired. Approval does not imply unlimited 
 
 ## Chapter 5 — Receipt Structure
 
+Receipt format 3. The full rules are in `spec/receipt.md`.
+
 ```json
 {
-  "id": "receipt_uuid",
-  "actor": "payment-agent",
-  "action": "send_payment",
-  "resource": "account_12345",
-  "payloadHash": "sha256:abc123...",
-  "approvedBy": "user_abc",
-  "timestamp": 1753000000,
-  "expiresAt": 1753003600,
-  "nonce": "7d8a2f...",
-  "signature": "ML-DSA-65:..."
+  "version": "3",
+  "receipt_id": "at1c_01JA0000000000000000000001",
+  "decision": "approved",
+  "issued_at": "2026-10-12T11:59:00Z",
+  "expires_at": "2026-10-12T12:04:00Z",
+  "audience": "gate.example.com",
+  "actor": { "agent_id": "agent:mail-bot", "public_key": "<b64url>" },
+  "action": {
+    "type": "send_email",
+    "class": "irreversible",
+    "resource": "mailto:team@example.com",
+    "payload_hash": "sha256:<64 hex>"
+  },
+  "display_digest": "sha256:<64 hex>",
+  "approval": { "authority": "did:web:example.com#user-1", "alg": "ML-DSA-65", "signature": "<b64url>" },
+  "nonce": "<32 random bytes, b64url>"
 }
 ```
 
-### Required Fields
+| Field | Meaning |
+|-------|---------|
+| `decision` | `approved` or `denied`. A "no" is a signed receipt too |
+| `issued_at`, `expires_at` | A short life, 24 hours at most |
+| `audience` | The one gate this receipt is for |
+| `actor`, `action` | Which agent, doing what, to what |
+| `payload_hash` | Salted fingerprint of the private attachment |
+| `display_digest` | Fingerprint of the exact text the human was shown |
+| `approval` | Who approved, and their ML-DSA-65 signature |
+| `nonce` | Single use |
 
-| Field | Description |
-|-------|-------------|
-| `id` | Unique receipt identifier |
-| `actor` | The requesting agent |
-| `action` | The approved action |
-| `resource` | The target resource |
-| `payloadHash` | SHA-256 hash of the request payload |
-| `approvedBy` | Identity of the approving authority |
-| `timestamp` | Approval creation timestamp |
-| `nonce` | Unique single-use anti-replay value |
-| `signature` | ML-DSA-65 signature over the receipt |
+The payload itself is never in the receipt. It travels beside it in a private **attachment** (payload, salt and the agent's own description), and the two together are a **bundle**. A receipt can be shown to an outsider without revealing what was in the payload.
 
-Receipts are serialised deterministically before signing to ensure consistent hashing and signature stability.
+Receipts are serialised deterministically (JCS, RFC 8785) before signing.
 
 ---
 
@@ -198,23 +201,23 @@ A previously used nonce must not be accepted again. Replay detection prevents re
 
 ## Chapter 7 — Cryptographic Implementation
 
-AT1C uses **ML-DSA-65** (NIST FIPS 204) for all signatures — a lattice-based post-quantum digital signature scheme, standardised August 2024, resistant to both classical and quantum computer attacks.
+AT1C signs receipts with **ML-DSA-65** (NIST FIPS 204), a lattice-based post-quantum signature scheme standardised in August 2024 and designed to resist both classical and quantum computers. Long-lived records (the identity log, approval-mode records and gate policy) are signed twice, with ML-DSA-65 and **SLH-DSA-SHA2-192s** (NIST FIPS 205), so that if one kind of maths ever breaks the other still holds.
 
 **What AT1C guarantees:**
-- A valid receipt proves the holder of the private key signed the exact action payload — no one else could have produced that signature
-- Nonces are unique and single-use — replay attacks are prevented by construction
+- A valid receipt proves that the approver's private key signed a fingerprint of the exact action payload
+- Nonces are single-use: a gate records each one and refuses it a second time
 - Agent certificates are signed by the AT1C registry root key — agent identity is independently verifiable
 
 **Layered security model:**
-AT1C is one layer in a defence-in-depth stack. The receipt proves a specific key signed a specific approval. The question of who holds that key is answered by the authentication layer (passkey, biometric, 2FA) sitting alongside AT1C. Combined, these two layers deliver identity assurance and action accountability.
+AT1C is one layer in a defence-in-depth stack. The receipt proves a specific key signed a specific approval. Keeping that key out of the agent's reach is what ties it to the human: a separate protected account with a 6-digit code (`tools/helper/`), or a separate device. Where the key sits in the same account as the agent, AT1C protects against mistakes only (`spec/gate.md`).
 
-**Known limitation:** AT1C uses ML-DSA-65 (NIST FIPS 204), a standardised post-quantum digital signature scheme. Receipts issued prior to SDK v1.0.3 used Ed25519, which is not post-quantum secure — migration guidance for pre-v1.0.3 deployments is on the roadmap.
+Older receipts: format 1 receipts are refused. Format 2 receipts can still be audited (`spec/receipt.md` section 9).
 
 ---
 
 ## Chapter 8 — Agent Registration
 
-Agents must be registered with the AT1C registry before participating in the protocol.
+Registration gives an agent a certificate, so others can check who it belongs to. It is not needed for a receipt to verify.
 
 Registration process ("request on the web, approved by a human"; details in `spec/agent-certificate.md` section 7):
 1. The agent's ML-DSA-65 key is made on the owner's device (in the browser on the registration page). The private key never leaves the device.
@@ -242,17 +245,21 @@ Each standing, everyday or never choice is a record double-signed with ML-DSA-65
 
 ---
 
-## Chapter 10 — EU AI Act Compliance
+## Chapter 10 — EU AI Act
 
-AT1C addresses the following EU AI Act requirements (enforcement: August 2026):
+AT1C gives evidence that a human was in the loop: which human approved which exact action, and when.
 
-| Article | Requirement | AT1C Response |
-|---------|-------------|---------------|
-| Art. 9 | Risk management | Approval checkpoint at every action |
-| Art. 13 | Transparency | Request names action and resource explicitly before approval |
-| Art. 14 | Human oversight | No action executes without verified human approval |
-| Art. 17 | Quality management | Every receipt is a timestamped, tamper-evident audit record |
-| Art. 26 | Deployer obligations | Receipt log satisfies the logging requirement without custom infrastructure |
+Dates, after the 2026 Digital Omnibus (Regulation (EU) 2026/1744): transparency duties (Article 50) have applied since 2 August 2026, with some parts later. The main high-risk duties apply from 2 December 2027 for stand-alone systems (Annex III) and 2 August 2028 for AI built into regulated products (Annex I).
+
+| Article | Subject | How AT1C can help |
+|---------|---------|-------------------|
+| Art. 9 | Risk management | An approval checkpoint before an action runs |
+| Art. 13 | Transparency | The request names the action and resource before approval |
+| Art. 14 | Human oversight | At an enforcing gate, no action runs without a verified human approval |
+| Art. 17 | Quality management | Receipts are timestamped, tamper-evident records |
+| Art. 26 | Deployer obligations | Receipts can form part of the logs a deployer keeps |
+
+AT1C does not make a system compliant on its own. This is not legal advice.
 
 ---
 
@@ -264,13 +271,14 @@ The `@at1c/sdk` npm package exposes the core protocol primitives:
 npm install @at1c/sdk
 ```
 
-Core functions:
-- `createRequest()` — construct a structured action request
-- `approveRequest()` — generate approval intent
-- `LocalKeyApprover.approve()` — ask the human and produce a signed format-2 bundle (receipt plus attachment)
-- `Gate.run()` / `verifyReceiptV3()` — verify a receipt against the verifier's pinned key before execution
-- `detectReplay()` — check nonce against used receipt store
-- `storeReceipt()` — persist receipt for audit
+Main parts:
+- `AT1C` and `enforce()` — ask the human, then run the action only if the receipt verifies (same account as the agent: stops mistakes, not a hijacked agent)
+- `LocalKeyApprover.approve()` — ask the human and produce a signed format-3 bundle
+- `Gate.run()` — check a bundle against pinned keys, spend its nonce, then run
+- `verifyReceiptV3()` — check a receipt
+- `ModeGate` — standing, everyday and never approvals
+- `replayIdentity()` — check an identity log
+- `mergeWithReceipt()` and `auditRepoReceipts()` — repository receipts
 
 Full documentation: **github.com/at1c-protocol/at1c-protocol-official**
 
@@ -292,7 +300,12 @@ Full documentation: **github.com/at1c-protocol/at1c-protocol-official**
 | ✅ Done | Identity log (part 2): a *check-in* to show you are still here; a *guardian* you name who can step in after 14 days of silence, only within limits you wrote; *heirs* you name in order, who can take over after 6 months of silence with your trusted people, then 30 days anyone can stop (each later heir waits 90 days more; a charity can be last); *recovery* by trusted people when the phone and the spare are both lost, which also settles a frozen identity | SDK 4.3.0 |
 | ✅ Done | Duress code: a second code that approves exactly like your normal one, while a sealed note quietly tells your trusted people; any one of them can put your identity into protective mode at once (no handover, no standing payments), and only they together, with one of your devices, can end it after 24 hours | SDK 4.4.0 |
 | ✅ Done | Your key in a locked room: your approval key lives with a small helper in its own protected account, which your AI agents cannot reach. A 6-digit code opens it each time you say yes, and the computer's security chip counts wrong tries; six words on paper are the way back in an emergency. Agent certificates are signed there too, and every change to AT1C's own code is approved this way | `tools/helper/` |
-| Next | The AT1C program for everyone: one icon opens a clean window, each request from an agent gets a clear yes or no, and yes needs your 6-digit code. Computer first; no app store needed | — |
+| ✅ Done | One command to start: makes your key and takes you to your first signed yes | SDK 4.5.0 |
+| ✅ Done | The AT1C window (first version, Linux): one icon opens a clean window showing a repository merge, and yes needs your 6-digit code | `tools/helper/` |
+| ✅ Done | One home key, with a separate card for each use | `spec/key-card.md` |
+| ✅ Done | Keys of Life: a locked record of where things are and who to call, which also makes your home key | at1c.com/Keys-of-Life.html |
+| ✅ Done | Royalty, practice version: maker and seller sign one agreement and a record of each payment | `royalty/` |
+| Next | The AT1C program for everyone: more kinds of request in the window and a simpler set-up. Computer first; no app store needed | — |
 | Next | The life folder, inside the program: beside each thing you hold, choose *pass it on*, *let them see it*, or *let it end with me* | — |
 | Next | A solicitor vouches for you once, joining the Real You to your life folder | — |
 | Next | Delivering the duress alarm: the sealed note reaches your trusted people, and they can switch on protective mode from their own device | — |
@@ -323,4 +336,4 @@ Unattributed or unverifiable agent actions are non-compliant with the protocol.
 
 ---
 
-*AT1C Protocol Specification · overview revision 1.4 · © 2026 AT1C Protocol Contributors · MIT Licence*
+*AT1C Protocol Specification · overview revision 1.5 · © 2026 AT1C Protocol Contributors · MIT Licence*

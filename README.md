@@ -32,7 +32,7 @@ import { AT1C } from '@at1c/sdk' // npm install @at1c/sdk
 const at1c = new AT1C({ authority: 'local#me', audience: 'my-project' }) // the names from setup
 
 await at1c.enforce(
-  { agentId: 'my-agent', action: 'send_email', resource: 'sam@example.com', payload: { text: 'Hi' } },
+  { agentId: 'my-agent', action: 'send_email', resource: 'team@example.com', payload: { text: 'Hi' } },
   (payload) => sendEmail(payload), // runs only if you say yes
 )
 ```
@@ -46,10 +46,23 @@ npm install
 npm test
 ```
 
+## More than a yes button
+
+- **Set limits once.** Allow an agent a named job with caps and an end date, and be asked only when something falls outside them.
+- **Your identity stays yours.** A log you hold: add or remove devices, and recover with a paper spare or people you trust.
+- **For illness and after.** Name a guardian and heirs, with waiting times that anyone entitled can use to say no.
+- **A duress code.** It approves like your normal code while a sealed note records an alarm. Delivering that alarm to your trusted people is still to come.
+- **Repository receipts.** No human-signed receipt, no merge. This repository uses it.
+- **Your key out of the agent's reach.** A small helper in its own account, opened with a 6-digit code (Linux, early version).
+
+[What works today](docs/STATUS.md) gives the full, current list.
+
 ## Key Documents
 
 - 📄 **[Whitepaper](docs/whitepaper.md)** — EU AI Act context and sector analysis
 - 📜 **[Manifesto](docs/manifesto.md)** — AT1C founding principles: sovereign identity, humans first
+- ✅ **[What works today](docs/STATUS.md)** — built, early and coming
+- 📐 **[Specification](spec/)** — the source of truth
 - 📚 **[All docs](docs/)** — protocol spec, receipts, verification, SDK reference
 
 ## Live Registry
@@ -94,4 +107,5 @@ AT1C does not make a system compliant on its own. It gives you evidence that a h
 * Web registration: ✅ live. At at1c.com/users/register-agent.php the browser makes the agent's ML-DSA-65 key and signs the request. A human checks it and issues the certificate on the registry owner's own device (`register-agent.js issue-request`); the owner downloads it from their dashboard. Getting the certificate onto the website is a manual upload for now.
 * Quantum resistance: ✅ the SDK signs and verifies receipts with ML-DSA-65 (NIST FIPS 204). Agent certificates are signed with ML-DSA-65 by `did:web:at1c.com#registry-1`.
 
-* End-user passkey onboarding: 🗓 planned.
+* Outside review: 🗓 no outside expert has reviewed AT1C yet.
+* Same-account use: the simple SDK client runs beside the agent, so it stops mistakes, not a hijacked agent. That needs the key and an enforcing gate out of the agent's reach.
